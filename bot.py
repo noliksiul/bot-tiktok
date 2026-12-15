@@ -44,7 +44,7 @@ WEBAPP_DIR = os.path.join(BASE_DIR, "webapp")
 DB_PATH = os.getenv("DB_PATH", os.path.join(BASE_DIR, "comunidad_wampira.db"))
 
 BOT_TOKEN: str = os.getenv(
-    "BOT_TOKEN", "6564290496:AAEACWlfb2KF3tshs_taWHJ6oHbRRXrfwtk"
+    "BOT_TOKEN", "6564290496:AAGzMIx9HCPov0KAaPrqfgqpRv51x_Q_JK0"
 ).strip()
 
 WEBAPP_URL: str = os.getenv(
