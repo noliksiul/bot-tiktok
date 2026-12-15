@@ -1727,6 +1727,10 @@ async def on_account_type_callback(update: Update, context: ContextTypes.DEFAULT
 # ==============================================================================
 # BLOQUE 5: TAREAS, REPORTES, ADMIN, ESTADÍSTICAS, ALERTAS Y RESPALDOS
 # ==============================================================================
+async def on_telegram_error(update: object, context: ContextTypes.DEFAULT_TYPE) -> None:
+    logger.warning("Error controlado en Telegram: %s", context.error)
+
+
 async def cmd_tarea(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     if not update.effective_user or not update.message:
         return
@@ -2122,6 +2126,7 @@ def main() -> None:
     start_web_server_thread()
 
     app = Application.builder().token(BOT_TOKEN).build()
+    app.add_error_handler(on_telegram_error)
     app.add_handler(CommandHandler("start", cmd_start))
     app.add_handler(CommandHandler("tarea", cmd_tarea))
     app.add_handler(CommandHandler("stats", cmd_stats))
