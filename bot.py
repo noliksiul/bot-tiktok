@@ -1,5 +1,5 @@
 # ==============================================================================
-# MÓDULO 1: IMPORTACIONES, CONFIGURACIÓN, CANALES Y REGLAS ECONÓMICAS prueba1
+# MÓDULO 1: IMPORTACIONES, CONFIGURACIÓN, CANALES Y REGLAS ECONÓMICAS
 # Define librerías, variables de entorno de Render, IDs de canales/grupos de
 # Telegram y reglas de Lord Coins (LC), apoyos, VIP y cupones.
 # ==============================================================================
@@ -15,6 +15,7 @@ from urllib.parse import parse_qsl, quote
 from datetime import datetime, timedelta, timezone
 
 import aiohttp
+from aiohttp import web
 import psycopg2
 from psycopg2.extras import RealDictCursor
 from fpdf import FPDF
@@ -458,7 +459,7 @@ async def api_boot(request):
     body = await request.json() if request.can_read_body else {}
     auth = resolve_auth(request, body)
     if not auth:
-        return aiohttp.web.json_response({"ok": False, "need_login": True}, status=401)
+        return web.json_response({"ok": False, "need_login": True}, status=401)
 
     conn = get_db()
     cur = conn.cursor()
@@ -468,12 +469,12 @@ async def api_boot(request):
     if not user:
         cur.close()
         conn.close()
-        return aiohttp.web.json_response({"ok": True, "registered": False, "is_owner": auth["is_owner"]})
+        return web.json_response({"ok": True, "registered": False, "is_owner": auth["is_owner"]})
 
     if user["is_banned"]:
         cur.close()
         conn.close()
-        return aiohttp.web.json_response({"ok": False, "banned": True}, status=403)
+        return web.json_response({"ok": False, "banned": True}, status=403)
 
     if auth["is_owner"] and user["role"] != "owner":
         cur.execute(
@@ -551,7 +552,7 @@ async def api_boot(request):
     user["referral_pool_lc"] = float(user["referral_pool_lc"])
     user["admin_coupons_used"] = float(user["admin_coupons_used"])
 
-    return aiohttp.web.json_response({
+    return web.json_response({
         "ok": True,
         "registered": True,
         "user": dict(user),
@@ -568,7 +569,7 @@ async def api_register(request):
     body = await request.json()
     auth = resolve_auth(request, body)
     if not auth or auth["mode"] != "tg":
-        return aiohttp.web.json_response({"ok": False, "error": "Sesión Telegram inválida"}, status=401)
+        return web.json_response({"ok": False, "error": "Sesión Telegram inválida"}, status=401)
 
     tt_user = re.sub(r"[^a-zA-Z0-9._]", "",
                      body.get("tiktok_user", "").strip().lstrip("@")).lower()
@@ -576,7 +577,7 @@ async def api_register(request):
     ref_code = body.get("ref", "").strip()
 
     if not tt_user or not tt_display:
-        return aiohttp.web.json_response({"ok": False, "error": "Ingresa tu @usuario y tu nombre visible en TikTok"}, status=400)
+        return web.json_response({"ok": False, "error": "Ingresa tu @usuario y tu nombre visible en TikTok"}, status=400)
 
     tt_handle = f"@{tt_user}"
     conn = get_db()
@@ -592,7 +593,7 @@ async def api_register(request):
             request.app["bot_app"],
             f"🚨 <b>Alerta Anti-Duplicados:</b> El usuario TG <code>{auth['tg_id']}</code> intentó registrar <b>{tt_handle}</b>, ya vinculado a <code>{existing['user_key']}</code>."
         )
-        return aiohttp.web.json_response({"ok": False, "error": "Ese @usuario de TikTok ya está vinculado a otra cuenta."}, status=409)
+        return web.json_response({"ok": False, "error": "Ese @usuario de TikTok ya está vinculado a otra cuenta."}, status=409)
 
     role = "owner" if auth["is_owner"] else "user"
     is_vip = True if auth["is_owner"] else False
@@ -609,7 +610,7 @@ async def api_register(request):
     if total in (100, 250, 500, 750, 1000) or total % 500 == 0:
         await notify_owner(request.app["bot_app"], f"📈 <b>Hito de Crecimiento:</b> ¡Ya somos <b>{total} miembros</b> en Comunidad Wampira CW!")
 
-    return aiohttp.web.json_response({"ok": True})
+    return web.json_response({"ok": True})
 
 
 # ==============================================================================
@@ -623,7 +624,7 @@ async def api_submit(request):
     body = await request.json()
     auth = resolve_auth(request, body)
     if not auth:
-        return aiohttp.web.json_response({"ok": False, "error": "No autorizado"}, status=401)
+        return web.json_response({"ok": False, "error": "No autorizado"}, status=401)
 
     kind = body.get("kind", "video")
     category = body.get("category", "normal")
@@ -631,7 +632,7 @@ async def api_submit(request):
     extra_info = body.get("extra_info", "").strip()[:160]
 
     if not url.startswith("http"):
-        return aiohttp.web.json_response({"ok": False, "error": "Enlace inválido"}, status=400)
+        return web.json_response({"ok": False, "error": "Enlace inválido"}, status=400)
 
     conn = get_db()
     cur = conn.cursor()
@@ -642,12 +643,12 @@ async def api_submit(request):
     if category == "ml" and not (user["is_vip"] or is_owner):
         cur.close()
         conn.close()
-        return aiohttp.web.json_response({"ok": False, "error": "Mercado Libre es exclusivo para miembros VIP."}, status=403)
+        return web.json_response({"ok": False, "error": "Mercado Libre es exclusivo para miembros VIP."}, status=403)
 
     if category == "live_vip" and not (user["is_vip"] or is_owner):
         cur.close()
         conn.close()
-        return aiohttp.web.json_response({"ok": False, "error": "La alerta masiva de LIVE es exclusiva VIP."}, status=403)
+        return web.json_response({"ok": False, "error": "La alerta masiva de LIVE es exclusiva VIP."}, status=403)
 
     cost = 0
     if kind == "live":
@@ -656,7 +657,7 @@ async def api_submit(request):
         if float(user["lc_balance"]) < cost:
             cur.close()
             conn.close()
-            return aiohttp.web.json_response({"ok": False, "error": f"Necesitas {cost} LC para promocionar este LIVE."}, status=400)
+            return web.json_response({"ok": False, "error": f"Necesitas {cost} LC para promocionar este LIVE."}, status=400)
         if cost > 0:
             cur.execute(
                 "UPDATE users SET lc_balance = lc_balance - %s WHERE user_key = %s", (cost, auth["user_key"]))
@@ -711,7 +712,7 @@ async def api_submit(request):
 
     cur.close()
     conn.close()
-    return aiohttp.web.json_response({"ok": True})
+    return web.json_response({"ok": True})
 
 
 # POST /api/support: registra apoyo en video/perfil, acredita o deja pendiente y reparte comisión
@@ -719,7 +720,7 @@ async def api_support(request):
     body = await request.json()
     auth = resolve_auth(request, body)
     if not auth:
-        return aiohttp.web.json_response({"ok": False, "error": "No autorizado"}, status=401)
+        return web.json_response({"ok": False, "error": "No autorizado"}, status=401)
 
     sub_id = int(body.get("submission_id", 0))
     action_type = body.get("action_type", "view")
@@ -733,7 +734,7 @@ async def api_support(request):
         cur.close()
         conn.close()
         await notify_owner(request.app["bot_app"], f"🚨 <b>Sospecha de auto-apoyo:</b> <code>{auth['user_key']}</code> intentó apoyar publicación {sub_id}.")
-        return aiohttp.web.json_response({"ok": False, "error": "No puedes apoyar tu propio contenido."}, status=400)
+        return web.json_response({"ok": False, "error": "No puedes apoyar tu propio contenido."}, status=400)
 
     if action_type == "profile_view":
         reward = 1
@@ -754,7 +755,7 @@ async def api_support(request):
     except Exception:
         cur.close()
         conn.close()
-        return aiohttp.web.json_response({"ok": False, "error": "Ya registraste apoyo en esta publicación."}, status=409)
+        return web.json_response({"ok": False, "error": "Ya registraste apoyo en esta publicación."}, status=409)
 
     cur.execute("""
         UPDATE users
@@ -797,7 +798,7 @@ async def api_support(request):
 
     cur.close()
     conn.close()
-    return aiohttp.web.json_response({"ok": True, "instant": instant, "reward": reward})
+    return web.json_response({"ok": True, "instant": instant, "reward": reward})
 
 
 # POST /api/confirm: aprueba o rechaza apoyos pendientes y mueve LC y comisiones
@@ -805,7 +806,7 @@ async def api_confirm_interaction(request):
     body = await request.json()
     auth = resolve_auth(request, body)
     if not auth:
-        return aiohttp.web.json_response({"ok": False, "error": "No autorizado"}, status=401)
+        return web.json_response({"ok": False, "error": "No autorizado"}, status=401)
 
     inter_id = int(body.get("interaction_id", 0))
     approve = bool(body.get("approve", False))
@@ -818,14 +819,14 @@ async def api_confirm_interaction(request):
     if not inter:
         cur.close()
         conn.close()
-        return aiohttp.web.json_response({"ok": False, "error": "Solicitud no encontrada"}, status=404)
+        return web.json_response({"ok": False, "error": "Solicitud no encontrada"}, status=404)
 
     if not approve:
         cur.execute(
             "UPDATE interactions SET status = 'rejected' WHERE id = %s", (inter_id,))
         cur.close()
         conn.close()
-        return aiohttp.web.json_response({"ok": True})
+        return web.json_response({"ok": True})
 
     cur.execute(
         "SELECT role, lc_balance FROM users WHERE user_key = %s", (auth["user_key"],))
@@ -836,7 +837,7 @@ async def api_confirm_interaction(request):
         if float(owner_u["lc_balance"]) < reward:
             cur.close()
             conn.close()
-            return aiohttp.web.json_response({"ok": False, "error": f"Saldo insuficiente ({reward} LC requeridos) para confirmar."}, status=400)
+            return web.json_response({"ok": False, "error": f"Saldo insuficiente ({reward} LC requeridos) para confirmar."}, status=400)
         cur.execute("UPDATE users SET lc_balance = lc_balance - %s WHERE user_key = %s",
                     (reward, auth["user_key"]))
 
@@ -862,7 +863,7 @@ async def api_confirm_interaction(request):
 
     cur.close()
     conn.close()
-    return aiohttp.web.json_response({"ok": True})
+    return web.json_response({"ok": True})
 
 
 # POST /api/referrals/distribute: reparte el bote de referidos de forma equitativa o por puntos
@@ -870,7 +871,7 @@ async def api_distribute_referrals(request):
     body = await request.json()
     auth = resolve_auth(request, body)
     if not auth:
-        return aiohttp.web.json_response({"ok": False}, status=401)
+        return web.json_response({"ok": False}, status=401)
 
     mode = body.get("mode", "equal")
     conn = get_db()
@@ -882,7 +883,7 @@ async def api_distribute_referrals(request):
     if pool <= 0:
         cur.close()
         conn.close()
-        return aiohttp.web.json_response({"ok": False, "error": "No tienes fondo acumulado en el bote semanal."}, status=400)
+        return web.json_response({"ok": False, "error": "No tienes fondo acumulado en el bote semanal."}, status=400)
 
     cur.execute("""
         SELECT user_key, weekly_supports FROM users
@@ -892,7 +893,7 @@ async def api_distribute_referrals(request):
     if not active_refs:
         cur.close()
         conn.close()
-        return aiohttp.web.json_response({"ok": False, "error": "No tienes referidos con actividad esta semana."}, status=400)
+        return web.json_response({"ok": False, "error": "No tienes referidos con actividad esta semana."}, status=400)
 
     if mode == "equal":
         share = round(pool / len(active_refs), 2)
@@ -910,7 +911,7 @@ async def api_distribute_referrals(request):
         "UPDATE users SET referral_pool_lc = 0 WHERE user_key = %s", (auth["user_key"],))
     cur.close()
     conn.close()
-    return aiohttp.web.json_response({"ok": True})
+    return web.json_response({"ok": True})
 
 
 # ==============================================================================
@@ -924,7 +925,7 @@ async def api_vip_request(request):
     body = await request.json()
     auth = resolve_auth(request, body)
     if not auth:
-        return aiohttp.web.json_response({"ok": False}, status=401)
+        return web.json_response({"ok": False}, status=401)
 
     proof_url = body.get("proof_url", "").strip()
     conn = get_db()
@@ -952,7 +953,7 @@ async def api_vip_request(request):
         f"• Comprobante: {proof_url or 'Adjunto en panel'}",
         reply_markup=InlineKeyboardMarkup(kb)
     )
-    return aiohttp.web.json_response({"ok": True})
+    return web.json_response({"ok": True})
 
 
 # POST /api/coupons: crea o canjea cupones de Lord Coins con control de saldo/topes
@@ -960,7 +961,7 @@ async def api_coupons(request):
     body = await request.json()
     auth = resolve_auth(request, body)
     if not auth:
-        return aiohttp.web.json_response({"ok": False}, status=401)
+        return web.json_response({"ok": False}, status=401)
 
     action = body.get("action")
     conn = get_db()
@@ -976,7 +977,7 @@ async def api_coupons(request):
         if not code or amount <= 0 or max_uses <= 0:
             cur.close()
             conn.close()
-            return aiohttp.web.json_response({"ok": False, "error": "Datos de cupón inválidos."}, status=400)
+            return web.json_response({"ok": False, "error": "Datos de cupón inválidos."}, status=400)
 
         if u["role"] == "owner":
             pass
@@ -987,14 +988,14 @@ async def api_coupons(request):
             if used + total_cost > ADMIN_MONTHLY_COUPON_LIMIT:
                 cur.close()
                 conn.close()
-                return aiohttp.web.json_response({"ok": False, "error": f"Superas tu límite mensual admin de {ADMIN_MONTHLY_COUPON_LIMIT} LC."}, status=400)
+                return web.json_response({"ok": False, "error": f"Superas tu límite mensual admin de {ADMIN_MONTHLY_COUPON_LIMIT} LC."}, status=400)
             cur.execute("UPDATE users SET admin_coupons_month = %s, admin_coupons_used = %s WHERE user_key = %s",
                         (ym, used + total_cost, auth["user_key"]))
         else:
             if float(u["lc_balance"]) < total_cost:
                 cur.close()
                 conn.close()
-                return aiohttp.web.json_response({"ok": False, "error": f"Necesitas {total_cost} LC en tu saldo para crear este cupón."}, status=400)
+                return web.json_response({"ok": False, "error": f"Necesitas {total_cost} LC en tu saldo para crear este cupón."}, status=400)
             cur.execute("UPDATE users SET lc_balance = lc_balance - %s WHERE user_key = %s",
                         (total_cost, auth["user_key"]))
 
@@ -1002,7 +1003,7 @@ async def api_coupons(request):
                     (code, auth["user_key"], amount, max_uses))
         cur.close()
         conn.close()
-        return aiohttp.web.json_response({"ok": True})
+        return web.json_response({"ok": True})
 
     if action == "redeem":
         code = body.get("code", "").strip().upper()
@@ -1012,21 +1013,21 @@ async def api_coupons(request):
         if not c or c["used_count"] >= c["max_uses"]:
             cur.close()
             conn.close()
-            return aiohttp.web.json_response({"ok": False, "error": "Cupón inválido o agotado."}, status=400)
+            return web.json_response({"ok": False, "error": "Cupón inválido o agotado."}, status=400)
         try:
             cur.execute(
                 "INSERT INTO coupon_redemptions (code, user_key) VALUES (%s, %s)", (code, auth["user_key"]))
         except Exception:
             cur.close()
             conn.close()
-            return aiohttp.web.json_response({"ok": False, "error": "Ya canjeaste este cupón."}, status=409)
+            return web.json_response({"ok": False, "error": "Ya canjeaste este cupón."}, status=409)
         cur.execute(
             "UPDATE coupons SET used_count = used_count + 1 WHERE code = %s", (code,))
         cur.execute("UPDATE users SET lc_balance = lc_balance + %s WHERE user_key = %s",
                     (c["amount_lc"], auth["user_key"]))
         cur.close()
         conn.close()
-        return aiohttp.web.json_response({"ok": True, "amount_lc": float(c["amount_lc"])})
+        return web.json_response({"ok": True, "amount_lc": float(c["amount_lc"])})
 
 
 # POST /api/report_unfollow: registra reportes de unfollow y alerta al llegar a 3+
@@ -1034,13 +1035,13 @@ async def api_report_unfollow(request):
     body = await request.json()
     auth = resolve_auth(request, body)
     if not auth:
-        return aiohttp.web.json_response({"ok": False}, status=401)
+        return web.json_response({"ok": False}, status=401)
 
     target = "@" + re.sub(r"[^a-zA-Z0-9._]", "",
                           body.get("target_tiktok", "").lstrip("@")).lower()
     note = body.get("note", "").strip()[:160]
     if len(target) < 2:
-        return aiohttp.web.json_response({"ok": False, "error": "Escribe el @usuario que te dejó de seguir."}, status=400)
+        return web.json_response({"ok": False, "error": "Escribe el @usuario que te dejó de seguir."}, status=400)
 
     conn = get_db()
     cur = conn.cursor()
@@ -1054,7 +1055,7 @@ async def api_report_unfollow(request):
 
     if count >= 3:
         await notify_owner(request.app["bot_app"], f"⚠️ <b>Alerta Unfollow:</b> El usuario <b>{target}</b> ya acumula <b>{count} reportes</b> por dejar de seguir.")
-    return aiohttp.web.json_response({"ok": True, "count": count})
+    return web.json_response({"ok": True, "count": count})
 
 
 # POST /api/broadcast_referrals: envía avisos por Telegram a referidos directos
@@ -1062,11 +1063,11 @@ async def api_broadcast_referrals(request):
     body = await request.json()
     auth = resolve_auth(request, body)
     if not auth:
-        return aiohttp.web.json_response({"ok": False}, status=401)
+        return web.json_response({"ok": False}, status=401)
 
     message = body.get("message", "").strip()[:250]
     if not message:
-        return aiohttp.web.json_response({"ok": False, "error": "Escribe el mensaje para tus referidos."}, status=400)
+        return web.json_response({"ok": False, "error": "Escribe el mensaje para tus referidos."}, status=400)
 
     conn = get_db()
     cur = conn.cursor()
@@ -1077,18 +1078,18 @@ async def api_broadcast_referrals(request):
     if not (u["is_vip"] or u["role"] in ("admin", "owner")):
         cur.close()
         conn.close()
-        return aiohttp.web.json_response({"ok": False, "error": "Función exclusiva para Miembros VIP y Agencias VIP."}, status=403)
+        return web.json_response({"ok": False, "error": "Función exclusiva para Miembros VIP y Agencias VIP."}, status=403)
 
     if not is_owner:
         if u["daily_broadcasts"] >= 2:
             cur.close()
             conn.close()
-            return aiohttp.web.json_response({"ok": False, "error": "Límite máximo de 2 avisos diarios alcanzado."}, status=400)
+            return web.json_response({"ok": False, "error": "Límite máximo de 2 avisos diarios alcanzado."}, status=400)
         if u["daily_broadcasts"] == 1:
             if float(u["lc_balance"]) < 3:
                 cur.close()
                 conn.close()
-                return aiohttp.web.json_response({"ok": False, "error": "Tu segundo aviso del día cuesta 3 LC."}, status=400)
+                return web.json_response({"ok": False, "error": "Tu segundo aviso del día cuesta 3 LC."}, status=400)
             cur.execute(
                 "UPDATE users SET lc_balance = lc_balance - 3 WHERE user_key = %s", (auth["user_key"],))
 
@@ -1111,7 +1112,7 @@ async def api_broadcast_referrals(request):
             sent += 1
         except Exception:
             pass
-    return aiohttp.web.json_response({"ok": True, "sent": sent})
+    return web.json_response({"ok": True, "sent": sent})
 
 
 # ==============================================================================
@@ -1125,7 +1126,7 @@ async def api_admin_actions(request):
     body = await request.json()
     auth = resolve_auth(request, body)
     if not auth:
-        return aiohttp.web.json_response({"ok": False}, status=401)
+        return web.json_response({"ok": False}, status=401)
 
     conn = get_db()
     cur = conn.cursor()
@@ -1135,7 +1136,7 @@ async def api_admin_actions(request):
     if not actor or actor["role"] not in ("owner", "admin"):
         cur.close()
         conn.close()
-        return aiohttp.web.json_response({"ok": False, "error": "Acceso denegado"}, status=403)
+        return web.json_response({"ok": False, "error": "Acceso denegado"}, status=403)
 
     cmd = body.get("cmd")
 
@@ -1147,14 +1148,14 @@ async def api_admin_actions(request):
         if not tt_user:
             cur.close()
             conn.close()
-            return aiohttp.web.json_response({"ok": False, "error": "Escribe el @usuario de TikTok."}, status=400)
+            return web.json_response({"ok": False, "error": "Escribe el @usuario de TikTok."}, status=400)
         tt_handle = f"@{tt_user}"
         cur.execute(
             "SELECT user_key FROM users WHERE tiktok_user = %s", (tt_handle,))
         if cur.fetchone():
             cur.close()
             conn.close()
-            return aiohttp.web.json_response({"ok": False, "error": "Ese @usuario ya está registrado en el sistema."}, status=409)
+            return web.json_response({"ok": False, "error": "Ese @usuario ya está registrado en el sistema."}, status=409)
         code = f"CW-{uuid.uuid4().hex[:6].upper()}"
         ukey = f"web_{uuid.uuid4().hex[:8]}"
         cur.execute("""
@@ -1163,7 +1164,7 @@ async def api_admin_actions(request):
         """, (ukey, tt_handle, tt_display, code))
         cur.close()
         conn.close()
-        return aiohttp.web.json_response({"ok": True, "code": code, "magic_link": f"{WEBAPP_URL}/?acceso={code}"})
+        return web.json_response({"ok": True, "code": code, "magic_link": f"{WEBAPP_URL}/?acceso={code}"})
 
     if cmd == "add_finance" and actor["role"] == "owner":
         cur.execute("""
@@ -1172,7 +1173,7 @@ async def api_admin_actions(request):
         """, (body.get("entry_type"), body.get("concept"), float(body.get("amount_mxn", 0)), body.get("related_user", "")))
         cur.close()
         conn.close()
-        return aiohttp.web.json_response({"ok": True})
+        return web.json_response({"ok": True})
 
     if cmd == "overview":
         q = f"%{body.get('q', '').strip().lower()}%"
@@ -1201,7 +1202,7 @@ async def api_admin_actions(request):
 
         cur.close()
         conn.close()
-        return aiohttp.web.json_response({"ok": True, "users": users, "finance": finance, "unfollows": unfollows})
+        return web.json_response({"ok": True, "users": users, "finance": finance, "unfollows": unfollows})
 
     if cmd == "update_user" and actor["role"] == "owner":
         target_key = body.get("target_key")
@@ -1218,11 +1219,11 @@ async def api_admin_actions(request):
                 body["is_banned"]), target_key))
         cur.close()
         conn.close()
-        return aiohttp.web.json_response({"ok": True})
+        return web.json_response({"ok": True})
 
     cur.close()
     conn.close()
-    return aiohttp.web.json_response({"ok": False, "error": "Acción no permitida"}, status=400)
+    return web.json_response({"ok": False, "error": "Acción no permitida"}, status=400)
 
 
 # GET /api/admin/pdf: genera y descarga reporte_comunidad_wampira.pdf con FPDF
@@ -1251,7 +1252,7 @@ async def api_export_pdf(request):
             0, 7, f"[{r['entry_type']}] {r['concept']}: ${r['amount_mxn']} MXN", ln=True)
 
     pdf_bytes = bytes(pdf.output())
-    return aiohttp.web.Response(
+    return web.Response(
         body=pdf_bytes,
         content_type="application/pdf",
         headers={
@@ -1261,7 +1262,7 @@ async def api_export_pdf(request):
 
 # GET /: entrega el archivo HTML de la Mini Web App
 async def serve_index(request):
-    return aiohttp.web.FileResponse("webapp/index.html")
+    return web.FileResponse("webapp/index.html")
 
 
 # Punto de entrada principal: inicializa BD, arranca bot de Telegram y servidor web
@@ -1281,7 +1282,7 @@ async def main():
     await bot_app.start()
     await bot_app.updater.start_polling(drop_pending_updates=True)
 
-    web_app = aiohttp.web.Application()
+    web_app = web.Application()
     web_app["bot_app"] = bot_app
     web_app.router.add_get("/", serve_index)
     if os.path.isdir("webapp/assets"):
@@ -1301,9 +1302,9 @@ async def main():
     web_app.router.add_post("/api/admin", api_admin_actions)
     web_app.router.add_get("/api/admin/pdf", api_export_pdf)
 
-    runner = aiohttp.web.AppRunner(web_app)
+    runner = web.AppRunner(web_app)
     await runner.setup()
-    site = aiohttp.web.TCPSite(runner, "0.0.0.0", PORT)
+    site = web.TCPSite(runner, "0.0.0.0", PORT)
     await site.start()
     logger.info(f"Servidor Comunidad Wampira CW activo en puerto {PORT}")
 
