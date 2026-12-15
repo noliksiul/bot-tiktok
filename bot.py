@@ -1,694 +1,1270 @@
+# ==============================================================================
+# ÍNDICE DE BLOQUES - BOT.PY (COMUNIDAD WAMPIRA CW)
+# ==============================================================================
+# BLOQUE 1: Importaciones y Configuración (IDs de canales, Dueño, Tarifas LC)
+# BLOQUE 2: Base de Datos PostgreSQL (Creación de todas las tablas)
+# BLOQUE 3: Utilidades (Miniaturas TikTok oEmbed, Seguridad WebApp, Reglas VIP)
+# BLOQUE 4: Comandos y Botones de Telegram (/start, Verificar canales, Aprobar VIP)
+# BLOQUE 5: API Inicio y Registro (/api/boot, /api/register con anti-duplicados)
+# BLOQUE 6: API Publicaciones y Apoyos (/api/submit, /api/support, /api/confirm)
+# BLOQUE 7: API Referidos, VIP, Cupones, Unfollow y Difusión (/api/referrals/...)
+# BLOQUE 8: API Panel Admin, Finanzas, PDF y Arranque del Servidor en Render
+# ==============================================================================
+
+
+# ==============================================================================
+# BLOQUE 1: IMPORTACIONES Y CONFIGURACIÓN PRINCIPAL
+# ==============================================================================
 import os
+import re
 import json
-import datetime
-import sqlite3
+import uuid
+import hmac
+import hashlib
+import asyncio
+import logging
+from urllib.parse import parse_qsl, quote
+from datetime import datetime, timedelta, timezone
+
+import aiohttp
 import psycopg2
 from psycopg2.extras import RealDictCursor
-from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse, JSONResponse
-from fastapi.encoders import jsonable_encoder
-from fastapi.staticfiles import StaticFiles
+from fpdf import FPDF
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
-from telegram.ext import Application, CommandHandler, MessageHandler, CallbackQueryHandler, filters, ContextTypes
+from telegram.ext import Application, CommandHandler, CallbackQueryHandler, ContextTypes
 
-# ==============================================================================
-# SECCIÓN 1: RESPALDO Y RESTAURACIÓN DE BASE DE DATOS (PEGA AQUÍ TU JSON)
-# ¿Para qué sirve?: Si Render reinicia la base de datos o cambias de mes,
-# aquí pegas el texto JSON que te dará tu botón de Administrador y se
-# restauran solos todos tus usuarios, saldos de Lord Coins, VIP y advertencias.
-# ==============================================================================
-BACKUP_JSON_PASTE = """
-[]
-"""
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger("ComunidadWampira")
 
-# ==============================================================================
-# SECCIÓN 2: VARIABLES DE ENTORNO (CONEXIÓN CON RENDER)
-# ¿Para qué sirve?: Lee automáticamente las llaves que guardaste en Render
-# (TOKEN, DATABASE_URL, RENDER_EXTERNAL_URL, ADMIN_ID y tus 4 canales)
-# sin tener que escribir contraseñas dentro del código.
-# ==============================================================================
-BOT_TOKEN = os.getenv("TOKEN", os.getenv("BOT_TOKEN", "")).strip()
-WEBAPP_URL = os.getenv("RENDER_EXTERNAL_URL",
-                       os.getenv("WEBAPP_URL", "")).rstrip("/")
-DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
-ADMIN_ID = int(os.getenv("ADMIN_ID", "0") or 0)
+BOT_TOKEN = os.environ.get("BOT_TOKEN", "")
+DATABASE_URL = os.environ.get("DATABASE_URL", "")
+WEBAPP_URL = os.environ.get(
+    "WEBAPP_URL", "https://bot-tiktok-8d3y.onrender.com").rstrip("/")
+PORT = int(os.environ.get("PORT", 10000))
 
-# Lista de los 4 canales obligatorios que el usuario debe seguir para entrar
-CANALES_OBLIGATORIOS = [
-    {"user": os.getenv("CANAL_1_USER", ""),
-     "link": os.getenv("CANAL_1_LINK", "")},
-    {"user": os.getenv("CANAL_2_USER", ""),
-     "link": os.getenv("CANAL_2_LINK", "")},
-    {"user": os.getenv("CANAL_3_USER", ""),
-     "link": os.getenv("CANAL_3_LINK", "")},
-    {"user": os.getenv("CANAL_4_USER", ""),
-     "link": os.getenv("CANAL_4_LINK", "")},
+OWNER_ID = 890166032
+
+CH_SHOP_ML = -1004474995200
+CH_GENERAL = -1003468913370
+CH_NOTICIAS = -1005996967004
+GRP_AMISTAD = -5060781672
+GRP_VIP = -5473288922
+
+REQUIRED_CHATS = [
+    {"id": CH_SHOP_ML, "name": "TikTok Shop y Mercado Libre",
+        "url": "https://t.me/+reemplazar_shop"},
+    {"id": CH_GENERAL, "name": "Registro Videos y Lives CW",
+        "url": "https://t.me/+reemplazar_general"},
+    {"id": CH_NOTICIAS, "name": "Noticias Comunidad Wampira",
+        "url": "https://t.me/+reemplazar_noticias"},
+    {"id": GRP_AMISTAD, "name": "Grupo Amor y Amistad CW",
+        "url": "https://t.me/+reemplazar_amistad"},
 ]
-# Filtra solo los canales que sí tengan nombre configurado en Render
-CANALES_OBLIGATORIOS = [c for c in CANALES_OBLIGATORIOS if c["user"]]
-GRUPO_COMUNIDAD_LINK = os.getenv("GRUPO_COMUNIDAD_LINK", "")
-LORCITO_IMG_URL = os.getenv("LORCITO_IMG_URL", "")
 
-# Detecta si estás en Render (PostgreSQL) o en tu computadora (SQLite)
-USE_POSTGRES = DATABASE_URL.startswith("postgres")
+VIP_WEEKLY_DROPS = [38, 37, 38, 37]
+VIP_DAILY_GOAL = 10
+COST_LIVE_NORMAL = 5
+COST_LIVE_MASSIVE = 15
+COST_PROFILE_FOLLOW = 3
+ADMIN_MONTHLY_COUPON_LIMIT = 500
+
+VIDEO_REWARDS = {
+    "view": 1,
+    "like": 2,
+    "share": 5,
+    "combo": 8
+}
+
 
 # ==============================================================================
-# SECCIÓN 3: BASE DE DATOS AUTOMÁTICA
-# ¿Para qué sirve?: Crea solas las tablas de usuarios, videos/enlaces e
-# historial de movimientos apenas arranca el servidor, sin que tengas que
-# configurar nada manual en PostgreSQL.
+# BLOQUE 2: BASE DE DATOS POSTGRESQL
 # ==============================================================================
-
-
-def get_connection():
-    """Abre la conexión hacia PostgreSQL en Render o SQLite en tu PC."""
-    if USE_POSTGRES:
-        url = DATABASE_URL.replace("postgres://", "postgresql://", 1)
-        return psycopg2.connect(url, cursor_factory=RealDictCursor)
-    conn = sqlite3.connect("lordnolik.db", check_same_thread=False)
-    conn.row_factory = sqlite3.Row
+def get_db():
+    conn = psycopg2.connect(DATABASE_URL, cursor_factory=RealDictCursor)
+    conn.autocommit = True
     return conn
 
 
 def init_db():
-    """Crea las 3 tablas principales si no existen y restaura el JSON si pegaste alguno."""
-    conn = get_connection()
+    conn = get_db()
     cur = conn.cursor()
-    if USE_POSTGRES:
-        # Tabla 1: Usuarios (ID, TikTok, Lord Coins, VIP, Referidos, Límites diarios y Advertencias)
-        cur.execute("""
-            CREATE TABLE IF NOT EXISTS users (
-                user_id BIGINT PRIMARY KEY,
-                username TEXT,
-                tiktok_id TEXT DEFAULT '',
-                credits INTEGER DEFAULT 0,
-                is_vip BOOLEAN DEFAULT FALSE,
-                referrer_id BIGINT NULL,
-                channels_verified BOOLEAN DEFAULT FALSE,
-                daily_uploads INTEGER DEFAULT 0,
-                daily_ml_uploads INTEGER DEFAULT 0,
-                daily_vip_interactions INTEGER DEFAULT 0,
-                warnings INTEGER DEFAULT 0,
-                is_banned BOOLEAN DEFAULT FALSE,
-                last_reset DATE DEFAULT CURRENT_DATE,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-            );
-        """)
-        # Tabla 2: Contenidos subidos (Videos TikTok, TikTok Shop, Mercado Libre VIP y Lives)
-        cur.execute("""
-            CREATE TABLE IF NOT EXISTS contents (
-                id SERIAL PRIMARY KEY,
-                user_id BIGINT,
-                tiktok_id TEXT,
-                category TEXT,
-                title TEXT,
-                description TEXT,
-                url TEXT,
-                is_vip BOOLEAN DEFAULT FALSE,
-                active BOOLEAN DEFAULT TRUE,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-            );
-        """)
-        # Tabla 3: Historial de movimientos (Auditoría y detector antifraude de >1,000 LC/hora)
-        cur.execute("""
-            CREATE TABLE IF NOT EXISTS transactions (
-                id SERIAL PRIMARY KEY,
-                user_id BIGINT,
-                amount INTEGER,
-                reason TEXT,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-            );
-        """)
-    else:
-        # Mismas 3 tablas adaptadas por si lo pruebas local en tu computadora
-        cur.execute("""
-            CREATE TABLE IF NOT EXISTS users (
-                user_id INTEGER PRIMARY KEY,
-                username TEXT,
-                tiktok_id TEXT DEFAULT '',
-                credits INTEGER DEFAULT 0,
-                is_vip INTEGER DEFAULT 0,
-                referrer_id INTEGER NULL,
-                channels_verified INTEGER DEFAULT 0,
-                daily_uploads INTEGER DEFAULT 0,
-                daily_ml_uploads INTEGER DEFAULT 0,
-                daily_vip_interactions INTEGER DEFAULT 0,
-                warnings INTEGER DEFAULT 0,
-                is_banned INTEGER DEFAULT 0,
-                last_reset TEXT DEFAULT CURRENT_DATE,
-                created_at TEXT DEFAULT CURRENT_TIMESTAMP
-            );
-        """)
-        cur.execute("""
-            CREATE TABLE IF NOT EXISTS contents (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                user_id INTEGER,
-                tiktok_id TEXT,
-                category TEXT,
-                title TEXT,
-                description TEXT,
-                url TEXT,
-                is_vip INTEGER DEFAULT 0,
-                active INTEGER DEFAULT 1,
-                created_at TEXT DEFAULT CURRENT_TIMESTAMP
-            );
-        """)
-        cur.execute("""
-            CREATE TABLE IF NOT EXISTS transactions (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                user_id INTEGER,
-                amount INTEGER,
-                reason TEXT,
-                created_at TEXT DEFAULT CURRENT_TIMESTAMP
-            );
-        """)
-    conn.commit()
+    cur.execute("""
+    CREATE TABLE IF NOT EXISTS users (
+        user_key TEXT PRIMARY KEY,
+        tg_id BIGINT UNIQUE,
+        tiktok_user TEXT UNIQUE NOT NULL,
+        tiktok_display TEXT NOT NULL,
+        role TEXT DEFAULT 'user',
+        lc_balance NUMERIC(10,2) DEFAULT 10,
+        referral_personal_lc NUMERIC(10,2) DEFAULT 0,
+        referral_pool_lc NUMERIC(10,2) DEFAULT 0,
+        referred_by TEXT,
+        family_id INTEGER,
+        is_vip BOOLEAN DEFAULT FALSE,
+        vip_expires_at TIMESTAMPTZ,
+        vip_weeks_claimed INTEGER DEFAULT 0,
+        daily_supports INTEGER DEFAULT 0,
+        last_support_date DATE,
+        weekly_supports INTEGER DEFAULT 0,
+        web_access_code TEXT UNIQUE,
+        daily_broadcasts INTEGER DEFAULT 0,
+        last_broadcast_date DATE,
+        admin_coupons_month TEXT,
+        admin_coupons_used NUMERIC(10,2) DEFAULT 0,
+        is_banned BOOLEAN DEFAULT FALSE,
+        last_active TIMESTAMPTZ DEFAULT NOW(),
+        created_at TIMESTAMPTZ DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS families (
+        id SERIAL PRIMARY KEY,
+        name TEXT UNIQUE NOT NULL,
+        leader_key TEXT NOT NULL,
+        is_vip BOOLEAN DEFAULT FALSE,
+        created_at TIMESTAMPTZ DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS submissions (
+        id SERIAL PRIMARY KEY,
+        owner_key TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        category TEXT NOT NULL,
+        url TEXT NOT NULL,
+        title TEXT,
+        thumbnail TEXT,
+        extra_info TEXT,
+        active BOOLEAN DEFAULT TRUE,
+        created_at TIMESTAMPTZ DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS interactions (
+        id SERIAL PRIMARY KEY,
+        submission_id INTEGER NOT NULL,
+        supporter_key TEXT NOT NULL,
+        owner_key TEXT NOT NULL,
+        action_type TEXT NOT NULL,
+        reward_lc NUMERIC(10,2) NOT NULL,
+        proof_note TEXT,
+        status TEXT DEFAULT 'pending',
+        created_at TIMESTAMPTZ DEFAULT NOW(),
+        UNIQUE(submission_id, supporter_key)
+    );
+
+    CREATE TABLE IF NOT EXISTS vip_requests (
+        id SERIAL PRIMARY KEY,
+        user_key TEXT NOT NULL,
+        tiktok_user TEXT NOT NULL,
+        tiktok_display TEXT NOT NULL,
+        proof_url TEXT,
+        status TEXT DEFAULT 'pending',
+        created_at TIMESTAMPTZ DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS coupons (
+        code TEXT PRIMARY KEY,
+        creator_key TEXT NOT NULL,
+        amount_lc NUMERIC(10,2) NOT NULL,
+        max_uses INTEGER NOT NULL,
+        used_count INTEGER DEFAULT 0,
+        active BOOLEAN DEFAULT TRUE,
+        created_at TIMESTAMPTZ DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS coupon_redemptions (
+        code TEXT NOT NULL,
+        user_key TEXT NOT NULL,
+        redeemed_at TIMESTAMPTZ DEFAULT NOW(),
+        PRIMARY KEY (code, user_key)
+    );
+
+    CREATE TABLE IF NOT EXISTS unfollow_reports (
+        id SERIAL PRIMARY KEY,
+        reporter_key TEXT NOT NULL,
+        target_tiktok TEXT NOT NULL,
+        note TEXT,
+        created_at TIMESTAMPTZ DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS sponsors (
+        id SERIAL PRIMARY KEY,
+        name TEXT NOT NULL,
+        banner_url TEXT NOT NULL,
+        target_url TEXT NOT NULL,
+        clicks INTEGER DEFAULT 0,
+        active BOOLEAN DEFAULT TRUE
+    );
+
+    CREATE TABLE IF NOT EXISTS finance_ledger (
+        id SERIAL PRIMARY KEY,
+        entry_type TEXT NOT NULL,
+        concept TEXT NOT NULL,
+        amount_mxn NUMERIC(10,2) NOT NULL,
+        related_user TEXT,
+        created_at TIMESTAMPTZ DEFAULT NOW()
+    );
+    """)
     cur.close()
     conn.close()
-    restaurar_desde_json()
 
 
-def restaurar_desde_json():
-    """Lee el texto de BACKUP_JSON_PASTE y carga los usuarios en la base de datos."""
-    raw = BACKUP_JSON_PASTE.strip()
-    if not raw or raw == "[]":
-        return
+# ==============================================================================
+# BLOQUE 3: UTILIDADES (MINIATURAS TIKTOK, SEGURIDAD Y REGLAS DIARIAS/VIP)
+# ==============================================================================
+async def fetch_tiktok_oembed(url: str):
+    api = f"https://www.tiktok.com/oembed?url={quote(url, safe='')}"
     try:
-        datos = json.loads(raw)
-        if not isinstance(datos, list):
-            return
-        conn = get_connection()
-        cur = conn.cursor()
-        ph = "%s" if USE_POSTGRES else "?"
-        for u in datos:
-            if USE_POSTGRES:
-                cur.execute(f"""
-                    INSERT INTO users (user_id, username, tiktok_id, credits, is_vip, referrer_id, channels_verified, warnings, is_banned)
-                    VALUES ({ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph})
-                    ON CONFLICT (user_id) DO UPDATE SET
-                        credits = EXCLUDED.credits,
-                        is_vip = EXCLUDED.is_vip,
-                        tiktok_id = EXCLUDED.tiktok_id,
-                        warnings = EXCLUDED.warnings,
-                        is_banned = EXCLUDED.is_banned;
-                """, (
-                    u.get("user_id"), u.get(
-                        "username", ""), u.get("tiktok_id", ""),
-                    u.get("credits", 0), bool(
-                        u.get("is_vip", False)), u.get("referrer_id"),
-                    bool(u.get("channels_verified", False)), u.get(
-                        "warnings", 0), bool(u.get("is_banned", False))
-                ))
-            else:
-                cur.execute(f"""
-                    INSERT OR REPLACE INTO users (user_id, username, tiktok_id, credits, is_vip, referrer_id, channels_verified, warnings, is_banned)
-                    VALUES ({ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph});
-                """, (
-                    u.get("user_id"), u.get(
-                        "username", ""), u.get("tiktok_id", ""),
-                    u.get("credits", 0), int(
-                        bool(u.get("is_vip", False))), u.get("referrer_id"),
-                    int(bool(u.get("channels_verified", False))), u.get(
-                        "warnings", 0), int(bool(u.get("is_banned", False)))
-                ))
-        conn.commit()
-        cur.close()
-        conn.close()
-        print(f"✅ Respaldo restaurado: {len(datos)} usuarios.")
+        async with aiohttp.ClientSession() as session:
+            async with session.get(api, timeout=8) as resp:
+                if resp.status == 200:
+                    data = await resp.json()
+                    return {
+                        "title": data.get("title", "Video TikTok")[:120],
+                        "thumbnail": data.get("thumbnail_url", ""),
+                        "author": data.get("author_unique_id", "")
+                    }
     except Exception as e:
-        print(f"⚠️ Error en respaldo JSON: {e}")
+        logger.warning(f"oEmbed error: {e}")
+    return {"title": "Contenido TikTok CW", "thumbnail": "", "author": ""}
 
 
-def exportar_usuarios_json():
-    """Genera el texto JSON con todos tus usuarios listo para copiar y pegar."""
-    conn = get_connection()
-    cur = conn.cursor()
-    cur.execute("SELECT user_id, username, tiktok_id, credits, is_vip, referrer_id, channels_verified, warnings, is_banned FROM users;")
-    rows = cur.fetchall()
-    cur.close()
-    conn.close()
-    salida = []
-    for r in rows:
-        d = dict(r)
-        d["is_vip"] = bool(d["is_vip"])
-        d["channels_verified"] = bool(d["channels_verified"])
-        d["is_banned"] = bool(d["is_banned"])
-        salida.append(d)
-    return json.dumps(salida, ensure_ascii=False, indent=2)
+def verify_telegram_webapp(init_data: str):
+    if not init_data or not BOT_TOKEN:
+        return None
+    parsed = dict(parse_qsl(init_data, strict_parsing=False))
+    received_hash = parsed.pop("hash", None)
+    if not received_hash:
+        return None
+    data_check = "\n".join(f"{k}={v}" for k, v in sorted(parsed.items()))
+    secret_key = hmac.new(
+        b"WebAppData", BOT_TOKEN.encode(), hashlib.sha256).digest()
+    calc_hash = hmac.new(secret_key, data_check.encode(),
+                         hashlib.sha256).hexdigest()
+    if hmac.compare_digest(calc_hash, received_hash):
+        return json.loads(parsed.get("user", "{}"))
+    return None
 
 
-def get_or_create_user(user_id, username="", referrer_id=None):
-    """Busca al usuario en la base de datos; si es nuevo lo registra, y cada día reinicia sus topes diarios."""
-    conn = get_connection()
-    cur = conn.cursor()
-    ph = "%s" if USE_POSTGRES else "?"
-    cur.execute(f"SELECT * FROM users WHERE user_id = {ph};", (user_id,))
-    user = cur.fetchone()
-    if not user:
-        cur.execute(
-            f"INSERT INTO users (user_id, username, referrer_id) VALUES ({ph}, {ph}, {ph});",
-            (user_id, username or "", referrer_id)
-        )
-        conn.commit()
-        cur.execute(f"SELECT * FROM users WHERE user_id = {ph};", (user_id,))
-        user = cur.fetchone()
-    else:
-        hoy = str(datetime.date.today())
-        if str(user["last_reset"]) != hoy:
-            cur.execute(
-                f"UPDATE users SET daily_uploads = 0, daily_ml_uploads = 0, daily_vip_interactions = 0, last_reset = {ph} WHERE user_id = {ph};",
-                (hoy, user_id)
-            )
-            conn.commit()
-            cur.execute(
-                f"SELECT * FROM users WHERE user_id = {ph};", (user_id,))
-            user = cur.fetchone()
-    cur.close()
-    conn.close()
-    return dict(user)
+async def notify_owner(app: Application, text: str, reply_markup=None):
+    try:
+        await app.bot.send_message(chat_id=OWNER_ID, text=text, parse_mode="HTML", reply_markup=reply_markup)
+    except Exception as e:
+        logger.error(f"Error notificando dueño: {e}")
 
 
-def add_credits(user_id, amount, reason):
-    """Suma o resta Lord Coins, guarda el historial y avisa si alguien gana más de 1,000 LC en 1 hora."""
-    conn = get_connection()
-    cur = conn.cursor()
-    ph = "%s" if USE_POSTGRES else "?"
-    cur.execute(
-        f"UPDATE users SET credits = credits + {ph} WHERE user_id = {ph};", (amount, user_id))
-    cur.execute(
-        f"INSERT INTO transactions (user_id, amount, reason) VALUES ({ph}, {ph}, {ph});", (user_id, amount, reason))
-    if USE_POSTGRES:
-        cur.execute(
-            f"SELECT COALESCE(SUM(amount), 0) AS total FROM transactions WHERE user_id = {ph} AND amount > 0 AND created_at >= NOW() - INTERVAL '1 hour';", (user_id,))
-    else:
-        cur.execute(
-            f"SELECT COALESCE(SUM(amount), 0) AS total FROM transactions WHERE user_id = {ph} AND amount > 0 AND created_at >= datetime('now', '-1 hour');", (user_id,))
-    total_hora = dict(cur.fetchone())["total"]
-    conn.commit()
-    cur.close()
-    conn.close()
-    return total_hora > 1000
-# ==============================================================================
-# SECCIÓN 4: FUNCIONES AUXILIARES DE CONTENIDO, VERIFICACIÓN Y SEGURIDAD
-# ¿Para qué sirve?: Revisa que el usuario siga tus 4 canales, filtra enlaces
-# para permitir solo TikTok y Mercado Libre, y registra los apoyos.
-# ==============================================================================
-
-
-def es_enlace_valido(url: str, category: str, is_vip: bool):
-    """Valida que solo entren enlaces de TikTok o Mercado Libre (este último solo VIP)."""
-    u = url.lower().strip()
-    if category == "mercadolibre":
-        if not is_vip:
-            return False, "Solo usuarios VIP pueden subir productos de Mercado Libre."
-        if "mercadolibre.com" not in u and "mercadolivre.com" not in u and "meli.la" not in u:
-            return False, "Solo se permiten enlaces oficiales de Mercado Libre."
-        return True, "OK"
-    else:
-        if "tiktok.com" not in u:
-            return False, "Solo se permiten enlaces oficiales de TikTok."
-        return True, "OK"
-
-
-async def verificar_suscripcion_canales(bot, user_id: int) -> bool:
-    """Consulta directamente a Telegram si el usuario ya está unido a tus canales."""
-    if not CANALES_OBLIGATORIOS:
-        return True
-    for canal in CANALES_OBLIGATORIOS:
+async def check_user_subscriptions(app: Application, tg_id: int):
+    if tg_id == OWNER_ID:
+        return []
+    missing = []
+    for ch in REQUIRED_CHATS:
         try:
-            miembro = await bot.get_chat_member(chat_id=canal["user"], user_id=user_id)
-            if miembro.status in ["left", "kicked"]:
-                return False
+            member = await app.bot.get_chat_member(chat_id=ch["id"], user_id=tg_id)
+            if member.status in ("left", "kicked"):
+                missing.append(ch)
         except Exception:
-            # Si el bot aún no es admin en alguno de esos canales, no bloquea el flujo
-            pass
-    return True
+            missing.append(ch)
+    return missing
 
 
-def teclado_principal(user: dict):
-    """Construye los botones del chat de Telegram según el avance del usuario."""
-    botones = []
-    if not user["channels_verified"]:
-        for i, c in enumerate(CANALES_OBLIGATORIOS, start=1):
-            if c["link"]:
-                botones.append([InlineKeyboardButton(
-                    f"📢 Unirme al Canal {i} ({c['user']})", url=c["link"])])
-        botones.append([InlineKeyboardButton(
-            "✅ Ya me uní a todos (Verificar)", callback_data="check_channels")])
-    elif not user["tiktok_id"]:
-        botones.append([InlineKeyboardButton(
-            "🎵 Registrar mi TikTok ID", callback_data="ask_tiktok")])
-    else:
-        if WEBAPP_URL:
-            botones.append([InlineKeyboardButton(
-                "🚀 Abrir Mini Web App Lord Nolik", web_app=WebAppInfo(url=WEBAPP_URL))])
-        if GRUPO_COMUNIDAD_LINK:
-            botones.append([InlineKeyboardButton(
-                "💬 Entrar al Grupo Comunidad", url=GRUPO_COMUNIDAD_LINK)])
-    return InlineKeyboardMarkup(botones)
+def refresh_user_daily_and_vip(cur, user: dict):
+    now = datetime.now(timezone.utc)
+    today = now.date()
+
+    if user["last_support_date"] != today:
+        cur.execute("UPDATE users SET daily_supports = 0, last_support_date = %s WHERE user_key = %s",
+                    (today, user["user_key"]))
+        user["daily_supports"] = 0
+
+    if user["last_broadcast_date"] != today:
+        cur.execute("UPDATE users SET daily_broadcasts = 0, last_broadcast_date = %s WHERE user_key = %s",
+                    (today, user["user_key"]))
+        user["daily_broadcasts"] = 0
+
+    if user["is_vip"] and user["vip_expires_at"] and user["vip_expires_at"] < now:
+        cur.execute(
+            "UPDATE users SET is_vip = FALSE WHERE user_key = %s", (user["user_key"],))
+        user["is_vip"] = False
+
+    if user["is_vip"] and user["vip_expires_at"] and user["vip_weeks_claimed"] < 4:
+        start_vip = user["vip_expires_at"] - timedelta(days=30)
+        elapsed_weeks = min(4, int((now - start_vip).days // 7) + 1)
+        if elapsed_weeks > user["vip_weeks_claimed"] and user["daily_supports"] >= VIP_DAILY_GOAL:
+            drop_lc = VIP_WEEKLY_DROPS[user["vip_weeks_claimed"]]
+            cur.execute("""
+                UPDATE users
+                SET lc_balance = lc_balance + %s, vip_weeks_claimed = vip_weeks_claimed + 1
+                WHERE user_key = %s
+            """, (drop_lc, user["user_key"]))
+            user["lc_balance"] = float(user["lc_balance"]) + drop_lc
+            user["vip_weeks_claimed"] += 1
+
+    return user
+
 
 # ==============================================================================
-# SECCIÓN 5: LÓGICA DEL BOT DE TELEGRAM (LORCITO, REFERIDOS Y ALERTAS)
-# ¿Para qué sirve?: Responde al comando /start, reparte bonos de bienvenida y
-# referidos, guarda el TikTok ID y te avisa si hay actividad sospechosa.
+# BLOQUE 4: HANDLERS DEL BOT DE TELEGRAM (/start, VERIFICACIÓN Y APROBAR VIP)
 # ==============================================================================
-
-
-telegram_app = Application.builder().token(
-    BOT_TOKEN).build() if BOT_TOKEN else None
-
-
 async def cmd_start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    """Maneja el /start, detecta si viene invitado por un padrino y muestra a Lorcito."""
-    tg_user = update.effective_user
-    referrer_id = None
-    if context.args and context.args[0].isdigit():
-        posible_ref = int(context.args[0])
-        if posible_ref != tg_user.id:
-            referrer_id = posible_ref
+    user = update.effective_user
+    ref_param = context.args[0] if context.args else ""
 
-    user = get_or_create_user(
-        tg_user.id, tg_user.username or tg_user.first_name, referrer_id)
-
-    if user["is_banned"]:
-        await update.message.reply_text("🚫 Tu cuenta fue suspendida por acumular 3 advertencias de incumplimiento.")
+    missing = await check_user_subscriptions(context.application, user.id)
+    if missing:
+        buttons = [[InlineKeyboardButton(
+            f"Unirme a {m['name']}", url=m["url"])] for m in missing]
+        buttons.append([InlineKeyboardButton(
+            "✅ Ya me uní, verificar", callback_data=f"verify_sub:{ref_param}")])
+        await update.message.reply_text(
+            "🦇 <b>Bienvenido a Comunidad Wampira CW</b>\n\n"
+            "Para entrar a nuestra red orgánica de creadores, únete primero a nuestros canales oficiales:",
+            parse_mode="HTML",
+            reply_markup=InlineKeyboardMarkup(buttons)
+        )
         return
 
-    texto = (
-        f"🦇👑 **¡Hola {tg_user.first_name}! Bienvenido a la Comunidad Lord Nolik**\n\n"
-        "Soy **Lorcito**, tu asistente de crecimiento en **TikTok y Mercado Libre**.\n\n"
-        "📌 **Pasos para activar tu cuenta y ganar tus primeros Lord Coins:**\n"
-        "1️⃣ Únete a los canales oficiales de la comunidad.\n"
-        "2️⃣ Registra tu usuario de TikTok (`@tu_usuario`).\n"
-        "3️⃣ Abre la **Mini Web App** para subir videos, explorar y ganar recompensas."
+    webapp_link = f"{WEBAPP_URL}/?ref={quote(ref_param)}" if ref_param else WEBAPP_URL
+    kb = [[InlineKeyboardButton(
+        "🦇 Abrir Comunidad Wampira CW", web_app=WebAppInfo(url=webapp_link))]]
+    await update.message.reply_text(
+        "🦇 <b>¡Acceso verificado a Comunidad Wampira CW!</b>\n\n"
+        "Impulsa tu talento de forma 100% orgánica y real. Abre la Mini App:",
+        parse_mode="HTML",
+        reply_markup=InlineKeyboardMarkup(kb)
     )
 
-    if LORCITO_IMG_URL:
-        await update.message.reply_photo(
-            photo=LORCITO_IMG_URL,
-            caption=texto,
-            parse_mode="Markdown",
-            reply_markup=teclado_principal(user)
-        )
-    else:
-        await update.message.reply_text(
-            texto,
-            parse_mode="Markdown",
-            reply_markup=teclado_principal(user)
-        )
 
-
-async def callback_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    """Atiende los clics en botones inline (verificar canales y pedir TikTok ID)."""
+async def cb_verify_sub(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
     await query.answer()
-    user_id = query.from_user.id
-    user = get_or_create_user(user_id, query.from_user.username or "")
-
-    if query.data == "check_channels":
-        cumple = await verificar_suscripcion_canales(context.bot, user_id)
-        if not cumple:
-            await query.message.reply_text("⚠️ Aún te falta unirte a alguno de los canales. Únete a todos y vuelve a presionar **Verificar**.", parse_mode="Markdown")
-            return
-
-        if not user["channels_verified"]:
-            conn = get_connection()
-            cur = conn.cursor()
-            ph = "%s" if USE_POSTGRES else "?"
-            cur.execute(f"UPDATE users SET channels_verified = {ph} WHERE user_id = {ph};", (
-                True if USE_POSTGRES else 1, user_id))
-            conn.commit()
-            cur.close()
-            conn.close()
-
-            # Bono de bienvenida (+10 LC) + extra si tiene padrino (+10 LC invitado / +20 LC padrino)
-            add_credits(
-                user_id, 10, "Bono de bienvenida por verificar canales")
-            if user["referrer_id"]:
-                add_credits(
-                    user_id, 10, "Bono extra por entrar con invitación")
-                alerta = add_credits(
-                    user["referrer_id"], 20, f"Referido verificado: {user_id}")
-                try:
-                    await context.bot.send_message(user["referrer_id"], "🎉 ¡Tu invitado verificó los canales! Ganaste **+20 Lord Coins** + 10% vitalicio.", parse_mode="Markdown")
-                    if alerta and ADMIN_ID:
-                        await context.bot.send_message(ADMIN_ID, f"🚨 ALERTA ANTIFRAUDE: El usuario {user['referrer_id']} superó +1,000 LC en 1 hora.")
-                except Exception:
-                    pass
-
-        user = get_or_create_user(user_id)
-        await query.message.reply_text(
-            "✅ **¡Canales verificados con éxito!**\n\nAhora escribe aquí en el chat tu **usuario de TikTok** (ejemplo: `@lordnolik`) para vincular tu perfil:",
-            parse_mode="Markdown"
-        )
-        context.user_data["esperando_tiktok"] = True
-
-    elif query.data == "ask_tiktok":
-        context.user_data["esperando_tiktok"] = True
-        await query.message.reply_text("✍️ Escribe aquí tu usuario de TikTok (ejemplo: `@lordnolik`):", parse_mode="Markdown")
-
-
-async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    """Guarda el TikTok ID cuando el usuario lo escribe en el chat."""
-    if not context.user_data.get("esperando_tiktok"):
+    ref_param = query.data.split(":", 1)[1] if ":" in query.data else ""
+    missing = await check_user_subscriptions(context.application, query.from_user.id)
+    if missing:
+        await query.answer("Aún faltan canales por unirte. Revisa la lista.", show_alert=True)
         return
-    tiktok_id = update.message.text.strip().split()[0]
-    if not tiktok_id.startswith("@"):
-        tiktok_id = "@" + tiktok_id
-
-    user_id = update.effective_user.id
-    conn = get_connection()
-    cur = conn.cursor()
-    ph = "%s" if USE_POSTGRES else "?"
-    cur.execute(
-        f"UPDATE users SET tiktok_id = {ph} WHERE user_id = {ph};", (tiktok_id, user_id))
-    conn.commit()
-    cur.close()
-    conn.close()
-
-    context.user_data["esperando_tiktok"] = False
-    user = get_or_create_user(user_id)
-    await update.message.reply_text(
-        f"🔥 **¡Perfil {tiktok_id} vinculado!**\nYa tienes todo listo. Presiona el botón de abajo para abrir tu panel en la **Mini Web App**:",
-        parse_mode="Markdown",
-        reply_markup=teclado_principal(user)
+    webapp_link = f"{WEBAPP_URL}/?ref={quote(ref_param)}" if ref_param else WEBAPP_URL
+    kb = [[InlineKeyboardButton(
+        "🦇 Entrar a la Mini Web App", web_app=WebAppInfo(url=webapp_link))]]
+    await query.edit_message_text(
+        "✅ <b>¡Suscripción confirmada!</b> Ya puedes entrar a Comunidad Wampira CW:",
+        parse_mode="HTML",
+        reply_markup=InlineKeyboardMarkup(kb)
     )
 
-if telegram_app:
-    telegram_app.add_handler(CommandHandler("start", cmd_start))
-    telegram_app.add_handler(CallbackQueryHandler(callback_handler))
-    telegram_app.add_handler(MessageHandler(
-        filters.TEXT & ~filters.COMMAND, text_handler))
 
-# ==============================================================================
-# SECCIÓN 6: SERVIDOR WEB UNIFICADO (SIN ERROR 404 EN RENDER)
-# ¿Para qué sirve?: Sirve la Mini Web App (webapp/index.html), recibe los
-# mensajes de Telegram por Webhook y procesa los botones de Subir, Explorar y Admin.
-# ==============================================================================
-
-app = FastAPI(title="Lord Nolik Mini App & Bot")
-
-# Monta la carpeta webapp para archivos estáticos si se requieren
-if os.path.isdir("webapp"):
-    app.mount("/static", StaticFiles(directory="webapp"), name="static")
-
-
-@app.on_event("startup")
-async def on_startup():
-    """Se ejecuta automáticamente al prender Render: crea tablas y conecta el Webhook."""
-    init_db()
-    if telegram_app and WEBAPP_URL:
-        await telegram_app.initialize()
-        await telegram_app.start()
-        await telegram_app.bot.set_webhook(
-            url=f"{WEBAPP_URL}/webhook",
-            allowed_updates=["message", "callback_query"],
-            drop_pending_updates=True,
-        )
-        print(f"✅ Webhook conectado en {WEBAPP_URL}/webhook")
-
-
-@app.on_event("shutdown")
-async def on_shutdown():
-    if telegram_app:
-        await telegram_app.stop()
-        await telegram_app.shutdown()
-
-
-@app.post("/webhook")
-async def telegram_webhook(request: Request):
-    """Recibe las actualizaciones de Telegram en tiempo real."""
-    if telegram_app:
-        try:
-            data = await request.json()
-            print("📩 UPDATE RECIBIDO:", data.keys(), flush=True)
-            update = Update.de_json(data, telegram_app.bot)
-            await telegram_app.process_update(update)
-        except Exception as e:
-            import traceback
-            print("❌ ERROR EN WEBHOOK:", e, flush=True)
-            traceback.print_exc()
-    return JSONResponse({"ok": True})
-
-
-@app.get("/", response_class=HTMLResponse)
-@app.get("/webapp", response_class=HTMLResponse)
-async def serve_webapp():
-    """Entrega la Mini Web App tanto en la raíz / como en /webapp para evitar error 404."""
-    ruta_html = os.path.join("webapp", "index.html")
-    if os.path.exists(ruta_html):
-        with open(ruta_html, "r", encoding="utf-8") as f:
-            return HTMLResponse(content=f.read())
-    return HTMLResponse("<h1>Falta el archivo webapp/index.html</h1>", status_code=200)
-
-# --- Rutas API que consume la Mini Web App ---
-
-
-@app.get("/api/user/{user_id}")
-async def api_get_user(user_id: int):
-    """Devuelve saldo, estado VIP, progreso diario y enlaces de canales al abrir la Mini App."""
-    user = get_or_create_user(user_id)
-    return JSONResponse(jsonable_encoder({
-        "user": user,
-        "is_admin": (user_id == ADMIN_ID and ADMIN_ID != 0),
-        "canales": CANALES_OBLIGATORIOS,
-        "grupo": GRUPO_COMUNIDAD_LINK,
-        "ref_link": f"https://t.me/{(await telegram_app.bot.get_me()).username}?start={user_id}" if telegram_app else ""
-    }))
-
-
-@app.get("/api/contents")
-async def api_list_contents():
-    """Lista los videos, perfiles y Lives activos para la pestaña Explorar."""
-    conn = get_connection()
+async def cb_vip_decision(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    query = update.callback_query
+    if query.from_user.id != OWNER_ID:
+        await query.answer("Solo el Dueño puede aprobar VIP.", show_alert=True)
+        return
+    await query.answer()
+    action, req_id = query.data.split(":")
+    conn = get_db()
     cur = conn.cursor()
-    cur.execute("SELECT * FROM contents WHERE active = TRUE ORDER BY is_vip DESC, id DESC LIMIT 30;" if USE_POSTGRES else "SELECT * FROM contents WHERE active = 1 ORDER BY is_vip DESC, id DESC LIMIT 30;")
-    items = [dict(r) for r in cur.fetchall()]
-    cur.close()
-    conn.close()
-    return JSONResponse(jsonable_encoder({"items": items}))
-
-
-@app.post("/api/upload")
-async def api_upload_content(request: Request):
-    """Guarda un video de TikTok, TikTok Shop, Mercado Libre VIP o Live y verifica límites diarios."""
-    data = await request.json()
-    user_id = int(data.get("user_id", 0))
-    category = data.get("category", "tiktok")
-    title = data.get("title", "").strip()
-    description = data.get("description", "").strip()
-    url = data.get("url", "").strip()
-
-    user = get_or_create_user(user_id)
-    if user["is_banned"]:
-        return JSONResponse({"ok": False, "error": "Cuenta suspendida."}, status_code=403)
-    if not title or not description or not url:
-        return JSONResponse({"ok": False, "error": "Completa título, descripción y enlace."}, status_code=400)
-
-    valido, msg = es_enlace_valido(url, category, bool(user["is_vip"]))
-    if not valido:
-        return JSONResponse({"ok": False, "error": msg}, status_code=400)
-
-    # Revisar topes diarios (Gratis: 3 diarios | VIP: 10 diarios y 5 de Mercado Libre)
-    is_vip = bool(user["is_vip"])
-    if category == "mercadolibre":
-        if user["daily_ml_uploads"] >= 5:
-            return JSONResponse({"ok": False, "error": "Alcanzaste tu límite diario de 5 enlaces de Mercado Libre."}, status_code=400)
-    else:
-        limite = 10 if is_vip else 3
-        if user["daily_uploads"] >= limite:
-            return JSONResponse({"ok": False, "error": f"Alcanzaste tu límite diario de {limite} publicaciones."}, status_code=400)
-
-    conn = get_connection()
-    cur = conn.cursor()
-    ph = "%s" if USE_POSTGRES else "?"
-    cur.execute(
-        f"INSERT INTO contents (user_id, tiktok_id, category, title, description, url, is_vip) VALUES ({ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph});",
-        (user_id, user["tiktok_id"], category, title, description,
-         url, is_vip if USE_POSTGRES else int(is_vip))
-    )
-    if category == "mercadolibre":
-        cur.execute(
-            f"UPDATE users SET daily_ml_uploads = daily_ml_uploads + 1 WHERE user_id = {ph};", (user_id,))
-    else:
-        cur.execute(
-            f"UPDATE users SET daily_uploads = daily_uploads + 1 WHERE user_id = {ph};", (user_id,))
-    conn.commit()
-    cur.close()
-    conn.close()
-
-    # Si es un Live VIP, dispara alerta masiva en Telegram a toda la comunidad
-    if category == "live" and is_vip and telegram_app:
-        conn = get_connection()
-        cur = conn.cursor()
-        cur.execute(
-            "SELECT user_id FROM users WHERE is_banned = FALSE;" if USE_POSTGRES else "SELECT user_id FROM users WHERE is_banned = 0;")
-        todos = cur.fetchall()
+    cur.execute("SELECT * FROM vip_requests WHERE id = %s", (int(req_id),))
+    req = cur.fetchone()
+    if not req or req["status"] != "pending":
+        await query.edit_message_text("⚠️ Esta solicitud ya fue procesada.")
         cur.close()
         conn.close()
-        for row in todos:
+        return
+
+    if action == "vip_ok":
+        expires = datetime.now(timezone.utc) + timedelta(days=30)
+        cur.execute(
+            "UPDATE vip_requests SET status = 'approved' WHERE id = %s", (req["id"],))
+        cur.execute("""
+            UPDATE users
+            SET is_vip = TRUE, vip_expires_at = %s, vip_weeks_claimed = 0
+            WHERE user_key = %s
+            RETURNING tg_id
+        """, (expires, req["user_key"]))
+        u = cur.fetchone()
+
+        invite_link = ""
+        try:
+            link_obj = await context.application.bot.create_chat_invite_link(
+                chat_id=GRP_VIP,
+                member_limit=1,
+                expire_date=datetime.now(timezone.utc) + timedelta(hours=24)
+            )
+            invite_link = link_obj.invite_link
+        except Exception as e:
+            logger.error(f"Error link VIP: {e}")
+
+        if u and u["tg_id"]:
+            msg = (
+                "👑 <b>¡Felicidades! Tu Membresía VIP (30 días) en Comunidad Wampira CW fue APROBADA.</b>\n\n"
+                "• Tu interfaz dorada/carmesí ya está activa en la Mini App.\n"
+                "• Recibirás tus <b>150 LC</b> en 4 entregas semanales cumpliendo tus 10 apoyos diarios.\n"
+            )
+            if invite_link:
+                msg += f"\n🔐 <b>Tu enlace único de 1 solo uso al Grupo Privado VIP:</b>\n{invite_link}"
+            await context.application.bot.send_message(chat_id=u["tg_id"], text=msg, parse_mode="HTML")
+
+        await query.edit_message_text(f"✅ VIP APROBADO (30 días) para {req['tiktok_user']} ({req['tiktok_display']}).")
+    else:
+        cur.execute(
+            "UPDATE vip_requests SET status = 'rejected' WHERE id = %s", (req["id"],))
+        await query.edit_message_text(f"❌ Solicitud VIP rechazada para {req['tiktok_user']}.")
+    cur.close()
+    conn.close()
+    # ==============================================================================
+# BLOQUE 5: API INICIO Y REGISTRO DE USUARIOS (/api/boot, /api/register)
+# ==============================================================================
+
+
+def resolve_auth(request, body: dict):
+    init_data = request.headers.get(
+        "X-Telegram-Init-Data") or body.get("init_data", "")
+    tg_user = verify_telegram_webapp(init_data)
+    if tg_user:
+        tg_id = int(tg_user["id"])
+        return {"mode": "tg", "tg_id": tg_id, "user_key": f"tg_{tg_id}", "is_owner": tg_id == OWNER_ID}
+
+    access_code = (request.headers.get("X-Access-Code")
+                   or body.get("access_code", "")).strip().upper()
+    if access_code:
+        conn = get_db()
+        cur = conn.cursor()
+        cur.execute(
+            "SELECT * FROM users WHERE web_access_code = %s AND is_banned = FALSE", (access_code,))
+        u = cur.fetchone()
+        cur.close()
+        conn.close()
+        if u:
+            return {"mode": "web", "tg_id": None, "user_key": u["user_key"], "is_owner": False}
+    return None
+
+
+async def api_boot(request):
+    body = await request.json() if request.can_read_body else {}
+    auth = resolve_auth(request, body)
+    if not auth:
+        return aiohttp.web.json_response({"ok": False, "need_login": True}, status=401)
+
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("SELECT * FROM users WHERE user_key = %s", (auth["user_key"],))
+    user = cur.fetchone()
+
+    if not user:
+        cur.close()
+        conn.close()
+        return aiohttp.web.json_response({"ok": True, "registered": False, "is_owner": auth["is_owner"]})
+
+    if user["is_banned"]:
+        cur.close()
+        conn.close()
+        return aiohttp.web.json_response({"ok": False, "banned": True}, status=403)
+
+    if auth["is_owner"] and user["role"] != "owner":
+        cur.execute(
+            "UPDATE users SET role = 'owner', is_vip = TRUE WHERE user_key = %s", (auth["user_key"],))
+        user["role"] = "owner"
+        user["is_vip"] = True
+
+    user = refresh_user_daily_and_vip(cur, user)
+    cur.execute(
+        "UPDATE users SET last_active = NOW() WHERE user_key = %s", (auth["user_key"],))
+
+    cur.execute("""
+        SELECT s.*, u.tiktok_user, u.tiktok_display, u.is_vip AS owner_vip
+        FROM submissions s
+        JOIN users u ON s.owner_key = u.user_key
+        WHERE s.active = TRUE
+          AND s.owner_key != %s
+          AND s.id NOT IN (SELECT submission_id FROM interactions WHERE supporter_key = %s)
+        ORDER BY (s.category = 'live_vip') DESC, u.is_vip DESC, s.created_at DESC
+        LIMIT 40
+    """, (auth["user_key"], auth["user_key"]))
+    feed = [dict(r) for r in cur.fetchall()]
+
+    cur.execute("""
+        SELECT i.*, u.tiktok_user AS supporter_tiktok, u.tiktok_display AS supporter_name, s.title AS sub_title
+        FROM interactions i
+        JOIN users u ON i.supporter_key = u.user_key
+        JOIN submissions s ON i.submission_id = s.id
+        WHERE i.owner_key = %s AND i.status = 'pending'
+        ORDER BY i.created_at DESC
+    """, (auth["user_key"],))
+    pending_confirms = [dict(r) for r in cur.fetchall()]
+
+    cur.execute("""
+        SELECT tiktok_user, tiktok_display, weekly_supports,
+               (last_active >= NOW() - INTERVAL '7 days') AS is_active
+        FROM users WHERE referred_by = %s
+    """, (auth["user_key"],))
+    referrals = [dict(r) for r in cur.fetchall()]
+
+    cur.execute("""
+        SELECT
+            COUNT(*) AS total_users,
+            COUNT(*) FILTER (WHERE last_active >= NOW() - INTERVAL '7 days') AS active_users,
+            COUNT(*) FILTER (WHERE is_vip = TRUE) AS total_vips,
+            COUNT(*) FILTER (WHERE is_vip = TRUE AND last_active >= NOW() - INTERVAL '7 days') AS active_vips
+        FROM users
+    """)
+    radar = dict(cur.fetchone())
+    cur.execute("SELECT COUNT(*) AS total_families FROM families")
+    radar["total_families"] = cur.fetchone()["total_families"]
+
+    cur.execute("SELECT * FROM sponsors WHERE active = TRUE ORDER BY id DESC")
+    sponsors = [dict(r) for r in cur.fetchall()]
+
+    cur.close()
+    conn.close()
+
+    for item in feed + pending_confirms:
+        if item.get("created_at"):
+            item["created_at"] = item["created_at"].isoformat()
+    if user.get("vip_expires_at"):
+        user["vip_expires_at"] = user["vip_expires_at"].isoformat()
+    if user.get("last_support_date"):
+        user["last_support_date"] = str(user["last_support_date"])
+    if user.get("last_broadcast_date"):
+        user["last_broadcast_date"] = str(user["last_broadcast_date"])
+    if user.get("last_active"):
+        user["last_active"] = user["last_active"].isoformat()
+    if user.get("created_at"):
+        user["created_at"] = user["created_at"].isoformat()
+
+    user["lc_balance"] = float(user["lc_balance"])
+    user["referral_personal_lc"] = float(user["referral_personal_lc"])
+    user["referral_pool_lc"] = float(user["referral_pool_lc"])
+    user["admin_coupons_used"] = float(user["admin_coupons_used"])
+
+    return aiohttp.web.json_response({
+        "ok": True,
+        "registered": True,
+        "user": dict(user),
+        "feed": feed,
+        "pending_confirms": pending_confirms,
+        "referrals": referrals,
+        "radar": radar,
+        "sponsors": sponsors
+    })
+
+
+async def api_register(request):
+    body = await request.json()
+    auth = resolve_auth(request, body)
+    if not auth or auth["mode"] != "tg":
+        return aiohttp.web.json_response({"ok": False, "error": "Sesión Telegram inválida"}, status=401)
+
+    tt_user = re.sub(r"[^a-zA-Z0-9._]", "",
+                     body.get("tiktok_user", "").strip().lstrip("@")).lower()
+    tt_display = body.get("tiktok_display", "").strip()[:40]
+    ref_code = body.get("ref", "").strip()
+
+    if not tt_user or not tt_display:
+        return aiohttp.web.json_response({"ok": False, "error": "Ingresa tu @usuario y tu nombre visible en TikTok"}, status=400)
+
+    tt_handle = f"@{tt_user}"
+    conn = get_db()
+    cur = conn.cursor()
+
+    cur.execute(
+        "SELECT user_key, tg_id FROM users WHERE tiktok_user = %s", (tt_handle,))
+    existing = cur.fetchone()
+    if existing:
+        cur.close()
+        conn.close()
+        await notify_owner(
+            request.app["bot_app"],
+            f"🚨 <b>Alerta Anti-Duplicados:</b> El usuario TG <code>{auth['tg_id']}</code> intentó registrar <b>{tt_handle}</b>, ya vinculado a <code>{existing['user_key']}</code>."
+        )
+        return aiohttp.web.json_response({"ok": False, "error": "Ese @usuario de TikTok ya está vinculado a otra cuenta."}, status=409)
+
+    role = "owner" if auth["is_owner"] else "user"
+    is_vip = True if auth["is_owner"] else False
+    cur.execute("""
+        INSERT INTO users (user_key, tg_id, tiktok_user, tiktok_display, role, is_vip, referred_by)
+        VALUES (%s, %s, %s, %s, %s, %s, %s)
+    """, (auth["user_key"], auth["tg_id"], tt_handle, tt_display, role, is_vip, ref_code or None))
+
+    cur.execute("SELECT COUNT(*) AS c FROM users")
+    total = cur.fetchone()["c"]
+    cur.close()
+    conn.close()
+
+    if total in (100, 250, 500, 750, 1000) or total % 500 == 0:
+        await notify_owner(request.app["bot_app"], f"📈 <b>Hito de Crecimiento:</b> ¡Ya somos <b>{total} miembros</b> en Comunidad Wampira CW!")
+
+    return aiohttp.web.json_response({"ok": True})
+
+
+# ==============================================================================
+# BLOQUE 6: API PUBLICACIONES Y APOYOS (/api/submit, /api/support, /api/confirm)
+# ==============================================================================
+async def api_submit(request):
+    body = await request.json()
+    auth = resolve_auth(request, body)
+    if not auth:
+        return aiohttp.web.json_response({"ok": False, "error": "No autorizado"}, status=401)
+
+    kind = body.get("kind", "video")
+    category = body.get("category", "normal")
+    url = body.get("url", "").strip()
+    extra_info = body.get("extra_info", "").strip()[:160]
+
+    if not url.startswith("http"):
+        return aiohttp.web.json_response({"ok": False, "error": "Enlace inválido"}, status=400)
+
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("SELECT * FROM users WHERE user_key = %s", (auth["user_key"],))
+    user = cur.fetchone()
+    is_owner = (user["role"] == "owner")
+
+    if category == "ml" and not (user["is_vip"] or is_owner):
+        cur.close()
+        conn.close()
+        return aiohttp.web.json_response({"ok": False, "error": "Mercado Libre es exclusivo para miembros VIP."}, status=403)
+
+    if category == "live_vip" and not (user["is_vip"] or is_owner):
+        cur.close()
+        conn.close()
+        return aiohttp.web.json_response({"ok": False, "error": "La alerta masiva de LIVE es exclusiva VIP."}, status=403)
+
+    cost = 0
+    if kind == "live":
+        cost = 0 if is_owner else (
+            COST_LIVE_MASSIVE if category == "live_vip" else COST_LIVE_NORMAL)
+        if float(user["lc_balance"]) < cost:
+            cur.close()
+            conn.close()
+            return aiohttp.web.json_response({"ok": False, "error": f"Necesitas {cost} LC para promocionar este LIVE."}, status=400)
+        if cost > 0:
+            cur.execute(
+                "UPDATE users SET lc_balance = lc_balance - %s WHERE user_key = %s", (cost, auth["user_key"]))
+
+    meta = await fetch_tiktok_oembed(url) if kind == "video" else {"title": f"{user['tiktok_display']} ({user['tiktok_user']})", "thumbnail": ""}
+
+    cur.execute("""
+        INSERT INTO submissions (owner_key, kind, category, url, title, thumbnail, extra_info)
+        VALUES (%s, %s, %s, %s, %s, %s, %s)
+        RETURNING id
+    """, (auth["user_key"], kind, category, url, meta["title"], meta["thumbnail"], extra_info))
+
+    bot_app = request.app["bot_app"]
+    target_chat = CH_SHOP_ML if category in ("shop", "ml") else CH_GENERAL
+    tag_label = {
+        "normal": "🎬 Nuevo Video",
+        "shop": "🛍️ TikTok Shop",
+        "ml": "📦 Mercado Libre (VIP)",
+        "event": "🏆 Video de Evento / Batalla",
+        "recruit": "🌟 Campaña Reclutamiento LIVE",
+        "duo": "🎭 Video para Dúo / Pegar",
+        "profile": "👤 Nuevo Perfil para Seguir",
+        "live_normal": "🔴 LIVE Activo en Comunidad",
+        "live_vip": "👑🔴 LIVE MASIVO VIP EN VIVO"
+    }.get(category, "🦇 Nuevo Aporte")
+
+    caption = (
+        f"<b>{tag_label}</b>\n"
+        f"👤 Creador: <b>{user['tiktok_display']}</b> ({user['tiktok_user']})\n"
+        f"{f'📝 {extra_info}' + chr(10) if extra_info else ''}"
+        f"🔗 {url}\n\n"
+        f"🦇 Apóyalo y gana Lord Coins en Comunidad Wampira CW."
+    )
+    try:
+        await bot_app.bot.send_message(chat_id=target_chat, text=caption, parse_mode="HTML")
+    except Exception as e:
+        logger.warning(f"Error publicando en canal {target_chat}: {e}")
+
+    if category == "live_vip":
+        cur.execute(
+            "SELECT tg_id FROM users WHERE tg_id IS NOT NULL AND is_banned = FALSE")
+        targets = cur.fetchall()
+        for t in targets:
             try:
-                await telegram_app.bot.send_message(
-                    dict(row)["user_id"],
-                    f"🔴 **¡LIVE VIP EN VIVO AHORA!**\n👤 Creador: {user['tiktok_id']}\n📌 {title}\n👉 Entra aquí: {url}",
-                    parse_mode="Markdown"
+                await bot_app.bot.send_message(
+                    chat_id=t["tg_id"],
+                    text=f"👑🔴 <b>¡ALERTA LIVE VIP!</b>\n<b>{user['tiktok_display']}</b> ({user['tiktok_user']}) está en vivo ahora:\n{url}",
+                    parse_mode="HTML"
                 )
             except Exception:
                 pass
 
-    return JSONResponse({"ok": True, "message": "Publicado correctamente en Explorar."})
+    cur.close()
+    conn.close()
+    return aiohttp.web.json_response({"ok": True})
 
 
-@app.post("/api/interact")
-async def api_interact(request: Request):
-    """Acredita +3 LC (Solo vi) o +5 LC (Interactué), suma progreso VIP y da 10% al padrino."""
-    data = await request.json()
-    user_id = int(data.get("user_id", 0))
-    owner_id = int(data.get("owner_id", 0))
-    action = data.get("action", "view")  # 'view' (+3 LC) o 'interact' (+5 LC)
+async def api_support(request):
+    body = await request.json()
+    auth = resolve_auth(request, body)
+    if not auth:
+        return aiohttp.web.json_response({"ok": False, "error": "No autorizado"}, status=401)
 
-    user = get_or_create_user(user_id)
-    puntos = 5 if action == "interact" else 3
-    alerta = add_credits(user_id, puntos, f"Apoyo en Explorar ({action})")
+    sub_id = int(body.get("submission_id", 0))
+    action_type = body.get("action_type", "view")
+    proof_note = body.get("proof_note", "").strip()[:180]
 
-    # Suma 1 al contador diario de interacciones (para el requisito de 10 diarias en VIP)
-    conn = get_connection()
+    conn = get_db()
     cur = conn.cursor()
-    ph = "%s" if USE_POSTGRES else "?"
+    cur.execute("SELECT * FROM submissions WHERE id = %s", (sub_id,))
+    sub = cur.fetchone()
+    if not sub or sub["owner_key"] == auth["user_key"]:
+        cur.close()
+        conn.close()
+        await notify_owner(request.app["bot_app"], f"🚨 <b>Sospecha de auto-apoyo:</b> <code>{auth['user_key']}</code> intentó apoyar publicación {sub_id}.")
+        return aiohttp.web.json_response({"ok": False, "error": "No puedes apoyar tu propio contenido."}, status=400)
+
+    if action_type == "profile_view":
+        reward = 1
+        instant = True
+    elif action_type == "profile_follow":
+        reward = COST_PROFILE_FOLLOW
+        instant = False
+    else:
+        reward = VIDEO_REWARDS.get(action_type, 1)
+        instant = (action_type == "view")
+
+    status = "approved" if instant else "pending"
+    try:
+        cur.execute("""
+            INSERT INTO interactions (submission_id, supporter_key, owner_key, action_type, reward_lc, proof_note, status)
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
+        """, (sub_id, auth["user_key"], sub["owner_key"], action_type, reward, proof_note, status))
+    except Exception:
+        cur.close()
+        conn.close()
+        return aiohttp.web.json_response({"ok": False, "error": "Ya registraste apoyo en esta publicación."}, status=409)
+
+    cur.execute("""
+        UPDATE users
+        SET daily_supports = daily_supports + 1, weekly_supports = weekly_supports + 1
+        WHERE user_key = %s
+        RETURNING tiktok_user, tiktok_display, referred_by
+    """, (auth["user_key"],))
+    supporter = cur.fetchone()
+
+    if instant:
+        cur.execute("UPDATE users SET lc_balance = lc_balance + %s WHERE user_key = %s",
+                    (reward, auth["user_key"]))
+        if supporter["referred_by"]:
+            comm = round(reward * 0.10, 2)
+            half = round(comm / 2, 2)
+            cur.execute("""
+                UPDATE users
+                SET lc_balance = lc_balance + %s,
+                    referral_personal_lc = referral_personal_lc + %s,
+                    referral_pool_lc = referral_pool_lc + %s
+                WHERE user_key = %s
+            """, (half, half, comm - half, supporter["referred_by"]))
+    else:
+        cur.execute("SELECT tg_id FROM users WHERE user_key = %s",
+                    (sub["owner_key"],))
+        owner_u = cur.fetchone()
+        if owner_u and owner_u["tg_id"]:
+            try:
+                await request.app["bot_app"].bot.send_message(
+                    chat_id=owner_u["tg_id"],
+                    text=(
+                        f"🦇 <b>Nueva verificación pendiente</b>\n"
+                        f"<b>{supporter['tiktok_display']}</b> ({supporter['tiktok_user']}) reportó acción: <b>{action_type.upper()}</b> (+{reward} LC).\n"
+                        f"Abre tu Mini App en la pestaña <b>Comunidad</b> para confirmar."
+                    ),
+                    parse_mode="HTML"
+                )
+            except Exception:
+                pass
+
+    cur.close()
+    conn.close()
+    return aiohttp.web.json_response({"ok": True, "instant": instant, "reward": reward})
+
+
+async def api_confirm_interaction(request):
+    body = await request.json()
+    auth = resolve_auth(request, body)
+    if not auth:
+        return aiohttp.web.json_response({"ok": False, "error": "No autorizado"}, status=401)
+
+    inter_id = int(body.get("interaction_id", 0))
+    approve = bool(body.get("approve", False))
+
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("SELECT * FROM interactions WHERE id = %s AND owner_key = %s AND status = 'pending'",
+                (inter_id, auth["user_key"]))
+    inter = cur.fetchone()
+    if not inter:
+        cur.close()
+        conn.close()
+        return aiohttp.web.json_response({"ok": False, "error": "Solicitud no encontrada"}, status=404)
+
+    if not approve:
+        cur.execute(
+            "UPDATE interactions SET status = 'rejected' WHERE id = %s", (inter_id,))
+        cur.close()
+        conn.close()
+        return aiohttp.web.json_response({"ok": True})
+
     cur.execute(
-        f"UPDATE users SET daily_vip_interactions = daily_vip_interactions + 1 WHERE user_id = {ph};", (user_id,))
-    conn.commit()
+        "SELECT role, lc_balance FROM users WHERE user_key = %s", (auth["user_key"],))
+    owner_u = cur.fetchone()
+    reward = float(inter["reward_lc"])
+
+    if owner_u["role"] != "owner":
+        if float(owner_u["lc_balance"]) < reward:
+            cur.close()
+            conn.close()
+            return aiohttp.web.json_response({"ok": False, "error": f"Saldo insuficiente ({reward} LC requeridos) para confirmar."}, status=400)
+        cur.execute("UPDATE users SET lc_balance = lc_balance - %s WHERE user_key = %s",
+                    (reward, auth["user_key"]))
+
+    cur.execute(
+        "UPDATE interactions SET status = 'approved' WHERE id = %s", (inter_id,))
+    cur.execute("""
+        UPDATE users SET lc_balance = lc_balance + %s
+        WHERE user_key = %s
+        RETURNING referred_by
+    """, (reward, inter["supporter_key"]))
+    sup = cur.fetchone()
+
+    if sup and sup["referred_by"]:
+        comm = round(reward * 0.10, 2)
+        half = round(comm / 2, 2)
+        cur.execute("""
+            UPDATE users
+            SET lc_balance = lc_balance + %s,
+                referral_personal_lc = referral_personal_lc + %s,
+                referral_pool_lc = referral_pool_lc + %s
+            WHERE user_key = %s
+        """, (half, half, comm - half, sup["referred_by"]))
+
+    cur.close()
+    conn.close()
+    return aiohttp.web.json_response({"ok": True})
+
+
+# ==============================================================================
+# BLOQUE 7: API REFERIDOS, SOLICITUD VIP, CUPONES, UNFOLLOW Y DIFUSIÓN
+# ==============================================================================
+async def api_distribute_referrals(request):
+    body = await request.json()
+    auth = resolve_auth(request, body)
+    if not auth:
+        return aiohttp.web.json_response({"ok": False}, status=401)
+
+    mode = body.get("mode", "equal")
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute(
+        "SELECT referral_pool_lc FROM users WHERE user_key = %s", (auth["user_key"],))
+    leader = cur.fetchone()
+    pool = float(leader["referral_pool_lc"])
+    if pool <= 0:
+        cur.close()
+        conn.close()
+        return aiohttp.web.json_response({"ok": False, "error": "No tienes fondo acumulado en el bote semanal."}, status=400)
+
+    cur.execute("""
+        SELECT user_key, weekly_supports FROM users
+        WHERE referred_by = %s AND weekly_supports > 0
+    """, (auth["user_key"],))
+    active_refs = cur.fetchall()
+    if not active_refs:
+        cur.close()
+        conn.close()
+        return aiohttp.web.json_response({"ok": False, "error": "No tienes referidos con actividad esta semana."}, status=400)
+
+    if mode == "equal":
+        share = round(pool / len(active_refs), 2)
+        for r in active_refs:
+            cur.execute(
+                "UPDATE users SET lc_balance = lc_balance + %s WHERE user_key = %s", (share, r["user_key"]))
+    else:
+        total_pts = sum(r["weekly_supports"] for r in active_refs)
+        for r in active_refs:
+            share = round(pool * (r["weekly_supports"] / total_pts), 2)
+            cur.execute(
+                "UPDATE users SET lc_balance = lc_balance + %s WHERE user_key = %s", (share, r["user_key"]))
+
+    cur.execute(
+        "UPDATE users SET referral_pool_lc = 0 WHERE user_key = %s", (auth["user_key"],))
+    cur.close()
+    conn.close()
+    return aiohttp.web.json_response({"ok": True})
+
+
+async def api_vip_request(request):
+    body = await request.json()
+    auth = resolve_auth(request, body)
+    if not auth:
+        return aiohttp.web.json_response({"ok": False}, status=401)
+
+    proof_url = body.get("proof_url", "").strip()
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute(
+        "SELECT tiktok_user, tiktok_display FROM users WHERE user_key = %s", (auth["user_key"],))
+    u = cur.fetchone()
+    cur.execute("""
+        INSERT INTO vip_requests (user_key, tiktok_user, tiktok_display, proof_url)
+        VALUES (%s, %s, %s, %s) RETURNING id
+    """, (auth["user_key"], u["tiktok_user"], u["tiktok_display"], proof_url))
+    req_id = cur.fetchone()["id"]
     cur.close()
     conn.close()
 
-    # 10% vitalicio para el padrino si gana al menos 10 o redondeado a 1 LC
-    if user["referrer_id"]:
-        bono_padrino = max(1, int(puntos * 0.10))
-        add_credits(user["referrer_id"], bono_padrino,
-                    f"Comisión 10% por actividad de {user_id}")
+    kb = [[
+        InlineKeyboardButton("✅ Aprobar VIP (30d)",
+                             callback_data=f"vip_ok:{req_id}"),
+        InlineKeyboardButton("❌ Rechazar", callback_data=f"vip_no:{req_id}")
+    ]]
+    await notify_owner(
+        request.app["bot_app"],
+        f"👑 <b>Nueva Solicitud VIP</b>\n"
+        f"• TikTok: <b>{u['tiktok_user']}</b> ({u['tiktok_display']})\n"
+        f"• Comprobante: {proof_url or 'Adjunto en panel'}",
+        reply_markup=InlineKeyboardMarkup(kb)
+    )
+    return aiohttp.web.json_response({"ok": True})
 
-    # Notifica al dueño del video si interactuaron con su publicación
-    if action == "interact" and owner_id and owner_id != user_id and telegram_app:
+
+async def api_coupons(request):
+    body = await request.json()
+    auth = resolve_auth(request, body)
+    if not auth:
+        return aiohttp.web.json_response({"ok": False}, status=401)
+
+    action = body.get("action")
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("SELECT * FROM users WHERE user_key = %s", (auth["user_key"],))
+    u = cur.fetchone()
+
+    if action == "create":
+        code = re.sub(r"[^A-Z0-9]", "", body.get("code", "").upper())[:16]
+        amount = float(body.get("amount_lc", 0))
+        max_uses = int(body.get("max_uses", 1))
+        total_cost = round(amount * max_uses, 2)
+        if not code or amount <= 0 or max_uses <= 0:
+            cur.close()
+            conn.close()
+            return aiohttp.web.json_response({"ok": False, "error": "Datos de cupón inválidos."}, status=400)
+
+        if u["role"] == "owner":
+            pass
+        elif u["role"] == "admin":
+            ym = datetime.now(timezone.utc).strftime("%Y-%m")
+            used = float(u["admin_coupons_used"]
+                         ) if u["admin_coupons_month"] == ym else 0.0
+            if used + total_cost > ADMIN_MONTHLY_COUPON_LIMIT:
+                cur.close()
+                conn.close()
+                return aiohttp.web.json_response({"ok": False, "error": f"Superas tu límite mensual admin de {ADMIN_MONTHLY_COUPON_LIMIT} LC."}, status=400)
+            cur.execute("UPDATE users SET admin_coupons_month = %s, admin_coupons_used = %s WHERE user_key = %s",
+                        (ym, used + total_cost, auth["user_key"]))
+        else:
+            if float(u["lc_balance"]) < total_cost:
+                cur.close()
+                conn.close()
+                return aiohttp.web.json_response({"ok": False, "error": f"Necesitas {total_cost} LC en tu saldo para crear este cupón."}, status=400)
+            cur.execute("UPDATE users SET lc_balance = lc_balance - %s WHERE user_key = %s",
+                        (total_cost, auth["user_key"]))
+
+        cur.execute("INSERT INTO coupons (code, creator_key, amount_lc, max_uses) VALUES (%s, %s, %s, %s)",
+                    (code, auth["user_key"], amount, max_uses))
+        cur.close()
+        conn.close()
+        return aiohttp.web.json_response({"ok": True})
+
+    if action == "redeem":
+        code = body.get("code", "").strip().upper()
+        cur.execute(
+            "SELECT * FROM coupons WHERE code = %s AND active = TRUE", (code,))
+        c = cur.fetchone()
+        if not c or c["used_count"] >= c["max_uses"]:
+            cur.close()
+            conn.close()
+            return aiohttp.web.json_response({"ok": False, "error": "Cupón inválido o agotado."}, status=400)
         try:
-            await telegram_app.bot.send_message(
-                owner_id,
-                f"💜 ¡**{user['tiktok_id'] or 'Un miembro'}** interactuó (Like/Comentario/Compartir) con tu publicación!"
+            cur.execute(
+                "INSERT INTO coupon_redemptions (code, user_key) VALUES (%s, %s)", (code, auth["user_key"]))
+        except Exception:
+            cur.close()
+            conn.close()
+            return aiohttp.web.json_response({"ok": False, "error": "Ya canjeaste este cupón."}, status=409)
+        cur.execute(
+            "UPDATE coupons SET used_count = used_count + 1 WHERE code = %s", (code,))
+        cur.execute("UPDATE users SET lc_balance = lc_balance + %s WHERE user_key = %s",
+                    (c["amount_lc"], auth["user_key"]))
+        cur.close()
+        conn.close()
+        return aiohttp.web.json_response({"ok": True, "amount_lc": float(c["amount_lc"])})
+
+
+async def api_report_unfollow(request):
+    body = await request.json()
+    auth = resolve_auth(request, body)
+    if not auth:
+        return aiohttp.web.json_response({"ok": False}, status=401)
+
+    target = "@" + re.sub(r"[^a-zA-Z0-9._]", "",
+                          body.get("target_tiktok", "").lstrip("@")).lower()
+    note = body.get("note", "").strip()[:160]
+    if len(target) < 2:
+        return aiohttp.web.json_response({"ok": False, "error": "Escribe el @usuario que te dejó de seguir."}, status=400)
+
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("INSERT INTO unfollow_reports (reporter_key, target_tiktok, note) VALUES (%s, %s, %s)",
+                (auth["user_key"], target, note))
+    cur.execute(
+        "SELECT COUNT(*) AS c FROM unfollow_reports WHERE target_tiktok = %s", (target,))
+    count = cur.fetchone()["c"]
+    cur.close()
+    conn.close()
+
+    if count >= 3:
+        await notify_owner(request.app["bot_app"], f"⚠️ <b>Alerta Unfollow:</b> El usuario <b>{target}</b> ya acumula <b>{count} reportes</b> por dejar de seguir.")
+    return aiohttp.web.json_response({"ok": True, "count": count})
+
+
+async def api_broadcast_referrals(request):
+    body = await request.json()
+    auth = resolve_auth(request, body)
+    if not auth:
+        return aiohttp.web.json_response({"ok": False}, status=401)
+
+    message = body.get("message", "").strip()[:250]
+    if not message:
+        return aiohttp.web.json_response({"ok": False, "error": "Escribe el mensaje para tus referidos."}, status=400)
+
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("SELECT * FROM users WHERE user_key = %s", (auth["user_key"],))
+    u = cur.fetchone()
+    is_owner = (u["role"] == "owner")
+
+    if not (u["is_vip"] or u["role"] in ("admin", "owner")):
+        cur.close()
+        conn.close()
+        return aiohttp.web.json_response({"ok": False, "error": "Función exclusiva para Miembros VIP y Agencias VIP."}, status=403)
+
+    if not is_owner:
+        if u["daily_broadcasts"] >= 2:
+            cur.close()
+            conn.close()
+            return aiohttp.web.json_response({"ok": False, "error": "Límite máximo de 2 avisos diarios alcanzado."}, status=400)
+        if u["daily_broadcasts"] == 1:
+            if float(u["lc_balance"]) < 3:
+                cur.close()
+                conn.close()
+                return aiohttp.web.json_response({"ok": False, "error": "Tu segundo aviso del día cuesta 3 LC."}, status=400)
+            cur.execute(
+                "UPDATE users SET lc_balance = lc_balance - 3 WHERE user_key = %s", (auth["user_key"],))
+
+    cur.execute(
+        "UPDATE users SET daily_broadcasts = daily_broadcasts + 1 WHERE user_key = %s", (auth["user_key"],))
+    cur.execute(
+        "SELECT tg_id FROM users WHERE referred_by = %s AND tg_id IS NOT NULL", (auth["user_key"],))
+    refs = cur.fetchall()
+    cur.close()
+    conn.close()
+
+    sent = 0
+    for r in refs:
+        try:
+            await request.app["bot_app"].bot.send_message(
+                chat_id=r["tg_id"],
+                text=f"📢 <b>Aviso de tu líder {u['tiktok_display']} ({u['tiktok_user']}):</b>\n\n{message}",
+                parse_mode="HTML"
             )
+            sent += 1
         except Exception:
             pass
-
-    if alerta and ADMIN_ID and telegram_app:
-        try:
-            await telegram_app.bot.send_message(ADMIN_ID, f"🚨 ALERTA ANTIFRAUDE: Usuario {user_id} acumuló más de 1,000 LC en 1 hora.")
-        except Exception:
-            pass
-
-    return JSONResponse({"ok": True, "added": puntos})
+    return aiohttp.web.json_response({"ok": True, "sent": sent})
 
 
-@app.get("/api/admin/export/{user_id}")
-async def api_admin_export(user_id: int):
-    """Botón exclusivo de Administrador: devuelve el JSON listo para copiar y pegar."""
-    if user_id != ADMIN_ID or ADMIN_ID == 0:
-        return JSONResponse({"ok": False, "error": "No autorizado."}, status_code=403)
-    return JSONResponse({"ok": True, "backup_json": exportar_usuarios_json()})
+# ==============================================================================
+# BLOQUE 8: API PANEL ADMIN, FINANZAS, PDF Y ARRANQUE DEL SERVIDOR
+# ==============================================================================
+async def api_admin_actions(request):
+    body = await request.json()
+    auth = resolve_auth(request, body)
+    if not auth:
+        return aiohttp.web.json_response({"ok": False}, status=401)
+
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("SELECT role FROM users WHERE user_key = %s",
+                (auth["user_key"],))
+    actor = cur.fetchone()
+    if not actor or actor["role"] not in ("owner", "admin"):
+        cur.close()
+        conn.close()
+        return aiohttp.web.json_response({"ok": False, "error": "Acceso denegado"}, status=403)
+
+    cmd = body.get("cmd")
+
+    if cmd == "create_web_access":
+        tt_user = re.sub(
+            r"[^a-zA-Z0-9._]", "", body.get("tiktok_user", "").strip().lstrip("@")).lower()
+        tt_display = body.get("tiktok_display", tt_user).strip()[
+            :40] or tt_user
+        if not tt_user:
+            cur.close()
+            conn.close()
+            return aiohttp.web.json_response({"ok": False, "error": "Escribe el @usuario de TikTok."}, status=400)
+        tt_handle = f"@{tt_user}"
+        cur.execute(
+            "SELECT user_key FROM users WHERE tiktok_user = %s", (tt_handle,))
+        if cur.fetchone():
+            cur.close()
+            conn.close()
+            return aiohttp.web.json_response({"ok": False, "error": "Ese @usuario ya está registrado en el sistema."}, status=409)
+        code = f"CW-{uuid.uuid4().hex[:6].upper()}"
+        ukey = f"web_{uuid.uuid4().hex[:8]}"
+        cur.execute("""
+            INSERT INTO users (user_key, tiktok_user, tiktok_display, web_access_code)
+            VALUES (%s, %s, %s, %s)
+        """, (ukey, tt_handle, tt_display, code))
+        cur.close()
+        conn.close()
+        return aiohttp.web.json_response({"ok": True, "code": code, "magic_link": f"{WEBAPP_URL}/?acceso={code}"})
+
+    if cmd == "add_finance" and actor["role"] == "owner":
+        cur.execute("""
+            INSERT INTO finance_ledger (entry_type, concept, amount_mxn, related_user)
+            VALUES (%s, %s, %s, %s)
+        """, (body.get("entry_type"), body.get("concept"), float(body.get("amount_mxn", 0)), body.get("related_user", "")))
+        cur.close()
+        conn.close()
+        return aiohttp.web.json_response({"ok": True})
+
+    if cmd == "overview":
+        q = f"%{body.get('q', '').strip().lower()}%"
+        cur.execute("""
+            SELECT user_key, tiktok_user, tiktok_display, role, is_vip, lc_balance, web_access_code, is_banned
+            FROM users
+            WHERE LOWER(tiktok_user) LIKE %s OR LOWER(tiktok_display) LIKE %s
+            ORDER BY created_at DESC LIMIT 50
+        """, (q, q))
+        users = [dict(r) for r in cur.fetchall()]
+        for u in users:
+            u["lc_balance"] = float(u["lc_balance"])
+
+        finance = []
+        if actor["role"] == "owner":
+            cur.execute(
+                "SELECT * FROM finance_ledger ORDER BY created_at DESC LIMIT 50")
+            finance = [dict(r) for r in cur.fetchall()]
+            for f in finance:
+                f["amount_mxn"] = float(f["amount_mxn"])
+                f["created_at"] = f["created_at"].isoformat()
+
+        cur.execute(
+            "SELECT target_tiktok, COUNT(*) AS reports FROM unfollow_reports GROUP BY target_tiktok ORDER BY reports DESC LIMIT 20")
+        unfollows = [dict(r) for r in cur.fetchall()]
+
+        cur.close()
+        conn.close()
+        return aiohttp.web.json_response({"ok": True, "users": users, "finance": finance, "unfollows": unfollows})
+
+    if cmd == "update_user" and actor["role"] == "owner":
+        target_key = body.get("target_key")
+        if "is_vip" in body:
+            exp = (datetime.now(timezone.utc) +
+                   timedelta(days=30)) if body["is_vip"] else None
+            cur.execute("UPDATE users SET is_vip = %s, vip_expires_at = %s, vip_weeks_claimed = 0 WHERE user_key = %s", (bool(
+                body["is_vip"]), exp, target_key))
+        if "role" in body and body["role"] in ("user", "admin"):
+            cur.execute("UPDATE users SET role = %s WHERE user_key = %s",
+                        (body["role"], target_key))
+        if "is_banned" in body:
+            cur.execute("UPDATE users SET is_banned = %s WHERE user_key = %s", (bool(
+                body["is_banned"]), target_key))
+        cur.close()
+        conn.close()
+        return aiohttp.web.json_response({"ok": True})
+
+    cur.close()
+    conn.close()
+    return aiohttp.web.json_response({"ok": False, "error": "Acción no permitida"}, status=400)
+
+
+async def api_export_pdf(request):
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute(
+        "SELECT COUNT(*) AS total, COUNT(*) FILTER (WHERE is_vip) AS vips FROM users")
+    counts = cur.fetchone()
+    cur.execute(
+        "SELECT entry_type, concept, amount_mxn FROM finance_ledger ORDER BY created_at DESC LIMIT 30")
+    rows = cur.fetchall()
+    cur.close()
+    conn.close()
+
+    pdf = FPDF()
+    pdf.add_page()
+    pdf.set_font("Helvetica", "B", 16)
+    pdf.cell(0, 10, "Comunidad Wampira CW - Reporte Ejecutivo", ln=True)
+    pdf.set_font("Helvetica", "", 11)
+    pdf.cell(
+        0, 8, f"Usuarios Totales: {counts['total']} | Miembros VIP Activos: {counts['vips']}", ln=True)
+    pdf.ln(5)
+    for r in rows:
+        pdf.cell(
+            0, 7, f"[{r['entry_type']}] {r['concept']}: ${r['amount_mxn']} MXN", ln=True)
+
+    pdf_bytes = bytes(pdf.output())
+    return aiohttp.web.Response(
+        body=pdf_bytes,
+        content_type="application/pdf",
+        headers={
+            "Content-Disposition": "attachment; filename=reporte_comunidad_wampira.pdf"}
+    )
+
+
+async def serve_index(request):
+    return aiohttp.web.FileResponse("webapp/index.html")
+
+
+async def main():
+    init_db()
+    bot_app = Application.builder().token(BOT_TOKEN).build()
+    bot_app.add_handler(CommandHandler("start", cmd_start))
+    bot_app.add_handler(CallbackQueryHandler(
+        cb_verify_sub, pattern=r"^verify_sub:"))
+    bot_app.add_handler(CallbackQueryHandler(
+        cb_vip_decision, pattern=r"^vip_(ok|no):"))
+
+    await bot_app.initialize()
+    await bot_app.start()
+    await bot_app.updater.start_polling(drop_pending_updates=True)
+
+    web_app = aiohttp.web.Application()
+    web_app["bot_app"] = bot_app
+    web_app.router.add_get("/", serve_index)
+    if os.path.isdir("webapp/assets"):
+        web_app.router.add_static("/assets", "webapp/assets", show_index=False)
+    web_app.router.add_post("/api/boot", api_boot)
+    web_app.router.add_post("/api/register", api_register)
+    web_app.router.add_post("/api/submit", api_submit)
+    web_app.router.add_post("/api/support", api_support)
+    web_app.router.add_post("/api/confirm", api_confirm_interaction)
+    web_app.router.add_post("/api/referrals/distribute",
+                            api_distribute_referrals)
+    web_app.router.add_post("/api/vip/request", api_vip_request)
+    web_app.router.add_post("/api/coupons", api_coupons)
+    web_app.router.add_post("/api/report_unfollow", api_report_unfollow)
+    web_app.router.add_post("/api/broadcast_referrals",
+                            api_broadcast_referrals)
+    web_app.router.add_post("/api/admin", api_admin_actions)
+    web_app.router.add_get("/api/admin/pdf", api_export_pdf)
+
+    runner = aiohttp.web.AppRunner(web_app)
+    await runner.setup()
+    site = aiohttp.web.TCPSite(runner, "0.0.0.0", PORT)
+    await site.start()
+    logger.info(f"Servidor Comunidad Wampira CW activo en puerto {PORT}")
+
+    await asyncio.Event().wait()
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
