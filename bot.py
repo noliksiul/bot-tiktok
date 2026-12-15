@@ -6,6 +6,7 @@ import psycopg2
 from psycopg2.extras import RealDictCursor
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.encoders import jsonable_encoder
 from fastapi.staticfiles import StaticFiles
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
 from telegram.ext import Application, CommandHandler, MessageHandler, CallbackQueryHandler, filters, ContextTypes
@@ -547,13 +548,13 @@ async def serve_webapp():
 async def api_get_user(user_id: int):
     """Devuelve saldo, estado VIP, progreso diario y enlaces de canales al abrir la Mini App."""
     user = get_or_create_user(user_id)
-    return JSONResponse({
+    return JSONResponse(jsonable_encoder({
         "user": user,
         "is_admin": (user_id == ADMIN_ID and ADMIN_ID != 0),
         "canales": CANALES_OBLIGATORIOS,
         "grupo": GRUPO_COMUNIDAD_LINK,
         "ref_link": f"https://t.me/{(await telegram_app.bot.get_me()).username}?start={user_id}" if telegram_app else ""
-    })
+    }))
 
 
 @app.get("/api/contents")
@@ -565,7 +566,7 @@ async def api_list_contents():
     items = [dict(r) for r in cur.fetchall()]
     cur.close()
     conn.close()
-    return JSONResponse({"items": items})
+    return JSONResponse(jsonable_encoder({"items": items}))
 
 
 @app.post("/api/upload")
