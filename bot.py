@@ -390,8 +390,7 @@ async def cb_vip_decision(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 def resolve_auth(request, body: dict):
-    init_data = request.headers.get(
-        "X-Telegram-Init-Data") or body.get("init_data", "")
+    init_data = request.headers.get("X-Telegram-Init-Data") or body.get("init_data", "")
     tg_user = verify_telegram_webapp(init_data)
     if tg_user:
         tg_id = int(tg_user["id"])
