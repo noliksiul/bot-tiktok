@@ -518,9 +518,15 @@ async def on_shutdown():
 async def telegram_webhook(request: Request):
     """Recibe las actualizaciones de Telegram en tiempo real."""
     if telegram_app:
-        data = await request.json()
-        update = Update.de_json(data, telegram_app.bot)
-        await telegram_app.process_update(update)
+        try:
+            data = await request.json()
+            print("📩 UPDATE RECIBIDO:", data.keys(), flush=True)
+            update = Update.de_json(data, telegram_app.bot)
+            await telegram_app.process_update(update)
+        except Exception as e:
+            import traceback
+            print("❌ ERROR EN WEBHOOK:", e, flush=True)
+            traceback.print_exc()
     return JSONResponse({"ok": True})
 
 
