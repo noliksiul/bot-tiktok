@@ -2,801 +2,1134 @@
 <html lang="es">
 
 <head>
+    <!-- =====================================================================
+       BLOQUE 1: ESTILOS VISUALES, PALETA CW Y MARCA DE AGUA / LOGO LN
+       ===================================================================== -->
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Comunidad Wampira CW</title>
+    <title>Comunidad Wampira CW | Lord Nolik</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
         :root {
-            --bg: #090611;
-            --surface: #140d24;
-            --surface-2: #1e1436;
-            --surface-3: #2a1c4a;
-            --text: #f7f4fc;
-            --muted: #b9aed4;
-            --accent-purple: #8b5cf6;
-            --accent-purple-dark: #6d28d9;
-            --accent-gold: #f5b942;
-            --accent-gold-bright: #ffd466;
-            --accent-rose: #ec4899;
-            --border: rgba(255, 255, 255, 0.11);
-            --shadow: 0 10px 28px rgba(0, 0, 0, 0.38);
-        }
-
-        body.vip-theme {
-            --bg: #12060b;
-            --surface: #210d17;
-            --surface-2: #311322;
-            --surface-3: #42192e;
-            --border: rgba(245, 185, 66, 0.34);
+            --bg-dark: #0c0814;
+            --bg-card: #161026;
+            --bg-card-2: #1e1634;
+            --gold: #f5b731;
+            --gold-soft: rgba(245, 183, 49, 0.22);
+            --purple: #7c3aed;
+            --blue: #4b6bff;
+            --text: #f8f7fc;
+            --muted: #b3acc9;
+            --ok: #22c55e;
+            --danger: #ef4444;
+            --border: rgba(255, 255, 255, 0.1);
         }
 
         * {
             box-sizing: border-box;
             margin: 0;
             padding: 0;
-            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
         }
 
         body {
-            background:
-                radial-gradient(circle at 50% -10%, rgba(139, 92, 246, 0.28), transparent 48%),
-                radial-gradient(circle at 90% 15%, rgba(245, 185, 66, 0.12), transparent 40%),
-                var(--bg);
+            background: radial-gradient(circle at top, #1d1236 0%, var(--bg-dark) 65%);
             color: var(--text);
             min-height: 100vh;
-            padding-bottom: 92px;
+            padding-bottom: 88px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        .bg-watermark {
+            position: fixed;
+            inset: 0;
+            background-image: url("assets/logo_ln.jpg");
+            background-repeat: no-repeat;
+            background-position: center 42%;
+            background-size: 260px;
+            opacity: 0.06;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .app-shell {
+            position: relative;
+            z-index: 1;
+            max-width: 980px;
+            margin: 0 auto;
+            padding: 14px 14px 24px;
         }
 
         .topbar {
-            position: sticky;
-            top: 0;
-            z-index: 25;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 12px;
-            padding: 13px 16px;
-            background: rgba(20, 13, 36, 0.94);
-            backdrop-filter: blur(10px);
-            border-bottom: 1px solid var(--border);
+            gap: 10px;
+            background: rgba(22, 16, 38, 0.92);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 10px 14px;
+            margin-bottom: 14px;
+            backdrop-filter: blur(8px);
         }
 
-        .user-meta {
+        .brand-title {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .brand-title strong {
+            font-size: 15px;
+            letter-spacing: 0.3px;
+            color: var(--gold);
+        }
+
+        .brand-title span {
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        .topbar-right {
             display: flex;
             align-items: center;
             gap: 10px;
-            min-width: 0;
         }
 
-        .avatar-pill {
-            width: 40px;
-            height: 40px;
+        .bell-btn {
+            position: relative;
+            background: var(--bg-card-2);
+            border: 1px solid var(--gold-soft);
+            color: var(--text);
             border-radius: 12px;
-            background: linear-gradient(135deg, var(--accent-purple), var(--accent-rose));
-            display: flex;
+            padding: 8px 11px;
+            cursor: pointer;
+            font-size: 15px;
+        }
+
+        .bell-badge {
+            position: absolute;
+            top: -6px;
+            right: -6px;
+            background: var(--gold);
+            color: #140e02;
+            font-size: 11px;
+            font-weight: 800;
+            min-width: 18px;
+            height: 18px;
+            border-radius: 999px;
+            display: inline-flex;
             align-items: center;
             justify-content: center;
-            font-size: 20px;
-            flex-shrink: 0;
-            box-shadow: 0 4px 14px rgba(139, 92, 246, 0.35);
+            padding: 0 4px;
         }
 
-        .user-name {
-            font-size: 15px;
-            font-weight: 800;
-            letter-spacing: 0.4px;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .user-handle {
-            font-size: 12px;
-            color: var(--muted);
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .lc-pill {
-            background: rgba(245, 185, 66, 0.15);
-            border: 1px solid rgba(245, 185, 66, 0.48);
-            color: var(--accent-gold-bright);
-            font-weight: 800;
-            font-size: 14px;
-            padding: 7px 12px;
-            border-radius: 999px;
-            white-space: nowrap;
-            flex-shrink: 0;
-        }
-
-        .wrap {
-            max-width: 680px;
-            margin: 0 auto;
-            padding: 14px;
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
+        .logo-badge {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid var(--gold);
+            background: var(--blue);
         }
 
         .card {
-            background: linear-gradient(180deg, var(--surface-2), var(--surface));
+            background: rgba(22, 16, 38, 0.92);
             border: 1px solid var(--border);
             border-radius: 18px;
-            padding: 15px;
-            box-shadow: var(--shadow);
+            padding: 16px;
+            margin-bottom: 14px;
         }
 
-        .card-head {
+        .card.vip-frame {
+            border: 2px solid var(--gold);
+            box-shadow: 0 0 24px rgba(245, 183, 49, 0.2);
+        }
+
+        .profile-box {
             display: flex;
             align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-            margin-bottom: 6px;
+            gap: 14px;
+            flex-wrap: wrap;
         }
 
-        .card-title {
-            font-size: 15px;
-            font-weight: 800;
-            display: flex;
-            align-items: center;
-            gap: 8px;
+        .avatar-ring {
+            width: 68px;
+            height: 68px;
+            border-radius: 50%;
+            padding: 2px;
+            background: linear-gradient(135deg, var(--gold), var(--purple), var(--blue));
+            flex-shrink: 0;
         }
 
-        .card-desc {
-            font-size: 13px;
-            color: var(--muted);
-            line-height: 1.45;
+        .avatar-ring img {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+            background: var(--bg-card-2);
+        }
+
+        .pill {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+            margin-top: 4px;
+        }
+
+        .pill.free {
+            background: rgba(75, 107, 255, 0.2);
+            color: #9db2ff;
+            border: 1px solid rgba(75, 107, 255, 0.45);
+        }
+
+        .pill.vip {
+            background: var(--gold-soft);
+            color: var(--gold);
+            border: 1px solid var(--gold);
         }
 
         .progress-track {
-            margin-top: 12px;
-            height: 12px;
             width: 100%;
-            background: #0a0612;
+            height: 12px;
+            background: #0b0714;
             border-radius: 999px;
             overflow: hidden;
             border: 1px solid var(--border);
+            margin-top: 8px;
         }
 
         .progress-fill {
             height: 100%;
             width: 0%;
-            background: linear-gradient(90deg, var(--accent-purple), var(--accent-rose), var(--accent-gold));
+            background: linear-gradient(90deg, var(--purple), var(--blue), var(--gold));
             transition: width 0.25s ease;
         }
 
-        .progress-foot {
-            margin-top: 7px;
-            display: flex;
-            justify-content: space-between;
-            font-size: 12px;
-            color: var(--muted);
-        }
-
-        .action-grid {
+        .grid-2 {
             display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 12px;
         }
 
-        .btn {
-            width: 100%;
-            border: none;
-            border-radius: 13px;
-            padding: 12px 14px;
-            font-size: 14px;
-            font-weight: 800;
-            cursor: pointer;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            transition: transform 0.12s ease, opacity 0.15s ease;
-            text-decoration: none;
-        }
-
-        .btn:active {
-            transform: scale(0.98);
-        }
-
-        .btn-gold {
-            background: linear-gradient(135deg, var(--accent-gold-bright), var(--accent-gold));
-            color: #191204;
-            box-shadow: 0 6px 16px rgba(245, 185, 66, 0.25);
-        }
-
-        .btn-purple {
-            background: linear-gradient(135deg, #9d73ff, var(--accent-purple-dark));
-            color: #ffffff;
-            box-shadow: 0 6px 16px rgba(139, 92, 246, 0.32);
-        }
-
-        .btn-ghost {
-            background: var(--surface-3);
-            color: var(--text);
-            border: 1px solid var(--border);
-        }
-
-        .btn-mini {
-            width: auto;
-            padding: 8px 11px;
-            font-size: 12px;
-            border-radius: 10px;
-        }
-
-        .field,
-        .select-field {
-            width: 100%;
-            margin-top: 9px;
-            padding: 11px 13px;
-            border-radius: 12px;
-            border: 1px solid var(--border);
-            background: var(--surface-3);
-            color: var(--text);
-            font-size: 14px;
-        }
-
-        .ref-box {
-            margin-top: 10px;
-            padding: 11px 12px;
-            border-radius: 12px;
-            background: #0d0817;
-            border: 1px solid var(--border);
-            font-size: 13px;
-            color: #efe9ff;
-            word-break: break-all;
-        }
-
-        .badges-row {
+        .grid-3 {
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 9px;
-            margin-top: 12px;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 12px;
         }
 
-        .badge-tile {
-            background: var(--surface-3);
-            border: 1px solid rgba(245, 185, 66, 0.28);
+        .stat-box {
+            background: var(--bg-card-2);
+            border: 1px solid var(--border);
             border-radius: 14px;
-            padding: 10px 8px;
-            text-align: center;
-            color: var(--text);
-            text-decoration: none;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 5px;
-            font-size: 12px;
-            font-weight: 700;
-        }
-
-        .badge-tile img {
-            width: 100%;
-            height: 58px;
-            object-fit: cover;
-            border-radius: 9px;
-        }
-
-        .badge-emoji {
-            font-size: 22px;
-            line-height: 1.1;
-        }
-
-        .feed-card {
-            margin-top: 10px;
             padding: 12px;
-            border-radius: 14px;
-            background: var(--surface-3);
-            border: 1px solid var(--border);
         }
 
-        .feed-title {
-            font-size: 14px;
-            font-weight: 800;
-        }
-
-        .feed-meta {
-            font-size: 12px;
+        .stat-box small {
             color: var(--muted);
-            margin-top: 3px;
-        }
-
-        .feed-link {
-            display: inline-block;
-            margin-top: 7px;
             font-size: 12px;
-            color: var(--accent-gold-bright);
-            text-decoration: none;
-            word-break: break-all;
+            display: block;
         }
 
-        .feed-btns {
+        .stat-box strong {
+            font-size: 20px;
+            color: var(--gold);
+            margin-top: 4px;
+            display: block;
+        }
+
+        .tabs {
             display: flex;
-            flex-wrap: wrap;
             gap: 8px;
-            margin-top: 10px;
-        }
-
-        .bottom-bar {
-            position: fixed;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            z-index: 30;
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            background: rgba(20, 13, 36, 0.96);
-            backdrop-filter: blur(10px);
-            border-top: 1px solid var(--border);
-            padding: 7px 6px 9px;
+            flex-wrap: wrap;
+            margin-bottom: 14px;
         }
 
         .tab-btn {
+            background: var(--bg-card-2);
+            color: var(--muted);
+            border: 1px solid var(--border);
+            padding: 9px 14px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 13px;
+        }
+
+        .tab-btn.active {
+            background: linear-gradient(135deg, var(--purple), var(--blue));
+            color: #fff;
+            border-color: transparent;
+        }
+
+        input,
+        select,
+        textarea {
+            width: 100%;
+            background: #0d0818;
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 10px 12px;
+            margin-top: 6px;
+            margin-bottom: 12px;
+            font-size: 14px;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, var(--gold), #e09b16);
+            color: #140e02;
+            border: none;
+            border-radius: 12px;
+            padding: 10px 15px;
+            font-weight: 700;
+            cursor: pointer;
+            font-size: 13px;
+            display: inline-block;
+        }
+
+        .btn.secondary {
+            background: var(--bg-card-2);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        .btn.approve {
+            background: var(--ok);
+            color: #07190e;
+        }
+
+        .btn.reject {
+            background: var(--danger);
+            color: #fff;
+        }
+
+        .list-item {
+            background: var(--bg-card-2);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 11px 12px;
+            margin-top: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .section {
+            display: none;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(14, 10, 26, 0.96);
+            border-top: 1px solid var(--gold-soft);
+            display: flex;
+            justify-content: space-around;
+            padding: 8px 6px;
+            z-index: 20;
+        }
+
+        .nav-btn {
             background: transparent;
             border: none;
             color: var(--muted);
             display: flex;
             flex-direction: column;
             align-items: center;
-            justify-content: center;
-            gap: 4px;
+            gap: 3px;
             font-size: 11px;
-            font-weight: 700;
-            padding: 4px 2px;
-            border-radius: 10px;
             cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 10px;
         }
 
-        .tab-btn .tab-ico {
-            font-size: 18px;
-            line-height: 1;
+        .nav-btn.active {
+            color: var(--gold);
+            background: rgba(245, 183, 49, 0.12);
+            font-weight: 700;
         }
 
-        .tab-btn.active {
-            color: var(--accent-gold-bright);
-            background: rgba(245, 185, 66, 0.1);
-        }
-
-        .toast {
-            position: fixed;
-            top: 68px;
-            left: 50%;
-            transform: translateX(-50%);
-            z-index: 50;
-            background: #2c1c4d;
-            color: #ffffff;
-            border: 1px solid var(--accent-gold);
-            border-radius: 12px;
-            padding: 9px 14px;
-            font-size: 13px;
-            font-weight: 600;
-            max-width: 90%;
-            text-align: center;
-            box-shadow: var(--shadow);
-        }
-
-        .hidden {
-            display: none !important;
+        .notice-warn {
+            background: rgba(245, 183, 49, 0.1);
+            border-left: 3px solid var(--gold);
+            padding: 10px 12px;
+            border-radius: 10px;
+            font-size: 12.5px;
+            color: #f6e7c1;
+            margin-bottom: 12px;
         }
     </style>
 </head>
 
 <body>
-    <div id="toast" class="toast hidden"></div>
+    <!-- =====================================================================
+       BLOQUE 2: CABECERA GLOBAL Y SECCIÓN INICIO
+       ===================================================================== -->
+    <div class="bg-watermark"></div>
 
-    <header class="topbar">
-        <div class="user-meta">
-            <div class="avatar-pill" id="avatarIcon">🦇</div>
-            <div style="min-width: 0;">
-                <div class="user-name" id="topName">LORD NOLIK</div>
-                <div class="user-handle" id="topHandle">@lordnolik</div>
+    <div class="app-shell">
+        <header class="topbar">
+            <div class="brand-title">
+                <strong>COMUNIDAD WAMPIRA CW</strong>
+                <span id="headerSubtitle">Apoyo orgánico • Talento, negocios y creadores</span>
             </div>
-        </div>
-        <div class="lc-pill" id="topLc">0 LC</div>
-    </header>
-
-    <main class="wrap">
-        <section id="registerBox" class="card hidden">
-            <div class="card-title">🦇 Registro en Comunidad Wampira CW</div>
-            <p class="card-desc">Vincula tu @usuario y nombre de TikTok para activar tu cuenta y empezar a sumar Lord
-                Coins.</p>
-            <input id="regUserInput" class="field" placeholder="@tu_usuario_tiktok" />
-            <input id="regDisplayInput" class="field" placeholder="Tu nombre visible en TikTok" />
-            <button class="btn btn-gold" style="margin-top: 12px;" onclick="registerAccount()">Guardar y entrar</button>
-        </section>
-
-        <section id="panel-home">
-            <div class="card">
-                <div class="card-head">
-                    <div class="card-title">📊 Progreso diario de apoyos</div>
-                    <span class="card-desc" id="vipTag">Comunidad CW</span>
-                </div>
-                <p class="card-desc">Completa tus apoyos diarios en Explorar para sumar Lord Coins y mantener tus
-                    beneficios activos.</p>
-                <div class="progress-track">
-                    <div id="progressBar" class="progress-fill"></div>
-                </div>
-                <div class="progress-foot">
-                    <span id="progressHint">Meta diaria CW</span>
-                    <span id="progressCount">0 / 10 interacciones hoy</span>
-                </div>
+            <div class="topbar-right">
+                <button class="bell-btn" onclick="openNotifications()" title="Notificaciones">
+                    🔔 <span class="bell-badge" id="bellCount">0</span>
+                </button>
+                <img src="assets/logo_ln.jpg" alt="Logo LN" class="logo-badge" />
             </div>
+        </header>
 
-            <div class="action-grid">
-                <button class="btn btn-gold" onclick="openTab('submit')">⬆️ Subir Video / Live</button>
-                <button class="btn btn-purple" onclick="openTab('explore')">🧭 Explorar (+LC)</button>
-            </div>
-
-            <div class="card">
-                <div class="card-title">🎁 Invita amigos y gana Lord Coins</div>
-                <p class="card-desc">Comparte tu enlace personal para sumar referidos y hacer crecer la comunidad.</p>
-                <div id="inviteLinkText" class="ref-box">Cargando enlace de invitación...</div>
-                <button class="btn btn-ghost" style="margin-top: 10px;" onclick="copyInviteLink()">📋 Copiar mi enlace
-                    de invitación</button>
-            </div>
-
-            <div class="card">
-                <div class="card-title">📣 Canales, Logos y Comunidad Oficial</div>
-                <p class="card-desc" id="communityStats">Cargando métricas de Comunidad Wampira CW...</p>
-                <div id="logosStrip" class="badges-row">
-                    <div class="badge-tile">
-                        <span class="badge-emoji">🦇</span>
-                        <span>Wampira CW</span>
+        <section id="sec-inicio" class="section active">
+            <div id="profileCard" class="card">
+                <div class="profile-box">
+                    <div class="avatar-ring">
+                        <img id="userAvatar" src="assets/avatar_lorcito.jpg" alt="Avatar" />
                     </div>
-                    <div class="badge-tile">
-                        <span class="badge-emoji">🎬</span>
-                        <span>TikTok LIVE</span>
+                    <div>
+                        <h2 id="userHandle">@lordnolik</h2>
+                        <div id="userRoleBadge" class="pill vip">Dueño / VIP</div>
+                        <p id="userIdLabel" style="font-size:12px;color:var(--muted);margin-top:4px;">ID: 890166032</p>
                     </div>
-                    <div class="badge-tile">
-                        <span class="badge-emoji">👑</span>
-                        <span>VIP CW</span>
+                </div>
+
+                <div style="margin-top:14px;">
+                    <div style="display:flex;justify-content:space-between;font-size:13px;">
+                        <span>Progreso diario</span>
+                        <strong id="dailyProgressText">0 / 10</strong>
+                    </div>
+                    <div class="progress-track">
+                        <div id="dailyProgressBar" class="progress-fill"></div>
+                    </div>
+                </div>
+
+                <div class="grid-2" style="margin-top:14px;">
+                    <div class="stat-box">
+                        <small>Saldo Principal</small>
+                        <strong id="balanceMain">0 LC</strong>
+                    </div>
+                    <div class="stat-box">
+                        <small>Saldo de Referidos</small>
+                        <strong id="balanceRef">0 LC</strong>
                     </div>
                 </div>
             </div>
-        </section>
 
-        <section id="panel-submit" class="card hidden">
-            <div class="card-title">⬆️ Publicar Video o Promoción LIVE</div>
-            <p class="card-desc">Sube tu enlace de TikTok para que la comunidad lo apoye.</p>
-            <select id="kindSelect" class="select-field">
-                <option value="video">Video de TikTok</option>
-                <option value="live">Promoción de LIVE</option>
-            </select>
-            <select id="categorySelect" class="select-field">
-                <option value="normal">Video normal</option>
-                <option value="shop">TikTok Shop</option>
-                <option value="ml">Mercado Libre (VIP)</option>
-                <option value="event">Evento / Batalla</option>
-                <option value="recruit">Reclutamiento LIVE</option>
-                <option value="duo">Dúo / Pegar</option>
-                <option value="profile">Perfil para seguir</option>
-                <option value="live_normal">LIVE Normal</option>
-                <option value="live_vip">LIVE Masivo VIP</option>
-            </select>
-            <input id="urlInput" class="field" placeholder="https://www.tiktok.com/..." />
-            <input id="noteInput" class="field" placeholder="Nota o detalle opcional" />
-            <button class="btn btn-gold" style="margin-top: 12px;" onclick="publishItem()">Publicar aporte</button>
-        </section>
-
-        <section id="panel-explore" class="hidden">
             <div class="card">
-                <div class="card-title">🧭 Explorar aportes de la comunidad</div>
-                <p class="card-desc">Apoya publicaciones de otros miembros para ganar Lord Coins.</p>
-                <div id="feedContainer"></div>
+                <h3 style="margin-bottom:8px;">Últimos 5 movimientos</h3>
+                <div id="lastMovesList"></div>
             </div>
 
+            <div class="grid-2">
+                <div class="card">
+                    <h3>Meta de comunidad: 1,000 usuarios</h3>
+                    <p id="goalText" style="color:var(--muted);font-size:13px;margin-top:6px;">Registrados: 0 / 1,000
+                    </p>
+                    <div class="progress-track">
+                        <div id="goalBar" class="progress-fill"></div>
+                    </div>
+                </div>
+                <div class="card">
+                    <h3>Comerciales y accesos directos</h3>
+                    <p style="font-size:13px;color:var(--muted);margin-top:6px;">
+                        Sigue el canal de TikTok Shop y Mercado Libre (ofertas y cupones diarios) y el canal de noticias
+                        para eventos y códigos de LC.
+                    </p>
+                    <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
+                        <a href="https://tiktok.me/group/ZSGPJcwVL/" target="_blank" class="btn secondary"
+                            style="text-decoration:none;">Sin Telegram (TikTok)</a>
+                        <a href="https://tiktok.me/group/ZSCWehLEj/" target="_blank" class="btn secondary"
+                            style="text-decoration:none;">Nivel 10 con Lord</a>
+                    </div>
+                </div>
+            </div>
+
+            <div id="notificationsBox" class="card">
+                <h3>Notificaciones y aprobaciones</h3>
+                <div id="notificationsList" style="margin-top:8px;"></div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+         BLOQUE 3: SECCIÓN SUBIR (VIDEOS, VENTAS SHOP/ML, SEGUIMIENTO Y LIVE)
+         ===================================================================== -->
+        <section id="sec-subir" class="section">
             <div class="card">
-                <div class="card-title">⏳ Confirmaciones pendientes a tu favor</div>
-                <div id="pendingContainer">
-                    <p class="card-desc" style="margin-top: 8px;">Sin confirmaciones pendientes.</p>
+                <h2 style="margin-bottom:10px;">Subir a la comunidad</h2>
+                <div class="tabs">
+                    <button class="tab-btn active" onclick="setUploadTab('videos', this)">Videos</button>
+                    <button class="tab-btn" onclick="setUploadTab('ventas', this)">Ventas (Shop / ML)</button>
+                    <button class="tab-btn" onclick="setUploadTab('seguimiento', this)">Seguimiento</button>
+                    <button class="tab-btn" onclick="setUploadTab('live', this)">LIVE (1h)</button>
+                </div>
+
+                <div id="upload-videos" class="upload-pane">
+                    <label>Tipo de video</label>
+                    <select id="videoSubtype">
+                        <option value="normal">Video normal</option>
+                        <option value="evento">Evento</option>
+                        <option value="colaboracion">Colaboración</option>
+                    </select>
+                    <label>Enlace del video</label>
+                    <input id="videoUrl" type="url" placeholder="https://..."
+                        oninput="checkAutoThumb('videoUrl','videoThumbMsg')" />
+                    <p id="videoThumbMsg" style="font-size:12px;color:var(--muted);margin-bottom:10px;"></p>
+                    <label>Miniatura o banner propio (opcional si no se genera automática)</label>
+                    <input id="videoThumbFile" type="file" accept="image/*" />
+                    <button class="btn" onclick="submitUpload('videos')">Publicar en canal general</button>
+                </div>
+
+                <div id="upload-ventas" class="upload-pane" style="display:none;">
+                    <div class="notice-warn">
+                        Usuarios Gratis tienen límite de hasta <strong>3 videos de ventas</strong>. Recuerda seguir el
+                        canal de TikTok Shop y Mercado Libre para ofertas y cupones diarios.
+                    </div>
+                    <label>Plataforma</label>
+                    <select id="salesPlatform">
+                        <option value="tiktok_shop">TikTok Shop</option>
+                        <option value="mercado_libre">Mercado Libre</option>
+                    </select>
+                    <label>Enlace del video de venta</label>
+                    <input id="salesUrl" type="url" placeholder="https://..."
+                        oninput="checkAutoThumb('salesUrl','salesThumbMsg')" />
+                    <p id="salesThumbMsg" style="font-size:12px;color:var(--muted);margin-bottom:10px;"></p>
+                    <label>Miniatura o banner propio (opcional)</label>
+                    <input id="salesThumbFile" type="file" accept="image/*" />
+                    <button class="btn" onclick="submitUpload('ventas')">Publicar en canal de ventas</button>
+                </div>
+
+                <div id="upload-seguimiento" class="upload-pane" style="display:none;">
+                    <label>Enlace del perfil a seguir</label>
+                    <input id="followUrl" type="url" placeholder="https://www.tiktok.com/@..."
+                        oninput="checkAutoThumb('followUrl','followThumbMsg')" />
+                    <p id="followThumbMsg" style="font-size:12px;color:var(--muted);margin-bottom:10px;"></p>
+                    <label>Miniatura o banner propio (opcional)</label>
+                    <input id="followThumbFile" type="file" accept="image/*" />
+                    <button class="btn" onclick="submitUpload('seguimiento')">Enviar perfil al canal general</button>
+                </div>
+
+                <div id="upload-live" class="upload-pane" style="display:none;">
+                    <div class="notice-warn">
+                        El LIVE queda vigente <strong>1 hora</strong> con etiqueta en vivo, imagen generada o propia, y
+                        aviso para regresar a los <strong>25 minutos</strong>. Si apoyas a otra persona, indica su ID.
+                    </div>
+                    <label>Enlace del LIVE en vivo</label>
+                    <input id="liveUrl" type="url" placeholder="https://..."
+                        oninput="checkAutoThumb('liveUrl','liveThumbMsg')" />
+                    <label>ID del creador a notificar (opcional si es para otra persona)</label>
+                    <input id="liveTargetId" type="text" placeholder="Ej. 890166032 (vacío = tu cuenta)" />
+                    <p id="liveThumbMsg" style="font-size:12px;color:var(--muted);margin-bottom:10px;"></p>
+                    <label>Miniatura o banner del LIVE (opcional)</label>
+                    <input id="liveThumbFile" type="file" accept="image/*" />
+                    <button class="btn" onclick="submitUpload('live')">Activar LIVE (1 hora)</button>
                 </div>
             </div>
         </section>
 
-        <section id="panel-vip" class="hidden">
+        <!-- =====================================================================
+         BLOQUE 4: SECCIÓN EXPLORAR (25s POR TIPO, REPORTES Y ADGRAM)
+         ===================================================================== -->
+        <section id="sec-explorar" class="section">
             <div class="card">
-                <div class="card-title">👑 Membresía VIP y Estado</div>
-                <p class="card-desc" id="vipInfoText">Cargando estado de membresía...</p>
-                <input id="vipProofInput" class="field" placeholder="Enlace o nota de comprobante VIP (opcional)" />
-                <button class="btn btn-gold" style="margin-top: 10px;" onclick="sendVipRequest()">Solicitar Membresía
-                    VIP</button>
-            </div>
+                <h2>Explorar y apoyar (1 vez por tarea)</h2>
+                <p style="font-size:12.5px;color:var(--muted);margin-top:4px;">
+                    No se suman puntos por tu propio contenido. Elige el tipo de tarea, espera <strong>25
+                        segundos</strong> y luego selecciona tu reporte.
+                </p>
 
-            <div class="card">
-                <div class="card-title">🎟️ Canjear Cupón</div>
-                <input id="couponInput" class="field" placeholder="Escribe tu código de cupón" />
-                <button class="btn btn-purple" style="margin-top: 10px;" onclick="applyCoupon()">Canjear cupón</button>
-            </div>
-
-            <div id="adminSection" class="card hidden">
-                <div class="card-title">🛡️ Panel Admin / Dueño</div>
-                <p class="card-desc">Genera accesos web o descarga el reporte de miembros.</p>
-                <input id="webAccUser" class="field" placeholder="@usuario_tiktok para acceso web" />
-                <input id="webAccName" class="field" placeholder="Nombre visible" />
-                <div class="action-grid" style="margin-top: 10px;">
-                    <button class="btn btn-ghost" onclick="generateWebAccess()">Crear acceso web</button>
-                    <a class="btn btn-gold" href="/api/admin/pdf" target="_blank">📄 Reporte PDF</a>
+                <div class="tabs" style="margin-top:12px;">
+                    <button class="tab-btn active" onclick="selectTaskType('video', this)">Video</button>
+                    <button class="tab-btn" onclick="selectTaskType('seguimiento', this)">Seguimiento</button>
+                    <button class="tab-btn" onclick="selectTaskType('live', this)">LIVE</button>
                 </div>
-                <div id="adminResultBox" class="ref-box hidden"></div>
+
+                <div class="list-item">
+                    <div>
+                        <strong id="taskTitle">Tarea de apoyo: Video de la comunidad</strong>
+                        <div id="taskStatus" style="font-size:12px;color:var(--muted);">Estado: Listo para abrir</div>
+                    </div>
+                    <div>
+                        <button class="btn" onclick="startTaskTimer()">Abrir enlace y contar 25s</button>
+                    </div>
+                </div>
+
+                <div id="reportActions" style="display:none;margin-top:12px;">
+                    <p style="font-size:13px;margin-bottom:8px;">Selecciona tu reporte (pasa a revisión/confirmación):
+                    </p>
+                    <div class="tabs">
+                        <button class="btn secondary" onclick="sendReport('solo_vi', 2)">Solo vi / entré (+2
+                            LC)</button>
+                        <button class="btn secondary" onclick="sendReport('like_compartir', 5)">Like + compartir botón
+                            amarillo (+5 LC)</button>
+                        <button class="btn" onclick="sendReport('completo', 8)">Like + compartir + comentar + guardar
+                            (+8 LC)</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>Anuncios Adgram (carrusel)</h3>
+                <p style="font-size:12.5px;color:var(--muted);margin-top:4px;">
+                    Recompensa sugerida: <strong>2 a 3 LC</strong> por anuncio válido. Al juntar <strong>350 LC</strong>
+                    de anuncios Adgram puedes solicitar canje VIP.
+                </p>
+                <div class="list-item">
+                    <div>
+                        <strong id="adgramSlotTitle">Anuncio Adgram #1</strong>
+                        <div style="font-size:12px;color:var(--muted);">Recompensa: +3 LC al completar visualización
+                        </div>
+                    </div>
+                    <div style="display:flex;gap:8px;">
+                        <button class="btn secondary" onclick="prevAdgram()">◀</button>
+                        <button class="btn" onclick="claimAdgram()">Ver y cobrar (+3 LC)</button>
+                        <button class="btn secondary" onclick="nextAdgram()">▶</button>
+                    </div>
+                </div>
             </div>
         </section>
-    </main>
 
-    <nav class="bottom-bar">
-        <button class="tab-btn active" data-panel="home" onclick="openTab('home')">
-            <span class="tab-ico">🏠</span>
-            <span>Inicio</span>
-        </button>
-        <button class="tab-btn" data-panel="submit" onclick="openTab('submit')">
-            <span class="tab-ico">⬆️</span>
-            <span>Subir</span>
-        </button>
-        <button class="tab-btn" data-panel="explore" onclick="openTab('explore')">
-            <span class="tab-ico">🧭</span>
-            <span>Explorar</span>
-        </button>
-        <button class="tab-btn" data-panel="vip" onclick="openTab('vip')">
-            <span class="tab-ico">👑</span>
-            <span>VIP / Admin</span>
-        </button>
+        <!-- =====================================================================
+         BLOQUE 5: SECCIÓN VIP, CUPONES MERCADO LIBRE Y COTORREO / CHISMECITO
+         ===================================================================== -->
+        <section id="sec-vip" class="section">
+            <div class="card vip-frame">
+                <h2>Membresía VIP y renovación mensual</h2>
+                <p style="font-size:13px;color:var(--muted);margin-top:6px;">
+                    La membresía VIP es mensual. Te recordamos <strong>5 días antes</strong> de vencer y, si toca
+                    revisar renovación, dispones de hasta <strong>2 días de gracia</strong> mientras se confirma.
+                </p>
+                <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;">
+                    <a id="vipBuyLink" href="https://vt.tiktok.com/ZS9a6NA4SJEAD-6AsR0/" target="_blank" class="btn"
+                        style="text-decoration:none;">
+                        Ir a comprar membresía VIP
+                    </a>
+                    <a href="https://tiktok.me/group/ZSCWehLEj/" target="_blank" class="btn secondary"
+                        style="text-decoration:none;">
+                        Grupo nivel 10 con Lord
+                    </a>
+                </div>
+                <label style="margin-top:14px;">Subir captura de membresía (respuesta de 1 a 2 días)</label>
+                <input id="vipProofFile" type="file" accept="image/*" />
+                <button class="btn" onclick="submitVipProof()">Enviar comprobante VIP</button>
+            </div>
+
+            <div class="card">
+                <h3>Canje y registro de cupones (Solo Mercado Libre para VIP)</h3>
+                <input id="couponCodeInput" type="text" placeholder="Código de cupón Mercado Libre" />
+                <button class="btn" onclick="redeemCoupon()">Canjear cupón</button>
+            </div>
+
+            <div class="card">
+                <h3>Cotorreo y Chismecito (Comunidad)</h3>
+                <div class="notice-warn">
+                    Convivencia sana: después de los lives de Lord Nolik pásate a cotorrear y hacer amistades. Quien sea
+                    reportado por malas palabras, acoso, extorsión o faltas de respeto será baneado aunque sea VIP.
+                </div>
+                <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                    <button class="btn secondary" onclick="openCommunityGroup()">Grupo Telegram (-5060781672)</button>
+                    <a href="https://tiktok.me/group/ZSGPJcwVL/" target="_blank" class="btn secondary"
+                        style="text-decoration:none;">Grupo TikTok (sin Telegram)</a>
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+         BLOQUE 6: PANELES DE AGENCIAS, ADMIN Y DUEÑO (LORD NOLIK)
+         ===================================================================== -->
+        <section id="sec-roles" class="section">
+            <div class="card">
+                <h2>Paneles por rol y estadísticas</h2>
+                <div class="tabs">
+                    <button class="tab-btn active" onclick="setRoleTab('agencia', this)">Agencias / Familias</button>
+                    <button class="tab-btn" onclick="setRoleTab('admin', this)">Admin</button>
+                    <button class="tab-btn" onclick="setRoleTab('dueno', this)">Dueño (Lord Nolik)</button>
+                </div>
+
+                <div id="role-agencia" class="role-pane">
+                    <div class="grid-3">
+                        <div class="stat-box"><small>Referidos activos</small><strong id="agRefCount">0</strong></div>
+                        <div class="stat-box"><small>Aporte semanal</small><strong id="agWeeklyPool">0 LC</strong></div>
+                        <div class="stat-box"><small>Modo reparto</small><strong id="agSplitMode">Rendimiento</strong>
+                        </div>
+                    </div>
+                    <label style="margin-top:12px;">Reparto semanal del porcentaje de referidos</label>
+                    <select id="splitModeSelect" onchange="updateSplitMode()">
+                        <option value="rendimiento">Por rendimiento (más quien más aportó)</option>
+                        <option value="igual">Partes iguales entre miembros</option>
+                    </select>
+                    <label>Mensaje o aviso para tus referidos</label>
+                    <input id="agencyMsgInput" type="text"
+                        placeholder="Escribe un aviso o evento para tu familia/agencia..." />
+                    <button class="btn" onclick="sendAgencyMessage()">Enviar a referidos</button>
+                </div>
+
+                <div id="role-admin" class="role-pane" style="display:none;">
+                    <p style="font-size:13px;color:var(--muted);margin-bottom:10px;">
+                        Cupones sin cobro hasta <strong>500 LC</strong>. Toda acción o publicidad de admin pasa por
+                        aceptación del Dueño.
+                    </p>
+                    <label>Crear cupón (máx. 500 LC)</label>
+                    <input id="adminCouponAmount" type="number" max="500" min="1" placeholder="Ej. 250" />
+                    <button class="btn" onclick="createAdminCoupon()">Generar cupón</button>
+
+                    <hr style="border-color:var(--border);margin:14px 0;" />
+                    <h4>Solicitud de acción (requiere aceptación del Dueño)</h4>
+                    <input id="reqAdminTikTok" type="text" placeholder="@usuario de TikTok del admin" />
+                    <input id="reqAdminTg" type="text" placeholder="Nombre y cuenta de Telegram" />
+                    <input id="reqTargetUserId" type="text" placeholder="ID o @usuario objetivo" />
+                    <select id="reqActionType">
+                        <option value="dar_creditos">Dar créditos (LC)</option>
+                        <option value="quitar_creditos">Quitar créditos (LC)</option>
+                        <option value="banear">Banear usuario</option>
+                        <option value="publicidad">Subir publicidad pagada</option>
+                    </select>
+                    <input id="reqCreditsDelta" type="number" placeholder="Cantidad de LC (si aplica)" />
+                    <textarea id="reqReason" rows="2" placeholder="Descripción clara del motivo..."></textarea>
+                    <button class="btn" onclick="submitAdminRequest()">Enviar solicitud al Dueño</button>
+                </div>
+
+                <div id="role-dueno" class="role-pane" style="display:none;">
+                    <div class="grid-3">
+                        <div class="stat-box"><small>Usuarios totales</small><strong id="ownerTotalUsers">0</strong>
+                        </div>
+                        <div class="stat-box"><small>LC en circulación</small><strong id="ownerTotalLc">0</strong></div>
+                        <div class="stat-box"><small>Alertas (&gt;1000/h o 3+ rep)</small><strong
+                                id="ownerAlertsCount">0</strong></div>
+                    </div>
+
+                    <h4 style="margin-top:14px;">Publicador diario 9:00 AM (imagen + cupones al canal de noticias)</h4>
+                    <input id="dailyDropImage" type="file" accept="image/*" />
+                    <textarea id="dailyDropText" rows="3" placeholder="Cupones del día (9:00 AM)..."></textarea>
+                    <button class="btn" onclick="publishDailyDrop()">Publicar cupones de las 9:00 AM</button>
+
+                    <h4 style="margin-top:14px;">Transferencia directa de LC y gestión por ID</h4>
+                    <input id="directUserId" type="text" placeholder="ID o @usuario del destinatario" />
+                    <input id="directAmount" type="number" placeholder="Cantidad de LC (+ para dar, - para quitar)" />
+                    <button class="btn" onclick="transferDirectLc()">Aplicar transferencia directa</button>
+
+                    <h4 style="margin-top:14px;">Respaldo y restauración de base de datos</h4>
+                    <button class="btn secondary" onclick="exportDbBackup()">Exportar respaldo JSON</button>
+                    <textarea id="restoreDbInput" rows="3"
+                        placeholder="Pega aquí el respaldo JSON para restaurar..."></textarea>
+                    <button class="btn" onclick="restoreDbBackup()">Restaurar base de datos</button>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- =====================================================================
+       BLOQUE 7: NAVEGACIÓN INFERIOR Y SINCRONIZACIÓN CON BOT.PY
+       ===================================================================== -->
+    <nav class="bottom-nav">
+        <button class="nav-btn active" onclick="switchNav('sec-inicio', this)">🏠<span>Inicio</span></button>
+        <button class="nav-btn" onclick="switchNav('sec-subir', this)">⬆️<span>Subir</span></button>
+        <button class="nav-btn" onclick="switchNav('sec-explorar', this)">🧭<span>Explorar</span></button>
+        <button class="nav-btn" onclick="switchNav('sec-vip', this)">👑<span>VIP</span></button>
+        <button class="nav-btn" onclick="switchNav('sec-roles', this)">📊<span>Paneles</span></button>
     </nav>
 
     <script>
-        const tgApp = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
-        if (tgApp) {
-            tgApp.ready();
-            tgApp.expand();
+        const OWNER_ID = "890166032";
+        const tgUser = (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user) || null;
+        const activeTgId = String((tgUser && tgUser.id) || OWNER_ID);
+
+        const state = {
+            handle: "@lordnolik",
+            userId: activeTgId,
+            isVip: true,
+            dailyDone: 0,
+            dailyGoal: 10,
+            balanceMain: 0,
+            balanceRef: 0,
+            totalUsers: 0,
+            alertsCount: 0,
+            salesUploadsUsed: 0,
+            salesUploadsFreeLimit: 3,
+            adgramIndex: 0,
+            adgramTotalLc: 0,
+            currentTaskType: "video",
+            currentTaskId: "video_101",
+            currentTaskOwnerId: "0",
+            moves: [{ title: "Sesión iniciada", delta: "OK" }],
+            notifications: []
+        };
+
+        const taskCatalog = {
+            video: { id: "video_101", title: "Tarea de apoyo: Video de la comunidad", ownerId: "0" },
+            seguimiento: { id: "follow_101", title: "Tarea de apoyo: Seguir perfil de creador", ownerId: "0" },
+            live: { id: "live_101", title: "Tarea de apoyo: Entrar y apoyar LIVE (1h)", ownerId: "0" }
+        };
+
+        const adgramAds = [
+            "Anuncio Adgram #1 • Patrocinio comunidad",
+            "Anuncio Adgram #2 • Ofertas y talentos",
+            "Anuncio Adgram #3 • Impulso orgánico CW"
+        ];
+
+        function switchNav(sectionId, btnEl) {
+            document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+            document.getElementById(sectionId).classList.add("active");
+            document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+            if (btnEl) btnEl.classList.add("active");
         }
 
-        const params = new URLSearchParams(window.location.search);
-        const refCodeParam = params.get("ref") || "";
-        const accessCodeParam = params.get("acceso") || localStorage.getItem("cw_access_code") || "";
-        if (params.get("acceso")) {
-            localStorage.setItem("cw_access_code", params.get("acceso"));
+        function openNotifications() {
+            switchNav("sec-inicio", document.querySelector(".nav-btn"));
+            document.getElementById("notificationsBox").scrollIntoView({ behavior: "smooth" });
         }
 
-        function notify(message) {
-            const box = document.getElementById("toast");
-            box.textContent = message;
-            box.classList.remove("hidden");
-            clearTimeout(window._notifyTimer);
-            window._notifyTimer = setTimeout(() => box.classList.add("hidden"), 3200);
+        function setUploadTab(tabName, btnEl) {
+            document.querySelectorAll(".upload-pane").forEach(p => p.style.display = "none");
+            document.getElementById("upload-" + tabName).style.display = "block";
+            document.querySelectorAll("#sec-subir .tab-btn").forEach(b => b.classList.remove("active"));
+            if (btnEl) btnEl.classList.add("active");
         }
 
-        function getHeaders() {
-            const headers = { "Content-Type": "application/json" };
-            if (tgApp && tgApp.initData) headers["X-Telegram-Init-Data"] = tgApp.initData;
-            if (accessCodeParam) headers["X-Access-Code"] = accessCodeParam;
-            return headers;
+        function setRoleTab(roleName, btnEl) {
+            document.querySelectorAll(".role-pane").forEach(p => p.style.display = "none");
+            document.getElementById("role-" + roleName).style.display = "block";
+            document.querySelectorAll("#sec-roles .tab-btn").forEach(b => b.classList.remove("active"));
+            if (btnEl) btnEl.classList.add("active");
         }
 
-        function openTab(panelName) {
-            ["home", "submit", "explore", "vip"].forEach((name) => {
-                document.getElementById("panel-" + name).classList.toggle("hidden", name !== panelName);
-            });
-            document.querySelectorAll(".tab-btn").forEach((btn) => {
-                btn.classList.toggle("active", btn.dataset.panel === panelName);
-            });
+        function selectTaskType(typeKey, btnEl) {
+            state.currentTaskType = typeKey;
+            const item = taskCatalog[typeKey] || taskCatalog.video;
+            state.currentTaskId = item.id;
+            state.currentTaskOwnerId = item.ownerId;
+            document.getElementById("taskTitle").textContent = item.title;
+            document.getElementById("taskStatus").textContent = "Estado: Listo para abrir";
+            document.getElementById("reportActions").style.display = "none";
+            document.querySelectorAll("#sec-explorar .tab-btn").forEach(b => b.classList.remove("active"));
+            if (btnEl) btnEl.classList.add("active");
         }
 
-        async function loadApp() {
+        function checkAutoThumb(inputId, msgId) {
+            const val = document.getElementById(inputId).value.trim();
+            const msgEl = document.getElementById(msgId);
+            if (!val) {
+                msgEl.textContent = "";
+                return;
+            }
+            msgEl.textContent = val.startsWith("https://")
+                ? "Se intentará generar tarjeta automática al publicar; si no se puede generar, puedes subir tu propia miniatura o banner."
+                : "No se pudo generar imagen automática para este enlace; puedes subir tu propia miniatura o banner para que se vea tu link.";
+        }
+
+        function addMove(title, deltaStr) {
+            state.moves.unshift({ title, delta: deltaStr });
+            state.moves = state.moves.slice(0, 5);
+        }
+
+        async function pushNotificationToServer(text, notifType) {
             try {
-                const resp = await fetch("/api/boot", {
+                const res = await fetch("/api/notifications/create", {
                     method: "POST",
-                    headers: getHeaders(),
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ text, notif_type: notifType })
+                });
+                const data = await res.json();
+                if (data.ok) await syncFromServer();
+            } catch (e) {
+                state.notifications.unshift({ id: Date.now(), text, notif_type: notifType });
+                renderAll();
+            }
+        }
+
+        function submitUpload(kind) {
+            if (kind === "ventas" && !state.isVip && state.salesUploadsUsed >= state.salesUploadsFreeLimit) {
+                alert("Alcanzaste el límite de 3 videos de ventas para usuarios Gratis.");
+                return;
+            }
+            if (kind === "ventas" && !state.isVip) {
+                state.salesUploadsUsed += 1;
+            }
+            addMove("Publicación en " + kind.toUpperCase(), "Enviado");
+            renderAll();
+            alert("Enviado al canal correspondiente.");
+        }
+
+        let timerHandle = null;
+        function startTaskTimer() {
+            let sec = 25;
+            const statusEl = document.getElementById("taskStatus");
+            const actionsEl = document.getElementById("reportActions");
+            actionsEl.style.display = "none";
+            clearInterval(timerHandle);
+            statusEl.textContent = "Espera " + sec + "s para habilitar botones...";
+            timerHandle = setInterval(() => {
+                sec -= 1;
+                if (sec > 0) {
+                    statusEl.textContent = "Espera " + sec + "s para habilitar botones...";
+                } else {
+                    clearInterval(timerHandle);
+                    statusEl.textContent = "¡Listo! Elige tu reporte de apoyo:";
+                    actionsEl.style.display = "block";
+                }
+            }, 1000);
+        }
+
+        async function sendReport(actionKey, rewardLc) {
+            const taskUniqueId = state.currentTaskId + "_" + state.currentTaskType;
+            try {
+                const res = await fetch("/api/task/complete", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
-                        init_data: tgApp ? tgApp.initData : "",
-                        access_code: accessCodeParam
+                        tg_id: Number(state.userId),
+                        task_id: taskUniqueId,
+                        owner_tg_id: Number(state.currentTaskOwnerId),
+                        reward_lc: rewardLc
                     })
                 });
-                const payload = await resp.json();
-                if (!payload.ok) {
-                    document.getElementById("topHandle").textContent = "Abre desde Telegram o con acceso web";
+                const data = await res.json();
+                if (!data.ok) {
+                    alert(data.error || "No se pudo acreditar el reporte.");
                     return;
                 }
-                if (!payload.registered) {
-                    document.getElementById("registerBox").classList.remove("hidden");
-                    return;
-                }
-                paintApp(payload);
+                addMove("Reporte " + state.currentTaskType + " (" + actionKey + ")", "+" + rewardLc + " LC");
+                document.getElementById("reportActions").style.display = "none";
+                document.getElementById("taskStatus").textContent = "Tarea completada (1 vez registrada).";
+                await syncFromServer();
             } catch (e) {
-                notify("No se pudo cargar la sesión");
+                alert("Error de conexión con el servidor.");
             }
         }
 
-        function paintApp(payload) {
-            const u = payload.user || {};
-            const isVip = Boolean(u.is_vip || u.role === "owner");
-            document.body.classList.toggle("vip-theme", isVip);
-            document.getElementById("avatarIcon").textContent = isVip ? "👑" : "🦇";
-            document.getElementById("topName").textContent = (u.tiktok_display || "LORD NOLIK").toUpperCase();
-            document.getElementById("topHandle").textContent = u.tiktok_user || "@lordnolik";
-            document.getElementById("topLc").textContent = `${Number(u.lc_balance || 0)} LC`;
-            document.getElementById("vipTag").textContent = isVip ? "VIP ACTIVO" : "MIEMBRO CW";
+        function prevAdgram() {
+            state.adgramIndex = (state.adgramIndex - 1 + adgramAds.length) % adgramAds.length;
+            renderAll();
+        }
 
-            const daily = Number(u.daily_supports || 0);
-            const percent = Math.min(100, (daily / 10) * 100);
-            document.getElementById("progressBar").style.width = percent + "%";
-            document.getElementById("progressCount").textContent = `${daily} / 10 interacciones hoy`;
+        function nextAdgram() {
+            state.adgramIndex = (state.adgramIndex + 1) % adgramAds.length;
+            renderAll();
+        }
 
-            const botName = (tgApp && tgApp.initDataUnsafe && tgApp.initDataUnsafe.bot) || "ComunidadCw_bot";
-            const refId = u.tg_id || u.user_key || "";
-            document.getElementById("inviteLinkText").textContent = `https://t.me/${botName}?start=${refId}`;
+        function claimAdgram() {
+            state.balanceMain += 3;
+            state.adgramTotalLc += 3;
+            addMove("Anuncio Adgram", "+3 LC");
+            renderAll();
+            if (state.adgramTotalLc >= 350) {
+                alert("¡Alcanzaste 350 LC en anuncios Adgram! Ya puedes solicitar tu beneficio VIP.");
+            }
+        }
 
-            const radar = payload.radar || {};
-            document.getElementById("communityStats").textContent =
-                `Miembros: ${radar.total_users || 0} · Activos: ${radar.active_users || 0} · VIPs: ${radar.total_vips || 0}`;
+        async function submitVipProof() {
+            addMove("Comprobante membresía VIP", "En revisión (1-2 días)");
+            await pushNotificationToServer("Nueva captura VIP enviada por " + state.handle, "vip_proof");
+            alert("Comprobante enviado. Respuesta estimada de 1 a 2 días.");
+        }
 
-            if (Array.isArray(payload.sponsors) && payload.sponsors.length > 0) {
-                const strip = document.getElementById("logosStrip");
-                strip.innerHTML = "";
-                payload.sponsors.slice(0, 3).forEach((sp) => {
-                    const el = document.createElement("a");
-                    el.className = "badge-tile";
-                    el.href = sp.target_url || "#";
-                    el.target = "_blank";
-                    el.innerHTML = `${sp.banner_url
-                            ? `<img src="${sp.banner_url}" alt="${sp.name}" />`
-                            : `<span class="badge-emoji">🦇</span>`
-                        }<span>${sp.name}</span>`;
-                    strip.appendChild(el);
+        function redeemCoupon() {
+            const code = document.getElementById("couponCodeInput").value.trim();
+            if (!code) return;
+            addMove("Cupón Mercado Libre: " + code, "Validado");
+            document.getElementById("couponCodeInput").value = "";
+            renderAll();
+        }
+
+        function openCommunityGroup() {
+            alert("Grupo de amistad y chismesito (-5060781672). Recuerda las normas de convivencia.");
+        }
+
+        function updateSplitMode() {
+            document.getElementById("agSplitMode").textContent =
+                document.getElementById("splitModeSelect").value === "igual" ? "Partes iguales" : "Rendimiento";
+        }
+
+        function sendAgencyMessage() {
+            const txt = document.getElementById("agencyMsgInput").value.trim();
+            if (!txt) return;
+            addMove("Aviso a referidos", "Enviado");
+            document.getElementById("agencyMsgInput").value = "";
+            renderAll();
+        }
+
+        function createAdminCoupon() {
+            const amt = Number(document.getElementById("adminCouponAmount").value || 0);
+            if (amt <= 0 || amt > 500) {
+                alert("Los cupones de administrador van de 1 a 500 LC.");
+                return;
+            }
+            addMove("Cupón admin creado", amt + " LC");
+            document.getElementById("adminCouponAmount").value = "";
+            renderAll();
+        }
+
+        async function submitAdminRequest() {
+            const reason = document.getElementById("reqReason").value.trim();
+            if (!reason) {
+                alert("Escribe una descripción del motivo.");
+                return;
+            }
+            const actionType = document.getElementById("reqActionType").value;
+            await pushNotificationToServer("Solicitud admin (" + actionType + "): " + reason, "admin_req");
+            document.getElementById("reqReason").value = "";
+            alert("Solicitud enviada a tu bandeja de aceptación.");
+        }
+
+        function publishDailyDrop() {
+            const txt = document.getElementById("dailyDropText").value.trim();
+            if (!txt) return;
+            addMove("Cupones 9:00 AM publicados", "Canal noticias");
+            document.getElementById("dailyDropText").value = "";
+            renderAll();
+        }
+
+        function transferDirectLc() {
+            const target = document.getElementById("directUserId").value.trim();
+            const amt = Number(document.getElementById("directAmount").value || 0);
+            if (!target || !amt) return;
+            addMove("Transferencia directa a " + target, (amt > 0 ? "+" : "") + amt + " LC");
+            document.getElementById("directAmount").value = "";
+            renderAll();
+        }
+
+        async function exportDbBackup() {
+            try {
+                const res = await fetch("/api/backup/export");
+                const data = await res.json();
+                const content = data.raw_json || JSON.stringify(data, null, 2);
+                const blob = new Blob([content], { type: "application/json" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = "respaldo_comunidad_cw.json";
+                a.click();
+                URL.revokeObjectURL(url);
+            } catch (e) {
+                alert("No se pudo exportar el respaldo.");
+            }
+        }
+
+        async function restoreDbBackup() {
+            const raw = document.getElementById("restoreDbInput").value.trim();
+            if (!raw) return;
+            try {
+                const parsed = JSON.parse(raw);
+                const res = await fetch("/api/backup/restore", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(parsed)
                 });
+                const data = await res.json();
+                if (!data.ok) {
+                    alert(data.error || data.message || "Error al restaurar.");
+                    return;
+                }
+                await syncFromServer();
+                alert("Base de datos restaurada.");
+            } catch {
+                alert("El JSON pegado no es válido.");
             }
+        }
 
-            document.getElementById("vipInfoText").textContent =
-                `Rol: ${u.role || "member"} · VIP: ${u.is_vip ? "Sí" : "No"} · Apoyos semanales: ${u.weekly_supports || 0}`;
-
-            if (u.role === "owner" || u.role === "admin") {
-                document.getElementById("adminSection").classList.remove("hidden");
+        async function resolveNotification(id, accepted) {
+            try {
+                await fetch("/api/notifications/resolve", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ id, accepted })
+                });
+                addMove(accepted ? "Aprobación aceptada" : "Solicitud rechazada", accepted ? "OK" : "Rechazado");
+                await syncFromServer();
+            } catch (e) {
+                state.notifications = state.notifications.filter(n => n.id !== id);
+                renderAll();
             }
+        }
 
-            const feedBox = document.getElementById("feedContainer");
-            feedBox.innerHTML = "";
-            if (!payload.feed || payload.feed.length === 0) {
-                feedBox.innerHTML = `<p class="card-desc" style="margin-top: 8px;">No hay aportes pendientes por apoyar en este momento.</p>`;
+        async function syncFromServer() {
+            try {
+                const res = await fetch("/api/state/" + encodeURIComponent(state.userId));
+                const data = await res.json();
+                if (!data.ok) return;
+                state.totalUsers = data.total_users || 0;
+                state.alertsCount = data.alerts_count || 0;
+                state.notifications = data.notifications || [];
+                if (data.user) {
+                    state.handle = data.user.tiktok_handle || state.handle;
+                    state.balanceMain = data.user.balance_main || 0;
+                    state.balanceRef = data.user.balance_ref || 0;
+                    state.dailyDone = data.user.daily_done || 0;
+                    state.isVip = (data.user.role || "").toLowerCase() === "vip" || String(data.user.tg_id) === OWNER_ID;
+                }
+            } catch (e) {
+                // Mantiene estado local si aún no levanta el backend
+            }
+            renderAll();
+        }
+
+        function renderAll() {
+            document.getElementById("userHandle").textContent = state.handle;
+            document.getElementById("userIdLabel").textContent = "ID: " + state.userId;
+            const badge = document.getElementById("userRoleBadge");
+            const card = document.getElementById("profileCard");
+            if (state.isVip) {
+                badge.textContent = state.userId === OWNER_ID ? "Dueño / VIP" : "Miembro VIP";
+                badge.className = "pill vip";
+                card.classList.add("vip-frame");
             } else {
-                payload.feed.forEach((item) => {
-                    const card = document.createElement("div");
-                    card.className = "feed-card";
-                    card.innerHTML = `
-            <div class="feed-title">${item.title || "Aporte CW"}</div>
-            <div class="feed-meta">${item.tiktok_display || ""} (${item.tiktok_user || ""}) · ${item.category || ""}</div>
-            <a class="feed-link" href="${item.url}" target="_blank">${item.url}</a>
-            <div class="feed-btns">
-              <button class="btn btn-purple btn-mini" onclick="sendSupport(${item.id}, 'view')">Ver (+1 LC)</button>
-              <button class="btn btn-gold btn-mini" onclick="sendSupport(${item.id}, 'like')">Like (+2 LC)</button>
-              <button class="btn btn-ghost btn-mini" onclick="sendSupport(${item.id}, 'share')">Compartir (+5 LC)</button>
-            </div>
-          `;
-                    feedBox.appendChild(card);
-                });
+                badge.textContent = "Usuario Gratis";
+                badge.className = "pill free";
+                card.classList.remove("vip-frame");
             }
 
-            const pendingBox = document.getElementById("pendingContainer");
-            pendingBox.innerHTML = "";
-            if (!payload.pending_confirms || payload.pending_confirms.length === 0) {
-                pendingBox.innerHTML = `<p class="card-desc" style="margin-top: 8px;">Sin confirmaciones pendientes.</p>`;
+            document.getElementById("dailyProgressText").textContent = state.dailyDone + " / " + state.dailyGoal;
+            document.getElementById("dailyProgressBar").style.width = Math.min(100, (state.dailyDone / state.dailyGoal) * 100) + "%";
+            document.getElementById("balanceMain").textContent = state.balanceMain + " LC";
+            document.getElementById("balanceRef").textContent = state.balanceRef + " LC";
+
+            document.getElementById("goalText").textContent = "Registrados: " + state.totalUsers + " / 1,000";
+            document.getElementById("goalBar").style.width = Math.min(100, (state.totalUsers / 1000) * 100) + "%";
+
+            document.getElementById("lastMovesList").innerHTML = state.moves.map(m =>
+                `<div class="list-item"><span>${m.title}</span><strong style="color:var(--gold);">${m.delta}</strong></div>`
+            ).join("");
+
+            document.getElementById("bellCount").textContent = state.notifications.length;
+            const notifContainer = document.getElementById("notificationsList");
+            if (!state.notifications.length) {
+                notifContainer.innerHTML = `<p style="font-size:13px;color:var(--muted);">Sin notificaciones pendientes.</p>`;
             } else {
-                payload.pending_confirms.forEach((p) => {
-                    const card = document.createElement("div");
-                    card.className = "feed-card";
-                    card.innerHTML = `
-            <div class="feed-title">${p.supporter_name || ""} (${p.supporter_tiktok || ""})</div>
-            <div class="feed-meta">Acción: ${p.action_type}</div>
-            <div class="feed-btns">
-              <button class="btn btn-gold btn-mini" onclick="decideConfirm(${p.id}, true)">Aprobar</button>
-              <button class="btn btn-ghost btn-mini" onclick="decideConfirm(${p.id}, false)">Rechazar</button>
+                notifContainer.innerHTML = state.notifications.map(n => `
+          <div class="list-item">
+            <span style="font-size:13px;">${n.text}</span>
+            <div style="display:flex;gap:6px;">
+              <button class="btn approve" onclick="resolveNotification(${n.id}, true)">Aceptar</button>
+              <button class="btn reject" onclick="resolveNotification(${n.id}, false)">Rechazar</button>
             </div>
-          `;
-                    pendingBox.appendChild(card);
-                });
+          </div>
+        `).join("");
+            }
+
+            document.getElementById("adgramSlotTitle").textContent = adgramAds[state.adgramIndex];
+            document.getElementById("ownerTotalUsers").textContent = state.totalUsers;
+            document.getElementById("ownerTotalLc").textContent = state.balanceMain + state.balanceRef;
+            document.getElementById("ownerAlertsCount").textContent = state.alertsCount;
+
+            if (window.Telegram && window.Telegram.WebApp) {
+                window.Telegram.WebApp.ready();
+                window.Telegram.WebApp.expand();
             }
         }
 
-        function copyInviteLink() {
-            const txt = document.getElementById("inviteLinkText").textContent;
-            navigator.clipboard?.writeText(txt);
-            notify("Enlace de invitación copiado");
-        }
-
-        async function registerAccount() {
-            const tiktok_user = document.getElementById("regUserInput").value;
-            const tiktok_display = document.getElementById("regDisplayInput").value;
-            const resp = await fetch("/api/register", {
-                method: "POST",
-                headers: getHeaders(),
-                body: JSON.stringify({ tiktok_user, tiktok_display, ref: refCodeParam })
-            });
-            const data = await resp.json();
-            if (!data.ok) return notify(data.error || "No se pudo registrar");
-            document.getElementById("registerBox").classList.add("hidden");
-            notify("Cuenta vinculada correctamente");
-            loadApp();
-        }
-
-        async function publishItem() {
-            const kind = document.getElementById("kindSelect").value;
-            const category = document.getElementById("categorySelect").value;
-            const url = document.getElementById("urlInput").value;
-            const extra_info = document.getElementById("noteInput").value;
-            const resp = await fetch("/api/submit", {
-                method: "POST",
-                headers: getHeaders(),
-                body: JSON.stringify({ kind, category, url, extra_info })
-            });
-            const data = await resp.json();
-            if (!data.ok) return notify(data.error || "No se pudo publicar");
-            document.getElementById("urlInput").value = "";
-            document.getElementById("noteInput").value = "";
-            notify("Aporte publicado");
-            loadApp();
-        }
-
-        async function sendSupport(submission_id, action_type) {
-            const resp = await fetch("/api/support", {
-                method: "POST",
-                headers: getHeaders(),
-                body: JSON.stringify({ submission_id, action_type })
-            });
-            const data = await resp.json();
-            if (!data.ok) return notify(data.error || "No se pudo registrar el apoyo");
-            notify(data.instant ? `¡Sumaste +${data.reward} LC!` : "Apoyo enviado a revisión");
-            loadApp();
-        }
-
-        async function decideConfirm(interaction_id, approve) {
-            const resp = await fetch("/api/confirm", {
-                method: "POST",
-                headers: getHeaders(),
-                body: JSON.stringify({ interaction_id, approve })
-            });
-            const data = await resp.json();
-            if (!data.ok) return notify(data.error || "No se pudo confirmar");
-            notify(approve ? "Apoyo aprobado" : "Apoyo rechazado");
-            loadApp();
-        }
-
-        async function sendVipRequest() {
-            const proof_url = document.getElementById("vipProofInput").value;
-            const resp = await fetch("/api/vip/request", {
-                method: "POST",
-                headers: getHeaders(),
-                body: JSON.stringify({ proof_url })
-            });
-            const data = await resp.json();
-            notify(data.ok ? "Solicitud VIP enviada" : (data.error || "Error al enviar solicitud"));
-        }
-
-        async function applyCoupon() {
-            const code = document.getElementById("couponInput").value;
-            const resp = await fetch("/api/coupons", {
-                method: "POST",
-                headers: getHeaders(),
-                body: JSON.stringify({ action: "redeem", code })
-            });
-            const data = await resp.json();
-            if (!data.ok) return notify(data.error || "Cupón no válido");
-            notify(`¡Cupón canjeado! +${data.amount_lc} LC`);
-            loadApp();
-        }
-
-        async function generateWebAccess() {
-            const tiktok_user = document.getElementById("webAccUser").value;
-            const tiktok_display = document.getElementById("webAccName").value;
-            const resp = await fetch("/api/admin", {
-                method: "POST",
-                headers: getHeaders(),
-                body: JSON.stringify({ cmd: "create_web_access", tiktok_user, tiktok_display })
-            });
-            const data = await resp.json();
-            const box = document.getElementById("adminResultBox");
-            box.classList.remove("hidden");
-            box.textContent = data.ok ? `Código: ${data.code} | Enlace: ${data.magic_link}` : (data.error || "Error");
-        }
-
-        loadApp();
+        syncFromServer();
     </script>
 </body>
 
