@@ -387,7 +387,9 @@ async def cb_vip_decision(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await query.edit_message_text(f"❌ Solicitud VIP rechazada para {req['tiktok_user']}.")
     cur.close()
     conn.close()
-    def resolve_auth(request, body: dict):
+
+
+def resolve_auth(request, body: dict):
     init_data = request.headers.get(
         "X-Telegram-Init-Data") or body.get("init_data", "")
     tg_user = verify_telegram_webapp(init_data)
