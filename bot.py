@@ -1,3 +1,8 @@
+# ==============================================================================
+# MÓDULO 1: IMPORTACIONES, CONFIGURACIÓN, CANALES Y REGLAS ECONÓMICAS prueba1
+# Define librerías, variables de entorno de Render, IDs de canales/grupos de
+# Telegram y reglas de Lord Coins (LC), apoyos, VIP y cupones.
+# ==============================================================================
 import os
 import re
 import json
@@ -19,7 +24,11 @@ from telegram.ext import Application, CommandHandler, CallbackQueryHandler, Cont
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("ComunidadWampira")
 
-BOT_TOKEN = os.environ.get("BOT_TOKEN", "").strip()
+# Credenciales y entorno del servicio en Render (usa BOT_TOKEN de entorno o respaldo)
+BOT_TOKEN = (
+    os.environ.get("BOT_TOKEN", "").strip()
+    or "6564290496:AAFfyjhNUHMQaryJgMxK-gBNGkJX41Cay0A"
+)
 DATABASE_URL = (
     os.environ.get("DATABASE_URL", "").strip()
     or os.environ.get("EXTERNAL_DATABASE_URL", "").strip()
@@ -28,14 +37,17 @@ WEBAPP_URL = os.environ.get(
     "WEBAPP_URL", "https://bot-tiktok-8d3y.onrender.com").strip().rstrip("/")
 PORT = int(os.environ.get("PORT", "10000"))
 
+# ID de Telegram del dueño del sistema (Comunidad Wampira CW)
 OWNER_ID = 890166032
 
+# IDs de canales y grupos oficiales de Telegram
 CH_SHOP_ML = -1004474995200
 CH_GENERAL = -1003468913370
 CH_NOTICIAS = -1005996967004
 GRP_AMISTAD = -5060781672
 GRP_VIP = -5473288922
 
+# Canales/grupos obligatorios para verificar membresía antes de entrar a la Mini App
 REQUIRED_CHATS = [
     {"id": CH_SHOP_ML, "name": "TikTok Shop y Mercado Libre",
         "url": "https://t.me/+reemplazar_shop"},
@@ -47,6 +59,7 @@ REQUIRED_CHATS = [
         "url": "https://t.me/+reemplazar_amistad"},
 ]
 
+# Parámetros de economía VIP, promociones de LIVE, cupones y recompensas de video
 VIP_WEEKLY_DROPS = [38, 37, 38, 37]
 VIP_DAILY_GOAL = 10
 COST_LIVE_NORMAL = 5
@@ -62,6 +75,13 @@ VIDEO_REWARDS = {
 }
 
 
+# ==============================================================================
+# MÓDULO 2: BASE DE DATOS POSTGRESQL Y FUNCIONES AUXILIARES
+# Abre conexiones a PostgreSQL, crea tablas, consulta oEmbed de TikTok, valida
+# init_data de Telegram WebApp, notifica al dueño, revisa canales y refresca VIP.
+# ==============================================================================
+
+# Abre y devuelve una conexión activa a PostgreSQL con filas tipo diccionario
 def get_db():
     if not DATABASE_URL or not (DATABASE_URL.startswith("postgres://") or DATABASE_URL.startswith("postgresql://")):
         raise RuntimeError(
@@ -71,6 +91,7 @@ def get_db():
     return conn
 
 
+# Crea todas las tablas necesarias en PostgreSQL si todavía no existen
 def init_db():
     conn = get_db()
     cur = conn.cursor()
@@ -193,6 +214,7 @@ def init_db():
     conn.close()
 
 
+# Obtiene título, miniatura y autor de un enlace de TikTok mediante oEmbed
 async def fetch_tiktok_oembed(url: str):
     api = f"https://www.tiktok.com/oembed?url={quote(url, safe='')}"
     try:
@@ -210,6 +232,7 @@ async def fetch_tiktok_oembed(url: str):
     return {"title": "Contenido TikTok CW", "thumbnail": "", "author": ""}
 
 
+# Valida la firma HMAC-SHA256 de init_data enviada por Telegram WebApp
 def verify_telegram_webapp(init_data: str):
     if not init_data or not BOT_TOKEN:
         return None
@@ -227,6 +250,7 @@ def verify_telegram_webapp(init_data: str):
     return None
 
 
+# Envía notificaciones importantes por Telegram al dueño (OWNER_ID)
 async def notify_owner(app: Application, text: str, reply_markup=None):
     try:
         await app.bot.send_message(chat_id=OWNER_ID, text=text, parse_mode="HTML", reply_markup=reply_markup)
@@ -234,6 +258,7 @@ async def notify_owner(app: Application, text: str, reply_markup=None):
         logger.error(f"Error notificando dueño: {e}")
 
 
+# Revisa en qué canales/grupos obligatorios aún no está unido el usuario
 async def check_user_subscriptions(app: Application, tg_id: int):
     if tg_id == OWNER_ID:
         return []
@@ -248,6 +273,7 @@ async def check_user_subscriptions(app: Application, tg_id: int):
     return missing
 
 
+# Reinicia contadores diarios, revisa expiración VIP y otorga drops semanales VIP
 def refresh_user_daily_and_vip(cur, user: dict):
     now = datetime.now(timezone.utc)
     today = now.date()
@@ -283,6 +309,12 @@ def refresh_user_daily_and_vip(cur, user: dict):
     return user
 
 
+# ==============================================================================
+# MÓDULO 3: COMANDOS Y CALLBACKS DEL BOT DE TELEGRAM
+# Gestiona /start, verificación de suscripciones a canales y aprobación/rechazo VIP.
+# ==============================================================================
+
+# Comando /start: exige unirse a canales obligatorios o abre la Mini Web App
 async def cmd_start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = update.effective_user
     ref_param = context.args[0] if context.args else ""
@@ -312,6 +344,7 @@ async def cmd_start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     )
 
 
+# Callback del botón de verificación de canales tras ejecutar /start
 async def cb_verify_sub(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
     await query.answer()
@@ -330,6 +363,7 @@ async def cb_verify_sub(update: Update, context: ContextTypes.DEFAULT_TYPE):
     )
 
 
+# Callback del dueño (vip_ok / vip_no) para aprobar o rechazar solicitudes VIP
 async def cb_vip_decision(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
     if query.from_user.id != OWNER_ID:
@@ -387,10 +421,18 @@ async def cb_vip_decision(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await query.edit_message_text(f"❌ Solicitud VIP rechazada para {req['tiktok_user']}.")
     cur.close()
     conn.close()
+    # ==============================================================================
+# MÓDULO 4: AUTENTICACIÓN, ARRANQUE DE MINI APP (/api/boot) Y REGISTRO (/api/register)
+# Resuelve sesión por Telegram WebApp o código web, entrega el estado inicial de la
+# Mini App y registra nuevos creadores validando duplicados e hitos.
+# ==============================================================================
+
+# Identifica si el usuario entra por Telegram WebApp (init_data) o código web
 
 
 def resolve_auth(request, body: dict):
-    init_data = request.headers.get("X-Telegram-Init-Data") or body.get("init_data", "")
+    init_data = request.headers.get(
+        "X-Telegram-Init-Data") or body.get("init_data", "")
     tg_user = verify_telegram_webapp(init_data)
     if tg_user:
         tg_id = int(tg_user["id"])
@@ -411,6 +453,7 @@ def resolve_auth(request, body: dict):
     return None
 
 
+# POST /api/boot: carga perfil, feed de apoyos, confirmaciones, referidos y radar
 async def api_boot(request):
     body = await request.json() if request.can_read_body else {}
     auth = resolve_auth(request, body)
@@ -520,6 +563,7 @@ async def api_boot(request):
     })
 
 
+# POST /api/register: vincula cuenta de Telegram con @usuario de TikTok y referido
 async def api_register(request):
     body = await request.json()
     auth = resolve_auth(request, body)
@@ -568,6 +612,13 @@ async def api_register(request):
     return aiohttp.web.json_response({"ok": True})
 
 
+# ==============================================================================
+# MÓDULO 5: PUBLICACIONES, APOYOS, CONFIRMACIONES Y REPARTICIÓN DE REFERIDOS
+# Publica videos/lives en canales y alertas, registra apoyos y recompensas LC,
+# confirma acciones pendientes y reparte el bote semanal de referidos.
+# ==============================================================================
+
+# POST /api/submit: publica video o promoción de LIVE y difunde en canales/alertas
 async def api_submit(request):
     body = await request.json()
     auth = resolve_auth(request, body)
@@ -663,6 +714,7 @@ async def api_submit(request):
     return aiohttp.web.json_response({"ok": True})
 
 
+# POST /api/support: registra apoyo en video/perfil, acredita o deja pendiente y reparte comisión
 async def api_support(request):
     body = await request.json()
     auth = resolve_auth(request, body)
@@ -748,6 +800,7 @@ async def api_support(request):
     return aiohttp.web.json_response({"ok": True, "instant": instant, "reward": reward})
 
 
+# POST /api/confirm: aprueba o rechaza apoyos pendientes y mueve LC y comisiones
 async def api_confirm_interaction(request):
     body = await request.json()
     auth = resolve_auth(request, body)
@@ -812,6 +865,7 @@ async def api_confirm_interaction(request):
     return aiohttp.web.json_response({"ok": True})
 
 
+# POST /api/referrals/distribute: reparte el bote de referidos de forma equitativa o por puntos
 async def api_distribute_referrals(request):
     body = await request.json()
     auth = resolve_auth(request, body)
@@ -859,6 +913,13 @@ async def api_distribute_referrals(request):
     return aiohttp.web.json_response({"ok": True})
 
 
+# ==============================================================================
+# MÓDULO 6: SOLICITUDES VIP, CUPONES, REPORTES UNFOLLOW Y DIFUSIÓN A REFERIDOS
+# Maneja solicitudes de membresía VIP, creación/canje de cupones de LC, reportes
+# de unfollow y difusión de mensajes a referidos directos.
+# ==============================================================================
+
+# POST /api/vip/request: registra solicitud VIP y envía botones al dueño en Telegram
 async def api_vip_request(request):
     body = await request.json()
     auth = resolve_auth(request, body)
@@ -894,6 +955,7 @@ async def api_vip_request(request):
     return aiohttp.web.json_response({"ok": True})
 
 
+# POST /api/coupons: crea o canjea cupones de Lord Coins con control de saldo/topes
 async def api_coupons(request):
     body = await request.json()
     auth = resolve_auth(request, body)
@@ -967,6 +1029,7 @@ async def api_coupons(request):
         return aiohttp.web.json_response({"ok": True, "amount_lc": float(c["amount_lc"])})
 
 
+# POST /api/report_unfollow: registra reportes de unfollow y alerta al llegar a 3+
 async def api_report_unfollow(request):
     body = await request.json()
     auth = resolve_auth(request, body)
@@ -994,6 +1057,7 @@ async def api_report_unfollow(request):
     return aiohttp.web.json_response({"ok": True, "count": count})
 
 
+# POST /api/broadcast_referrals: envía avisos por Telegram a referidos directos
 async def api_broadcast_referrals(request):
     body = await request.json()
     auth = resolve_auth(request, body)
@@ -1050,6 +1114,13 @@ async def api_broadcast_referrals(request):
     return aiohttp.web.json_response({"ok": True, "sent": sent})
 
 
+# ==============================================================================
+# MÓDULO 7: ADMINISTRACIÓN, REPORTE PDF Y ARRANQUE DEL SERVIDOR (AIOHTTP + BOT)
+# Ejecuta acciones de admin/dueño, genera el PDF ejecutivo, sirve la Mini App
+# y arranca tanto el bot de Telegram como el servidor HTTP en el puerto de Render.
+# ==============================================================================
+
+# POST /api/admin: accesos web, finanzas, consulta general y gestión de usuarios
 async def api_admin_actions(request):
     body = await request.json()
     auth = resolve_auth(request, body)
@@ -1154,6 +1225,7 @@ async def api_admin_actions(request):
     return aiohttp.web.json_response({"ok": False, "error": "Acción no permitida"}, status=400)
 
 
+# GET /api/admin/pdf: genera y descarga reporte_comunidad_wampira.pdf con FPDF
 async def api_export_pdf(request):
     conn = get_db()
     cur = conn.cursor()
@@ -1187,10 +1259,12 @@ async def api_export_pdf(request):
     )
 
 
+# GET /: entrega el archivo HTML de la Mini Web App
 async def serve_index(request):
     return aiohttp.web.FileResponse("webapp/index.html")
 
 
+# Punto de entrada principal: inicializa BD, arranca bot de Telegram y servidor web
 async def main():
     if not BOT_TOKEN:
         raise RuntimeError(
