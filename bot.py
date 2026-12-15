@@ -1,19 +1,5 @@
 # ==============================================================================
-# ÍNDICE DE BLOQUES - BOT.PY (COMUNIDAD WAMPIRA CW)
-# ==============================================================================
-# BLOQUE 1: Importaciones y Configuración (IDs de canales, Dueño, Tarifas LC)
-# BLOQUE 2: Base de Datos PostgreSQL (Creación de todas las tablas)
-# BLOQUE 3: Utilidades (Miniaturas TikTok oEmbed, Seguridad WebApp, Reglas VIP)
-# BLOQUE 4: Comandos y Botones de Telegram (/start, Verificar canales, Aprobar VIP)
-# BLOQUE 5: API Inicio y Registro (/api/boot, /api/register con anti-duplicados)
-# BLOQUE 6: API Publicaciones y Apoyos (/api/submit, /api/support, /api/confirm)
-# BLOQUE 7: API Referidos, VIP, Cupones, Unfollow y Difusión (/api/referrals/...)
-# BLOQUE 8: API Panel Admin, Finanzas, PDF y Arranque del Servidor en Render
-# ==============================================================================
-
-
-# ==============================================================================
-# BLOQUE 1: IMPORTACIONES Y CONFIGURACIÓN PRINCIPAL
+# BOT.PY COMPLETO - COMUNIDAD WAMPIRA CW (@lordnolik | OWNER 890166032)
 # ==============================================================================
 import os
 import re
@@ -36,11 +22,14 @@ from telegram.ext import Application, CommandHandler, CallbackQueryHandler, Cont
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("ComunidadWampira")
 
-BOT_TOKEN = os.environ.get("BOT_TOKEN", "")
-DATABASE_URL = os.environ.get("DATABASE_URL", "")
+BOT_TOKEN = os.environ.get("BOT_TOKEN", "").strip()
+DATABASE_URL = (
+    os.environ.get("DATABASE_URL", "").strip()
+    or os.environ.get("EXTERNAL_DATABASE_URL", "").strip()
+)
 WEBAPP_URL = os.environ.get(
-    "WEBAPP_URL", "https://bot-tiktok-8d3y.onrender.com").rstrip("/")
-PORT = int(os.environ.get("PORT", 10000))
+    "WEBAPP_URL", "https://bot-tiktok-8d3y.onrender.com").strip().rstrip("/")
+PORT = int(os.environ.get("PORT", "10000"))
 
 OWNER_ID = 890166032
 
@@ -76,10 +65,10 @@ VIDEO_REWARDS = {
 }
 
 
-# ==============================================================================
-# BLOQUE 2: BASE DE DATOS POSTGRESQL
-# ==============================================================================
 def get_db():
+    if not DATABASE_URL or not (DATABASE_URL.startswith("postgres://") or DATABASE_URL.startswith("postgresql://")):
+        raise RuntimeError(
+            "DATABASE_URL no está configurada o no empieza con postgresql://")
     conn = psycopg2.connect(DATABASE_URL, cursor_factory=RealDictCursor)
     conn.autocommit = True
     return conn
@@ -207,9 +196,6 @@ def init_db():
     conn.close()
 
 
-# ==============================================================================
-# BLOQUE 3: UTILIDADES (MINIATURAS TIKTOK, SEGURIDAD Y REGLAS DIARIAS/VIP)
-# ==============================================================================
 async def fetch_tiktok_oembed(url: str):
     api = f"https://www.tiktok.com/oembed?url={quote(url, safe='')}"
     try:
@@ -300,9 +286,6 @@ def refresh_user_daily_and_vip(cur, user: dict):
     return user
 
 
-# ==============================================================================
-# BLOQUE 4: HANDLERS DEL BOT DE TELEGRAM (/start, VERIFICACIÓN Y APROBAR VIP)
-# ==============================================================================
 async def cmd_start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = update.effective_user
     ref_param = context.args[0] if context.args else ""
@@ -407,12 +390,7 @@ async def cb_vip_decision(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await query.edit_message_text(f"❌ Solicitud VIP rechazada para {req['tiktok_user']}.")
     cur.close()
     conn.close()
-    # ==============================================================================
-# BLOQUE 5: API INICIO Y REGISTRO DE USUARIOS (/api/boot, /api/register)
-# ==============================================================================
-
-
-def resolve_auth(request, body: dict):
+    def resolve_auth(request, body: dict):
     init_data = request.headers.get(
         "X-Telegram-Init-Data") or body.get("init_data", "")
     tg_user = verify_telegram_webapp(init_data)
@@ -592,9 +570,6 @@ async def api_register(request):
     return aiohttp.web.json_response({"ok": True})
 
 
-# ==============================================================================
-# BLOQUE 6: API PUBLICACIONES Y APOYOS (/api/submit, /api/support, /api/confirm)
-# ==============================================================================
 async def api_submit(request):
     body = await request.json()
     auth = resolve_auth(request, body)
@@ -839,9 +814,6 @@ async def api_confirm_interaction(request):
     return aiohttp.web.json_response({"ok": True})
 
 
-# ==============================================================================
-# BLOQUE 7: API REFERIDOS, SOLICITUD VIP, CUPONES, UNFOLLOW Y DIFUSIÓN
-# ==============================================================================
 async def api_distribute_referrals(request):
     body = await request.json()
     auth = resolve_auth(request, body)
@@ -1080,9 +1052,6 @@ async def api_broadcast_referrals(request):
     return aiohttp.web.json_response({"ok": True, "sent": sent})
 
 
-# ==============================================================================
-# BLOQUE 8: API PANEL ADMIN, FINANZAS, PDF Y ARRANQUE DEL SERVIDOR
-# ==============================================================================
 async def api_admin_actions(request):
     body = await request.json()
     auth = resolve_auth(request, body)
@@ -1225,6 +1194,9 @@ async def serve_index(request):
 
 
 async def main():
+    if not BOT_TOKEN:
+        raise RuntimeError(
+            "Falta BOT_TOKEN en las variables de entorno de Render.")
     init_db()
     bot_app = Application.builder().token(BOT_TOKEN).build()
     bot_app.add_handler(CommandHandler("start", cmd_start))
