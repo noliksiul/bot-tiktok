@@ -1605,8 +1605,7 @@ def web_uploads_create():
             tg_channel_msg = (
                 f"🔴 < b >¡LIVE ACTIVO EN COMUNIDAD CW!< /b >                 "
                 f"👤 Creador: < b > {handle} < /b >                 "
-                f"📝 {notes or 'Apoyo en vivo por 1 hora'}
-                "
+                f"📝 {notes or 'Apoyo en vivo por 1 hora'}"
                 f"🔗 {url}"
             )
             notif_label = f"🔴 LIVE de {handle}: {url or notes}"
@@ -1614,19 +1613,16 @@ def web_uploads_create():
             tg_channel_msg = (
                 f"➕ < b > NUEVO SEGUIMIENTO ORGÁNICO < /b >                 "
                 f"👤 Perfil: < b > {handle} < /b >                 "
-                f"📝 {description or notes}
-                "
+                f"📝 {description or notes}"
                 f"🔗 {url}"
             )
             notif_label = f"➕ Seguimiento de {handle}: {url or notes}"
         else:
             tg_channel_msg = (
-                f"🎬 < b > NUEVO VIDEO EN COMUNIDAD CW < /b > ({subtype or 'general'})
-                "
+                f"🎬 < b > NUEVO VIDEO EN COMUNIDAD CW < /b > ({subtype or 'general'})"
                 f"👤 Creador: < b > {handle} < /b >                 "
                 f"📌 < b > {title or 'Video de apoyo'} < /b >                 "
-                f"📝 {description or notes}
-                "
+                f"📝 {description or notes}"
                 f"🔗 {url}"
             )
             notif_label = f"🎬 Video [{title or 'Sin título'}] de {handle}: {url or notes}"
