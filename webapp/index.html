@@ -566,14 +566,14 @@
             <div class="card">
                 <h3 style="margin-bottom:8px;">Grupos de la comunidad</h3>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                    <a href="https://t.me/c/5996967004/1" target="_blank" class="btn secondary"
-                        style="text-decoration:none;">📢 Avisos y Noticias</a>
-                    <a href="https://t.me/c/5060781672/1" target="_blank" class="btn secondary"
-                        style="text-decoration:none;">💖 Amistad, Amor y Chismesito</a>
-                    <a href="https://tiktok.me/group/ZSGPJcwVL/" target="_blank" class="btn secondary"
-                        style="text-decoration:none;">😂 Memes y TikTok (Sin TG)</a>
-                    <a href="https://tiktok.me/group/ZSCWehLEj/" target="_blank" class="btn secondary"
-                        style="text-decoration:none;">⭐ Nivel 10 con Lord</a>
+                    <a href="https://t.me/c/5996967004/1" target="_blank" rel="noopener noreferrer"
+                        class="btn secondary" style="text-decoration:none;">📢 Avisos y Noticias</a>
+                    <a href="https://t.me/c/5060781672/1" target="_blank" rel="noopener noreferrer"
+                        class="btn secondary" style="text-decoration:none;">💖 Amistad, Amor y Chismesito</a>
+                    <a href="https://tiktok.me/group/ZSGPJcwVL/" target="_blank" rel="noopener noreferrer"
+                        class="btn secondary" style="text-decoration:none;">😂 Memes y TikTok (Sin TG)</a>
+                    <a href="https://tiktok.me/group/ZSCWehLEj/" target="_blank" rel="noopener noreferrer"
+                        class="btn secondary" style="text-decoration:none;">⭐ Nivel 10 con Lord</a>
                 </div>
             </div>
 
@@ -732,16 +732,16 @@
                 <h2>Membresía VIP y beneficios</h2>
                 <div class="notice-warn" style="margin-top:10px;">
                     <strong>Beneficios VIP:</strong><br>
-                    • <strong>6 de TikTok diarios + 6 de Mercado Libre diarios</strong> para subir.<br>
-                    • <strong>+300 LC</strong> al confirmar compra VIP o canje con <strong>500 LC</strong>.<br>
-                    • Comisión VIP del <strong>25%</strong> (la mitad para repartir entre usuarios/referidos y la otra
+                    - <strong>6 de TikTok diarios + 6 de Mercado Libre diarios</strong> para subir.<br>
+                    - <strong>+300 LC</strong> al confirmar compra VIP o canje con <strong>500 LC</strong>.<br>
+                    - Comisión VIP del <strong>25%</strong> (la mitad para repartir entre usuarios/referidos y la otra
                     mitad para ti).<br>
-                    • Chat VIP para dudas, dar opiniones que mejoran el sistema, hablar directo contigo, dinámicas de
+                    - Chat VIP para dudas, dar opiniones que mejoran el sistema, hablar directo contigo, dinámicas de
                     canciones/música y beneficios por ser VIP o nivel 10.
                 </div>
                 <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;">
-                    <a href="https://vt.tiktok.com/ZS9a6NA4SJEAD-6AsR0/" target="_blank" class="btn"
-                        style="text-decoration:none;">Comprar VIP (+300 LC)</a>
+                    <a href="https://vt.tiktok.com/ZS9a6NA4SJEAD-6AsR0/" target="_blank" rel="noopener noreferrer"
+                        class="btn" style="text-decoration:none;">Comprar VIP (+300 LC)</a>
                     <button class="btn secondary" onclick="claimFreeVipWithLc()">Canjear VIP (500 LC)</button>
                 </div>
                 <label style="margin-top:14px;">Subir captura de membresía (+300 LC al aprobar)</label>
@@ -765,7 +765,7 @@
                 <div style="display:flex;gap:8px;flex-wrap:wrap;">
                     <input id="adgramLinkInput" type="url" placeholder="Pega aquí el enlace que te arroje Adgram..."
                         style="margin:0;flex:1;min-width:200px;" />
-                    <a id="adgramOpenBtn" href="#" target="_blank" class="btn secondary"
+                    <a id="adgramOpenBtn" href="#" onclick="return openConfiguredAdgram(event)" class="btn secondary"
                         style="text-decoration:none;">Abrir Adgram</a>
                 </div>
 
@@ -1124,6 +1124,16 @@
             alert("Enlace listo para abrir en cualquier navegador:\n" + generated);
         }
 
+        function openConfiguredAdgram(ev) {
+            const url = (state.monetization && state.monetization.adgram_url || "").trim();
+            if (!url) {
+                if (ev) ev.preventDefault();
+                alert("Primero pega y guarda tu enlace de Adgram.");
+                return false;
+            }
+            return true;
+        }
+
         async function saveMonetizationBlock() {
             const adgram_url = document.getElementById("adgramLinkInput").value.trim();
             const other_monet_url = document.getElementById("otherMonetLinkInput").value.trim();
@@ -1265,14 +1275,14 @@
             const box = document.getElementById("taskChoiceButtons");
             if (state.currentTaskType === "seguimiento") {
                 box.innerHTML = `
-          <button class="btn secondary" onclick="sendReport('solo_lo_vi', 2, false)">Solo lo vi (+2 LC)</button>
-          <button class="btn" onclick="sendReport('la_segui', 5, true)">La seguí (+5 LC a revisión)</button>
-        `;
+                    <button class="btn secondary" onclick="sendReport('solo_lo_vi', 2, false)">Solo lo vi (+2 LC)</button>
+                    <button class="btn" onclick="sendReport('la_segui', 5, true)">La seguí (+5 LC a revisión)</button>
+                `;
             } else {
                 box.innerHTML = `
-          <button class="btn secondary" onclick="sendReport('solo_vi', 2, false)">Solo vi (+2 LC)</button>
-          <button class="btn" onclick="sendReport('quiereme', 10, true)">Apoyé con el Quiéreme (+10 LC a revisión)</button>
-        `;
+                    <button class="btn secondary" onclick="sendReport('solo_vi', 2, false)">Solo vi (+2 LC)</button>
+                    <button class="btn" onclick="sendReport('quiereme', 10, true)">Apoyé con el Quiéreme (+10 LC a revisión)</button>
+                `;
             }
         }
 
@@ -1313,7 +1323,10 @@
             const data = await res.json();
             if (data.ok) {
                 document.getElementById("reportActions").style.display = "none";
+                document.getElementById("taskStatus").textContent = data.message || `Acreditado: +${rewardLc} LC`;
                 await syncFromServer();
+            } else {
+                alert(data.error || "No se pudo registrar la tarea.");
             }
         }
 
@@ -1535,7 +1548,16 @@
         }
 
         function renderAll() {
+            document.getElementById("headerSubtitle").textContent =
+                `${state.agencyName} • Avisos, amistad, chismesito y memes`;
             document.getElementById("userHandle").textContent = state.handle;
+            document.getElementById("userRoleBadge").textContent = state.isOwner
+                ? "Dueño • Lord Nolik"
+                : (state.isVip ? "Miembro VIP" : "Cuenta Gratis");
+            document.getElementById("userVipStatusBadge").textContent = state.isVip
+                ? "VIP: Activo"
+                : "VIP: Inactivo";
+
             const tipoTexto = state.accountType === "persona"
                 ? "Tipo: Persona"
                 : `Tipo: ${state.accountType.toUpperCase()} (${state.agencyName})`;
@@ -1559,7 +1581,17 @@
                 : `Registrados: ${state.totalUsers} / 1,000`;
             document.getElementById("goalBar").style.width = Math.min(100, (state.totalUsers / 1000) * 100) + "%";
 
-            document.getElementById("adgramOpenBtn").href = state.monetization.adgram_url || "#";
+            const adUrl = (state.monetization && state.monetization.adgram_url || "").trim();
+            const openBtn = document.getElementById("adgramOpenBtn");
+            openBtn.href = adUrl || "#";
+            if (adUrl) {
+                openBtn.setAttribute("target", "_blank");
+                openBtn.setAttribute("rel", "noopener noreferrer");
+            } else {
+                openBtn.removeAttribute("target");
+                openBtn.removeAttribute("rel");
+            }
+
             const catalogItems = String(state.monetization.promo_catalog_items || "").split("•").map(s => s.trim()).filter(Boolean);
             document.getElementById("catalogPreviewGrid").innerHTML = (catalogItems.length ? catalogItems : ["Oferta del día"])
                 .map(it => `<div class="catalog-chip">🛍️ ${it}</div>`).join("");
@@ -1584,49 +1616,49 @@
             document.getElementById("carouselOthersList").innerHTML = !state.uploads.length
                 ? `<p style="font-size:13px;color:var(--muted);">Sin publicaciones de otros usuarios en este momento (no ves tu propio contenido).</p>`
                 : state.uploads.map(u => `
-          <div class="list-item">
-            <div>
-              <strong style="color:var(--gold);">${String(u.kind || "").toUpperCase()}</strong> • ${u.title || u.url || u.notes || ""}
-              <div style="font-size:12px;color:var(--muted);">De ${u.tiktok_handle || u.tg_id}</div>
-            </div>
-            <button class="btn secondary" onclick="startTaskTimer(${u.tg_id || 0}, '${(u.title || u.kind || 'Contenido').replace(/'/g, '')}')">Apoyar (25s)</button>
-          </div>
-        `).join("");
+                    <div class="list-item">
+                        <div>
+                            <strong style="color:var(--gold);">${String(u.kind || "").toUpperCase()}</strong> • ${u.title || u.url || u.notes || ""}
+                            <div style="font-size:12px;color:var(--muted);">De ${u.tiktok_handle || u.tg_id}</div>
+                        </div>
+                        <button class="btn secondary" onclick="startTaskTimer(${u.tg_id || 0}, '${(u.title || u.kind || 'Contenido').replace(/'/g, '')}')">Apoyar (25s)</button>
+                    </div>
+                `).join("");
 
             document.getElementById("activeLivesList").innerHTML = !state.activeLives.length
                 ? `<p style="font-size:13px;color:var(--muted);">No hay LIVEs activos de otros usuarios en este momento.</p>`
                 : state.activeLives.map(lv => `
-          <div class="list-item">
-            <div><strong style="color:var(--gold);">🔴 LIVE (1h)</strong> • ${lv.tiktok_handle || lv.tg_id}</div>
-            <button class="btn secondary" onclick="startTaskTimer(${lv.tg_id || 0}, 'LIVE de ${lv.tiktok_handle || ''}')">Apoyar (25s)</button>
-          </div>
-        `).join("");
+                    <div class="list-item">
+                        <div><strong style="color:var(--gold);">🔴 LIVE (1h)</strong> • ${lv.tiktok_handle || lv.tg_id}</div>
+                        <button class="btn secondary" onclick="startTaskTimer(${lv.tg_id || 0}, 'LIVE de ${lv.tiktok_handle || ''}')">Apoyar (25s)</button>
+                    </div>
+                `).join("");
 
             document.getElementById("communityUploadsList").innerHTML = !state.allUploads.length
                 ? `<p style="font-size:13px;color:var(--muted);">Aún no hay publicaciones guardadas.</p>`
                 : state.allUploads.map(u => `
-          <div class="list-item">
-            <div>
-              <strong style="color:var(--gold);">${String(u.kind || "").toUpperCase()}</strong> • ${u.title || u.notes || u.url || ""}
-              ${u.description ? `<div style="font-size:12px;color:var(--muted);">${u.description}</div>` : ""}
-              ${u.url ? `<div style="font-size:12px;color:var(--gold);word-break:break-all;">${u.url}</div>` : ""}
-            </div>
-            <span class="pill vip-on">Reflejado</span>
-          </div>
-        `).join("");
+                    <div class="list-item">
+                        <div>
+                            <strong style="color:var(--gold);">${String(u.kind || "").toUpperCase()}</strong> • ${u.title || u.notes || u.url || ""}
+                            ${u.description ? `<div style="font-size:12px;color:var(--muted);">${u.description}</div>` : ""}
+                            ${u.url ? `<div style="font-size:12px;color:var(--gold);word-break:break-all;">${u.url}</div>` : ""}
+                        </div>
+                        <span class="pill vip-on">Reflejado</span>
+                    </div>
+                `).join("");
 
             document.getElementById("bellCount").textContent = state.notifications.length;
             document.getElementById("notificationsList").innerHTML = !state.notifications.length
                 ? `<p style="font-size:13px;color:var(--muted);">Sin notificaciones pendientes.</p>`
                 : state.notifications.map(n => `
-          <div class="list-item">
-            <span style="font-size:13px;">${n.text}</span>
-            <div style="display:flex;gap:6px;">
-              <button class="btn approve" onclick="resolveNotification(${n.id}, true)">Aceptar</button>
-              <button class="btn reject" onclick="resolveNotification(${n.id}, false)">Rechazar</button>
-            </div>
-          </div>
-        `).join("");
+                    <div class="list-item">
+                        <span style="font-size:13px;">${n.text}</span>
+                        <div style="display:flex;gap:6px;">
+                            <button class="btn approve" onclick="resolveNotification(${n.id}, true)">Aceptar</button>
+                            <button class="btn reject" onclick="resolveNotification(${n.id}, false)">Rechazar</button>
+                        </div>
+                    </div>
+                `).join("");
 
             document.getElementById("agAgencyName").textContent = state.agencyName;
             document.getElementById("agRefCount").textContent = state.referralsCount;
