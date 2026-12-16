@@ -167,7 +167,7 @@ class UnifiedDBWrapper:
                 q = q.rstrip().rstrip(";") + " RETURNING id"
                 cur.execute(q, params)
                 row = cur.fetchone()
-                cur.lastrowid = row["id"] if row and "id" in row else None
+                cur._inserted_id = row["id"] if row and "id" in row else None
                 return cur
         cur.execute(q, params)
         return cur
@@ -1594,35 +1594,35 @@ def web_uploads_create():
         if is_shop_or_ml:
             etiqueta_tipo = "CUPÓN DEL DÍA" if kind == "cupon" else "OFERTA TIKTOK SHOP / MERCADO LIBRE"
             tg_channel_msg = (
-                f"🛍️ < b > {etiqueta_tipo} < /b >                 "
-                f"👤 Publicado por: < b > {handle} < /b >                 "
-                f"📌 < b > {title or 'Oferta destacada'} < /b >                 "
-                f"📝 {description or notes}"
+                f"🛍️ <b>{etiqueta_tipo}</b>\n"
+                f"👤 Publicado por: <b>{handle}</b>\n"
+                f"📌 <b>{title or 'Oferta destacada'}</b>\n"
+                f"📝 {description or notes}\n"
                 f"🔗 {url}"
             )
             notif_label = f"🛍️ [{etiqueta_tipo}] {title or 'Sin título'} — {description or notes} | {url}"
         elif kind == "live":
             tg_channel_msg = (
-                f"🔴 < b >¡LIVE ACTIVO EN COMUNIDAD CW!< /b >                 "
-                f"👤 Creador: < b > {handle} < /b >                 "
-                f"📝 {notes or 'Apoyo en vivo por 1 hora'}"
+                f"🔴 <b>¡LIVE ACTIVO EN COMUNIDAD CW!</b>\n"
+                f"👤 Creador: <b>{handle}</b>\n"
+                f"📝 {notes or 'Apoyo en vivo por 1 hora'}\n"
                 f"🔗 {url}"
             )
             notif_label = f"🔴 LIVE de {handle}: {url or notes}"
         elif kind == "seguimiento":
             tg_channel_msg = (
-                f"➕ < b > NUEVO SEGUIMIENTO ORGÁNICO < /b >                 "
-                f"👤 Perfil: < b > {handle} < /b >                 "
-                f"📝 {description or notes}"
+                f"➕ <b>NUEVO SEGUIMIENTO ORGÁNICO</b>\n"
+                f"👤 Perfil: <b>{handle}</b>\n"
+                f"📝 {description or notes}\n"
                 f"🔗 {url}"
             )
             notif_label = f"➕ Seguimiento de {handle}: {url or notes}"
         else:
             tg_channel_msg = (
-                f"🎬 < b > NUEVO VIDEO EN COMUNIDAD CW < /b > ({subtype or 'general'})"
-                f"👤 Creador: < b > {handle} < /b >                 "
-                f"📌 < b > {title or 'Video de apoyo'} < /b >                 "
-                f"📝 {description or notes}"
+                f"🎬 <b>NUEVO VIDEO EN COMUNIDAD CW</b> ({subtype or 'general'})\n"
+                f"👤 Creador: <b>{handle}</b>\n"
+                f"📌 <b>{title or 'Video de apoyo'}</b>\n"
+                f"📝 {description or notes}\n"
                 f"🔗 {url}"
             )
             notif_label = f"🎬 Video [{title or 'Sin título'}] de {handle}: {url or notes}"
@@ -1655,7 +1655,8 @@ def web_uploads_create():
                 now,
             ),
         )
-        upload_id = cur.lastrowid
+        upload_id = getattr(cur, "_inserted_id", None) or getattr(
+            cur, "lastrowid", None)
 
         log_activity(
             conn,
@@ -1833,7 +1834,8 @@ def web_notif_create():
             (target_tg_id, actor_tg_id, text, notif_type, reward_lc, now),
         )
         conn.commit()
-        nid = cur.lastrowid
+        nid = getattr(cur, "_inserted_id", None) or getattr(
+            cur, "lastrowid", None)
     return jsonify({"ok": True, "id": nid})
 
 
@@ -2095,14 +2097,15 @@ async def cmd_start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         await update.message.reply_text("Tu cuenta está restringida por incumplir las normas de convivencia.")
         return
 
-    welcome_text = ("🦇✨ < b >¡Hola! Bienvenido a Comunidad Wampira CW < /b >                     "
-                    "Soy < b > Lorcito < /b >, tu asistente de apoyo orgánico."
-                    "📌 < b > Pasos rápidos: < /b >                     "
-                    "1️⃣ Únete a los canales y grupos oficiales de la comunidad."
-                    "2️⃣ Presiona < b >✅ Ya me uní a todos(Verificar) < /b > ."
-                    "3️⃣ Dime si eres < b > Persona / Cuenta normal < /b > , < b > Agencia < /b > o < b > Familia < /b > y escribe el < b > ID oficial de tu cuenta < /b > ."
-                    "4️⃣ Ya adentro de la Mini App podrás subir tu <b>imagen</b> y tu <b>nombre</b>."
-                    )
+    welcome_text = (
+        "🦇✨ <b>¡Hola! Bienvenido a Comunidad Wampira CW</b>\n"
+        "Soy <b>Lorcito</b>, tu asistente de apoyo orgánico.\n"
+        "📌 <b>Pasos rápidos:</b>\n"
+        "1️⃣ Únete a los canales y grupos oficiales de la comunidad.\n"
+        "2️⃣ Presiona <b>✅ Ya me uní a todos (Verificar)</b>.\n"
+        "3️⃣ Dime si eres <b>Persona / Cuenta normal</b>, <b>Agencia</b> o <b>Familia</b> y escribe el <b>ID oficial de tu cuenta</b>.\n"
+        "4️⃣ Ya adentro de la Mini App podrás subir tu <b>imagen</b> y tu <b>nombre</b>."
+    )
     reply_kb = ReplyKeyboardMarkup(
         [[KeyboardButton("🚀 Abrir Mini Web App",
                          web_app=WebAppInfo(url=WEBAPP_URL))]],
