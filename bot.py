@@ -196,13 +196,37 @@ def get_conn() -> UnifiedDBWrapper:
 def _column_exists(conn: UnifiedDBWrapper, table: str, col: str) -> bool:
     if conn.use_pg:
         cur = conn.execute(
-            "SELECT 1 FROM information_schema.columns WHERE table_name = ? AND column_name = ?",
+            "SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = ? AND column_name = ?",
             (table, col),
         )
         return cur.fetchone() is not None
     cols = [r[1]
             for r in conn.execute(f"PRAGMA table_info({table})").fetchall()]
     return col in cols
+
+
+def _ensure_pg_users_tg_id(conn: UnifiedDBWrapper) -> None:
+    if not conn.use_pg:
+        return
+    if not _column_exists(conn, "users", "tg_id"):
+        conn.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS tg_id BIGINT")
+        cols_rows = conn.execute(
+            "SELECT column_name FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'users'"
+        ).fetchall()
+        existing_cols = {str(r["column_name"]).lower() for r in cols_rows}
+        for candidate in ("user_id", "telegram_id", "uid", "id"):
+            if candidate in existing_cols and candidate != "tg_id":
+                conn.execute(
+                    f"UPDATE users SET tg_id = CAST({candidate} AS BIGINT) WHERE tg_id IS NULL AND {candidate} IS NOT NULL"
+                )
+                break
+        try:
+            conn.execute(
+                "CREATE UNIQUE INDEX IF NOT EXISTS idx_users_tg_id_unique ON users (tg_id) WHERE tg_id IS NOT NULL"
+            )
+        except Exception as exc:
+            logger.warning(
+                "No se pudo crear índice único en users.tg_id: %s", exc)
 
 
 def init_db() -> None:
@@ -236,19 +260,33 @@ def init_db() -> None:
             )
             """
         )
+        _ensure_pg_users_tg_id(conn)
         for col_sql in [
+            ("tg_username", "ALTER TABLE users ADD COLUMN tg_username TEXT DEFAULT ''"),
+            ("tiktok_handle", "ALTER TABLE users ADD COLUMN tiktok_handle TEXT"),
             ("tiktok_official_id",
              "ALTER TABLE users ADD COLUMN tiktok_official_id TEXT DEFAULT ''"),
             ("account_type", "ALTER TABLE users ADD COLUMN account_type TEXT DEFAULT 'persona'"),
+            ("role", "ALTER TABLE users ADD COLUMN role TEXT DEFAULT 'gratis'"),
             ("vip_active", "ALTER TABLE users ADD COLUMN vip_active INTEGER DEFAULT 0"),
             ("agency_name", "ALTER TABLE users ADD COLUMN agency_name TEXT DEFAULT 'Comunidad CW'"),
             ("group_image", "ALTER TABLE users ADD COLUMN group_image TEXT DEFAULT ''"),
             ("custom_avatar", "ALTER TABLE users ADD COLUMN custom_avatar TEXT DEFAULT ''"),
             ("referred_by", "ALTER TABLE users ADD COLUMN referred_by BIGINT DEFAULT 0"),
             ("split_mode", "ALTER TABLE users ADD COLUMN split_mode TEXT DEFAULT 'rendimiento'"),
+            ("balance_main", "ALTER TABLE users ADD COLUMN balance_main INTEGER DEFAULT 0"),
+            ("balance_ref", "ALTER TABLE users ADD COLUMN balance_ref INTEGER DEFAULT 0"),
             ("balance_ads", "ALTER TABLE users ADD COLUMN balance_ads INTEGER DEFAULT 0"),
+            ("daily_done", "ALTER TABLE users ADD COLUMN daily_done INTEGER DEFAULT 0"),
+            ("reports_against",
+             "ALTER TABLE users ADD COLUMN reports_against INTEGER DEFAULT 0"),
+            ("lc_last_hour", "ALTER TABLE users ADD COLUMN lc_last_hour INTEGER DEFAULT 0"),
+            ("hour_window_start",
+             "ALTER TABLE users ADD COLUMN hour_window_start BIGINT DEFAULT 0"),
+            ("is_banned", "ALTER TABLE users ADD COLUMN is_banned INTEGER DEFAULT 0"),
             ("no_telegram", "ALTER TABLE users ADD COLUMN no_telegram INTEGER DEFAULT 0"),
             ("access_code", "ALTER TABLE users ADD COLUMN access_code TEXT DEFAULT ''"),
+            ("updated_at", "ALTER TABLE users ADD COLUMN updated_at BIGINT DEFAULT 0"),
         ]:
             if not _column_exists(conn, "users", col_sql[0]):
                 conn.execute(col_sql[1])
@@ -1594,35 +1632,35 @@ def web_uploads_create():
         if is_shop_or_ml:
             etiqueta_tipo = "CUPÓN DEL DÍA" if kind == "cupon" else "OFERTA TIKTOK SHOP / MERCADO LIBRE"
             tg_channel_msg = (
-                f"🛍️ <b>{etiqueta_tipo}</b>\n"
-                f"👤 Publicado por: <b>{handle}</b>\n"
-                f"📌 <b>{title or 'Oferta destacada'}</b>\n"
-                f"📝 {description or notes}\n"
+                f"🛍️ < b > {etiqueta_tipo} < /b >                 "
+                f"👤 Publicado por: < b > {handle} < /b >                 "
+                f"📌 < b > {title or 'Oferta destacada'} < /b >                 "
+                f"📝 {description or notes}"
                 f"🔗 {url}"
             )
             notif_label = f"🛍️ [{etiqueta_tipo}] {title or 'Sin título'} — {description or notes} | {url}"
         elif kind == "live":
             tg_channel_msg = (
-                f"🔴 <b>¡LIVE ACTIVO EN COMUNIDAD CW!</b>\n"
-                f"👤 Creador: <b>{handle}</b>\n"
-                f"📝 {notes or 'Apoyo en vivo por 1 hora'}\n"
+                f"🔴 < b >¡LIVE ACTIVO EN COMUNIDAD CW!< /b >                 "
+                f"👤 Creador: < b > {handle} < /b >                 "
+                f"📝 {notes or 'Apoyo en vivo por 1 hora'}"
                 f"🔗 {url}"
             )
             notif_label = f"🔴 LIVE de {handle}: {url or notes}"
         elif kind == "seguimiento":
             tg_channel_msg = (
-                f"➕ <b>NUEVO SEGUIMIENTO ORGÁNICO</b>\n"
-                f"👤 Perfil: <b>{handle}</b>\n"
-                f"📝 {description or notes}\n"
+                f"➕ < b > NUEVO SEGUIMIENTO ORGÁNICO < /b >                 "
+                f"👤 Perfil: < b > {handle} < /b >                 "
+                f"📝 {description or notes}"
                 f"🔗 {url}"
             )
             notif_label = f"➕ Seguimiento de {handle}: {url or notes}"
         else:
             tg_channel_msg = (
-                f"🎬 <b>NUEVO VIDEO EN COMUNIDAD CW</b> ({subtype or 'general'})\n"
-                f"👤 Creador: <b>{handle}</b>\n"
-                f"📌 <b>{title or 'Video de apoyo'}</b>\n"
-                f"📝 {description or notes}\n"
+                f"🎬 < b > NUEVO VIDEO EN COMUNIDAD CW < /b > ({subtype or 'general'})"
+                f"👤 Creador: < b > {handle} < /b >                 "
+                f"📌 < b > {title or 'Video de apoyo'} < /b >                 "
+                f"📝 {description or notes}"
                 f"🔗 {url}"
             )
             notif_label = f"🎬 Video [{title or 'Sin título'}] de {handle}: {url or notes}"
@@ -2097,15 +2135,14 @@ async def cmd_start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         await update.message.reply_text("Tu cuenta está restringida por incumplir las normas de convivencia.")
         return
 
-    welcome_text = (
-        "🦇✨ <b>¡Hola! Bienvenido a Comunidad Wampira CW</b>\n"
-        "Soy <b>Lorcito</b>, tu asistente de apoyo orgánico.\n"
-        "📌 <b>Pasos rápidos:</b>\n"
-        "1️⃣ Únete a los canales y grupos oficiales de la comunidad.\n"
-        "2️⃣ Presiona <b>✅ Ya me uní a todos (Verificar)</b>.\n"
-        "3️⃣ Dime si eres <b>Persona / Cuenta normal</b>, <b>Agencia</b> o <b>Familia</b> y escribe el <b>ID oficial de tu cuenta</b>.\n"
-        "4️⃣ Ya adentro de la Mini App podrás subir tu <b>imagen</b> y tu <b>nombre</b>."
-    )
+    welcome_text = ("🦇✨ < b >¡Hola! Bienvenido a Comunidad Wampira CW < /b >                     "
+                    "Soy < b > Lorcito < /b >, tu asistente de apoyo orgánico."
+                    "📌 < b > Pasos rápidos: < /b >                     "
+                    "1️⃣ Únete a los canales y grupos oficiales de la comunidad."
+                    "2️⃣ Presiona < b >✅ Ya me uní a todos(Verificar) < /b > ."
+                    "3️⃣ Dime si eres < b > Persona / Cuenta normal < /b > , < b > Agencia < /b > o < b > Familia < /b > y escribe el < b > ID oficial de tu cuenta < /b > ."
+                    "4️⃣ Ya adentro de la Mini App podrás subir tu <b>imagen</b> y tu <b>nombre</b>."
+                    )
     reply_kb = ReplyKeyboardMarkup(
         [[KeyboardButton("🚀 Abrir Mini Web App",
                          web_app=WebAppInfo(url=WEBAPP_URL))]],
