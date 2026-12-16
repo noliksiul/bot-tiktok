@@ -468,7 +468,7 @@
                 <button class="bell-btn" onclick="openNotifications()" title="Notificaciones">
                     🔔 <span class="bell-badge" id="bellCount">0</span>
                 </button>
-                <img src="logo.png" onerror="this.src='assets/logo_ln.jpg'" alt="Logo LN" class="logo-badge" />
+                <img src="logo.png" onerror="this.src='assets/logo.png'" alt="Logo LN" class="logo-badge" />
             </div>
         </header>
 
@@ -503,7 +503,7 @@
                 </div>
 
                 <label id="onboardImageLabel">Imagen de perfil (URL o archivo)</label>
-                <input id="onboardImageUrl" type="text" placeholder="Ej. avatar_lorcito.jpg o https://..." />
+                <input id="onboardImageUrl" type="text" placeholder="Ej. lorcito.png o https://..." />
                 <input id="onboardImageFile" type="file" accept="image/*" onchange="handleOnboardFile(this)" />
 
                 <button class="btn" onclick="submitOnboarding()">Guardar registro y foto</button>
@@ -512,7 +512,7 @@
             <div id="profileCard" class="card gold-frame">
                 <div class="profile-box">
                     <div class="avatar-ring">
-                        <img id="userAvatar" src="avatar_lorcito.jpg" onerror="this.src='assets/avatar_lorcito.jpg'"
+                        <img id="userAvatar" src="lorcito.png" onerror="this.src='assets/lorcito.png'"
                             alt="Foto de perfil" />
                     </div>
                     <div style="flex:1;min-width:200px;">
@@ -790,8 +790,8 @@
                 <h3>Imagen o videíto corto promocional</h3>
                 <div class="promo-showcase">
                     <div class="promo-media-frame" id="promoMediaFrame">
-                        <img id="promoPreviewImg" src="avatar_lorcito.jpg"
-                            onerror="this.src='assets/avatar_lorcito.jpg'" alt="Promo Lorcito" />
+                        <img id="promoPreviewImg" src="lorcito.png" onerror="this.src='assets/lorcito.png'"
+                            alt="Promo Lorcito" />
                     </div>
                     <strong id="promoTitleLabel" style="color:var(--gold);font-size:14px;">Promo Lorcito • Comunidad
                         CW</strong>
@@ -805,7 +805,7 @@
                     <option value="video">Videíto corto (.mp4 / enlace)</option>
                 </select>
                 <label>URL o archivo</label>
-                <input id="promoUrlInput" type="text" placeholder="avatar_lorcito.jpg o https://.../promo.mp4" />
+                <input id="promoUrlInput" type="text" placeholder="lorcito.png o https://.../promo.mp4" />
                 <label>Texto promocional</label>
                 <input id="promoCaptionInput" type="text" placeholder="Mensaje promocional" />
                 <button class="btn" onclick="savePromoAsset()">Actualizar imagen / videíto promocional</button>
@@ -978,7 +978,7 @@
             promo: {
                 title: "Promo Lorcito • Comunidad CW",
                 media_type: "image",
-                media_url: "avatar_lorcito.jpg",
+                media_url: "lorcito.png",
                 caption: "Únete a Comunidad Wampira CW."
             },
             moves: [{ title: "Sesión iniciada", delta: "OK" }],
@@ -1145,7 +1145,7 @@
         async function savePromoAsset() {
             const title = document.getElementById("promoTitleInput").value.trim() || "Promo Lorcito • Comunidad CW";
             const mediaType = document.getElementById("promoTypeSelect").value;
-            const mediaUrl = document.getElementById("promoUrlInput").value.trim() || "avatar_lorcito.jpg";
+            const mediaUrl = document.getElementById("promoUrlInput").value.trim() || "lorcito.png";
             const caption = document.getElementById("promoCaptionInput").value.trim() || state.promo.caption;
             const res = await fetch("/api/promo/update", {
                 method: "POST",
@@ -1541,7 +1541,7 @@
                 : `Tipo: ${state.accountType.toUpperCase()} (${state.agencyName})`;
             document.getElementById("userTypeBadge").textContent = tipoTexto;
             document.getElementById("userIdLabel").textContent = `ID oficial TikTok: ${state.officialId}`;
-            document.getElementById("userAvatar").src = state.groupImage || state.customAvatar || "avatar_lorcito.jpg";
+            document.getElementById("userAvatar").src = state.groupImage || state.customAvatar || "lorcito.png";
 
             document.getElementById("dailyProgressText").textContent = state.dailyDone + " / " + state.dailyGoal;
             document.getElementById("dailyProgressBar").style.width = Math.min(100, (state.dailyDone / state.dailyGoal) * 100) + "%";
@@ -1568,7 +1568,7 @@
             if (state.promo.media_type === "video") {
                 promoFrame.innerHTML = `<video src="${state.promo.media_url}" controls autoplay muted loop></video>`;
             } else {
-                promoFrame.innerHTML = `<img id="promoPreviewImg" src="${state.promo.media_url}" onerror="this.src='avatar_lorcito.jpg'" alt="Promo" />`;
+                promoFrame.innerHTML = `<img id="promoPreviewImg" src="${state.promo.media_url}" onerror="this.src='lorcito.png'" alt="Promo" />`;
             }
             document.getElementById("promoTitleLabel").textContent = state.promo.title || "Promo Lorcito • Comunidad CW";
             document.getElementById("promoCaptionLabel").textContent = state.promo.caption || "";
