@@ -152,18 +152,28 @@ class UnifiedDBWrapper:
             return sql
         adapted = sql.replace("?", "%s")
         adapted = adapted.replace(
-            "INTEGER PRIMARY KEY AUTOINCREMENT", "SERIAL PRIMARY KEY")
+            "INTEGER PRIMARY KEY AUTOINCREMENT", "SERIAL PRIMARY KEY"
+        )
         return adapted
 
     def execute(self, sql: str, params: Tuple[Any, ...] = ()) -> Any:
         q = self._adapt_sql(sql)
         cur = self.conn.cursor()
         if self.use_pg and q.strip().upper().startswith("INSERT INTO") and "RETURNING" not in q.upper():
-            # Intentar capturar id en tablas con SERIAL si existe columna id
             tbl_match = re.search(
-                r"INSERT INTO\s+([a-zA-Z0-9_]+)", q, re.IGNORECASE)
+                r"INSERT INTO\s+([a-zA-Z0-9_]+)", q, re.IGNORECASE
+            )
             tbl = tbl_match.group(1).lower() if tbl_match else ""
-            if tbl in ("uploads", "promo_assets", "referral_messages", "vip_chat_messages", "admin_requests", "notifications", "alerts", "activity_logs"):
+            if tbl in (
+                "uploads",
+                "promo_assets",
+                "referral_messages",
+                "vip_chat_messages",
+                "admin_requests",
+                "notifications",
+                "alerts",
+                "activity_logs",
+            ):
                 q = q.rstrip().rstrip(";") + " RETURNING id"
                 cur.execute(q, params)
                 row = cur.fetchone()
@@ -474,7 +484,15 @@ def init_db() -> None:
         conn.commit()
 
 
-def log_activity(conn: UnifiedDBWrapper, tg_id: int, actor_label: str, action_type: str, detail: str, lc_delta: int = 0, now: Optional[int] = None) -> None:
+def log_activity(
+    conn: UnifiedDBWrapper,
+    tg_id: int,
+    actor_label: str,
+    action_type: str,
+    detail: str,
+    lc_delta: int = 0,
+    now: Optional[int] = None,
+) -> None:
     ts = now or int(time.time())
     conn.execute(
         """
@@ -513,8 +531,18 @@ def send_telegram_channel_message(chat_id: int, text: str) -> bool:
             disable_web_page_preview=False,
         )
 
+    def _runner() -> None:
+        loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(loop)
+        try:
+            loop.run_until_complete(_do_send())
+        finally:
+            loop.close()
+
     try:
-        asyncio.run(_do_send())
+        t = threading.Thread(target=_runner, daemon=True)
+        t.start()
+        t.join(timeout=10)
         return True
     except Exception as exc:
         logger.warning("No se pudo enviar al canal %s: %s", chat_id, exc)
@@ -625,7 +653,7 @@ def _apply_referral_commission_split(conn: UnifiedDBWrapper, actor_id: int, earn
     )
 
     if members_pool > 0:
-        mode = (ref_owner["split_mode"] or "rendimiento")
+        mode = ref_owner["split_mode"] or "rendimiento"
         refs = conn.execute(
             "SELECT tg_id, daily_done FROM users WHERE referred_by = ? AND is_banned = 0",
             (ref_owner_id,),
@@ -760,9 +788,9 @@ def save_account_onboarding(
             return False, f"El @usuario {handle_norm} ya está vinculado a otra cuenta."
 
         clean_agency = (agency_name or "").strip() or (
-            "Agencia Nolik / CW" if is_owner(tg_id) else (
-                "Comunidad CW" if acc_type == "persona" else f"Mi {acc_type.capitalize()}"
-            )
+            "Agencia Nolik / CW"
+            if is_owner(tg_id)
+            else ("Comunidad CW" if acc_type == "persona" else f"Mi {acc_type.capitalize()}")
         )
         avatar_val = (image_url or "").strip() if acc_type == "persona" else ""
         group_img_val = (image_url or "").strip() if acc_type in (
@@ -1090,7 +1118,6 @@ def web_create_no_telegram_user():
     if not tiktok_uid_raw:
         return jsonify({"ok": False, "error": "Ingresa el ID de usuario de TikTok."}), 400
 
-    # ID interno numérico determinista derivado del ID de TikTok para operar en la Mini App sin Telegram
     digits_only = re.sub(r"\D", "", tiktok_uid_raw)
     synthetic_id = int(digits_only[-12:]) if digits_only else (
         abs(hash(tiktok_uid_raw)) % 899999999 + 100000000)
@@ -1380,8 +1407,7 @@ def web_state(tg_id: int):
             "SELECT COUNT(*) AS c FROM users WHERE account_type IN ('agencia', 'familia')"
         ).fetchone()["c"]
         total_uploads_count = conn.execute(
-            "SELECT COUNT(*) AS c FROM uploads"
-        ).fetchone()["c"]
+            "SELECT COUNT(*) AS c FROM uploads").fetchone()["c"]
         sales_channel_count = conn.execute(
             "SELECT COUNT(*) AS c FROM uploads WHERE kind IN ('ventas', 'cupon', 'producto')"
         ).fetchone()["c"]
@@ -1555,7 +1581,6 @@ def web_uploads_create():
     cost_lc = 10 if (kind == "live" and not is_owner(
         tg_id) and not vip_broadcast_once) else 0
 
-    # Enrutamiento exacto al canal correspondiente
     is_shop_or_ml = kind in ("ventas", "cupon", "producto")
     target_chat_id = CHAT_IDS["sales_shop_ml"] if is_shop_or_ml else CHAT_IDS["general_feed"]
     target_channel_name = (
@@ -1628,39 +1653,38 @@ def web_uploads_create():
 
         handle = user["tiktok_handle"] or f"tg:{tg_id}"
 
-        # Construir mensaje para enviar al canal real de Telegram
         if is_shop_or_ml:
             etiqueta_tipo = "CUPÓN DEL DÍA" if kind == "cupon" else "OFERTA TIKTOK SHOP / MERCADO LIBRE"
             tg_channel_msg = (
-                f"🛍️ < b > {etiqueta_tipo} < /b >                 "
-                f"👤 Publicado por: < b > {handle} < /b >                 "
-                f"📌 < b > {title or 'Oferta destacada'} < /b >                 "
-                f"📝 {description or notes}"
+                f"🛍️ <b>{etiqueta_tipo}</b>\n"
+                f"👤 Publicado por: <b>{handle}</b>\n"
+                f"📌 <b>{title or 'Oferta destacada'}</b>\n"
+                f"📝 {description or notes}\n"
                 f"🔗 {url}"
             )
             notif_label = f"🛍️ [{etiqueta_tipo}] {title or 'Sin título'} — {description or notes} | {url}"
         elif kind == "live":
             tg_channel_msg = (
-                f"🔴 < b >¡LIVE ACTIVO EN COMUNIDAD CW!< /b >                 "
-                f"👤 Creador: < b > {handle} < /b >                 "
-                f"📝 {notes or 'Apoyo en vivo por 1 hora'}"
+                f"🔴 <b>¡LIVE ACTIVO EN COMUNIDAD CW!</b>\n"
+                f"👤 Creador: <b>{handle}</b>\n"
+                f"📝 {notes or 'Apoyo en vivo por 1 hora'}\n"
                 f"🔗 {url}"
             )
             notif_label = f"🔴 LIVE de {handle}: {url or notes}"
         elif kind == "seguimiento":
             tg_channel_msg = (
-                f"➕ < b > NUEVO SEGUIMIENTO ORGÁNICO < /b >                 "
-                f"👤 Perfil: < b > {handle} < /b >                 "
-                f"📝 {description or notes}"
+                f"➕ <b>NUEVO SEGUIMIENTO ORGÁNICO</b>\n"
+                f"👤 Perfil: <b>{handle}</b>\n"
+                f"📝 {description or notes}\n"
                 f"🔗 {url}"
             )
             notif_label = f"➕ Seguimiento de {handle}: {url or notes}"
         else:
             tg_channel_msg = (
-                f"🎬 < b > NUEVO VIDEO EN COMUNIDAD CW < /b > ({subtype or 'general'})"
-                f"👤 Creador: < b > {handle} < /b >                 "
-                f"📌 < b > {title or 'Video de apoyo'} < /b >                 "
-                f"📝 {description or notes}"
+                f"🎬 <b>NUEVO VIDEO EN COMUNIDAD CW</b> ({subtype or 'general'})\n"
+                f"👤 Creador: <b>{handle}</b>\n"
+                f"📌 <b>{title or 'Video de apoyo'}</b>\n"
+                f"📝 {description or notes}\n"
                 f"🔗 {url}"
             )
             notif_label = f"🎬 Video [{title or 'Sin título'}] de {handle}: {url or notes}"
@@ -2135,14 +2159,15 @@ async def cmd_start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         await update.message.reply_text("Tu cuenta está restringida por incumplir las normas de convivencia.")
         return
 
-    welcome_text = ("🦇✨ < b >¡Hola! Bienvenido a Comunidad Wampira CW < /b >                     "
-                    "Soy < b > Lorcito < /b >, tu asistente de apoyo orgánico."
-                    "📌 < b > Pasos rápidos: < /b >                     "
-                    "1️⃣ Únete a los canales y grupos oficiales de la comunidad."
-                    "2️⃣ Presiona < b >✅ Ya me uní a todos(Verificar) < /b > ."
-                    "3️⃣ Dime si eres < b > Persona / Cuenta normal < /b > , < b > Agencia < /b > o < b > Familia < /b > y escribe el < b > ID oficial de tu cuenta < /b > ."
-                    "4️⃣ Ya adentro de la Mini App podrás subir tu <b>imagen</b> y tu <b>nombre</b>."
-                    )
+    welcome_text = (
+        "🦇✨ <b>¡Hola! Bienvenido a Comunidad Wampira CW</b>\n\n"
+        "Soy <b>Lorcito</b>, tu asistente de apoyo orgánico.\n\n"
+        "📌 <b>Pasos rápidos:</b>\n"
+        "1️⃣ Únete a los canales y grupos oficiales de la comunidad.\n"
+        "2️⃣ Presiona <b>✅ Ya me uní a todos (Verificar)</b>.\n"
+        "3️⃣ Dime si eres <b>Persona / Cuenta normal</b>, <b>Agencia</b> o <b>Familia</b> y escribe el <b>ID oficial de tu cuenta</b>.\n"
+        "4️⃣ Ya adentro de la Mini App podrás subir tu <b>imagen</b> y tu <b>nombre</b>."
+    )
     reply_kb = ReplyKeyboardMarkup(
         [[KeyboardButton("🚀 Abrir Mini Web App",
                          web_app=WebAppInfo(url=WEBAPP_URL))]],
@@ -2369,7 +2394,6 @@ async def on_text_message(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
     step = context.user_data.get("onboard_step")
     acc_type = context.user_data.get("onboard_type") or "persona"
 
-    # Paso único tras elegir Persona / Agencia / Familia: guardar ID oficial y abrir Mini Web App
     if step == "tiktok_id":
         clean_id = clean_tiktok_official_id(text)
         if not clean_id:
@@ -2432,7 +2456,7 @@ def main() -> None:
 
     logger.info(
         "Iniciando Comunidad Wampira CW (bot + servidor web + Adsgram 65801)...")
-    app.run_polling(drop_pending_updates=True)
+    app.run_polling()
 
 
 if __name__ == "__main__":
