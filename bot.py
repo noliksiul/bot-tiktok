@@ -1597,8 +1597,7 @@ def web_uploads_create():
                 f"🛍️ < b > {etiqueta_tipo} < /b >                 "
                 f"👤 Publicado por: < b > {handle} < /b >                 "
                 f"📌 < b > {title or 'Oferta destacada'} < /b >                 "
-                f"📝 {description or notes}
-                "
+                f"📝 {description or notes}"
                 f"🔗 {url}"
             )
             notif_label = f"🛍️ [{etiqueta_tipo}] {title or 'Sin título'} — {description or notes} | {url}"
