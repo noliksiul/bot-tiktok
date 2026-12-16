@@ -2096,16 +2096,11 @@ async def cmd_start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         return
 
     welcome_text = ("🦇✨ < b >¡Hola! Bienvenido a Comunidad Wampira CW < /b >                     "
-                    "Soy < b > Lorcito < /b >, tu asistente de apoyo orgánico.
-
-                    "
+                    "Soy < b > Lorcito < /b >, tu asistente de apoyo orgánico."
                     "📌 < b > Pasos rápidos: < /b >                     "
-                    "1️⃣ Únete a los canales y grupos oficiales de la comunidad.
-                    "
-                    "2️⃣ Presiona < b >✅ Ya me uní a todos(Verificar) < /b > .
-                    "
-                    "3️⃣ Dime si eres < b > Persona / Cuenta normal < /b > , < b > Agencia < /b > o < b > Familia < /b > y escribe el < b > ID oficial de tu cuenta < /b > .
-                    "
+                    "1️⃣ Únete a los canales y grupos oficiales de la comunidad."
+                    "2️⃣ Presiona < b >✅ Ya me uní a todos(Verificar) < /b > ."
+                    "3️⃣ Dime si eres < b > Persona / Cuenta normal < /b > , < b > Agencia < /b > o < b > Familia < /b > y escribe el < b > ID oficial de tu cuenta < /b > ."
                     "4️⃣ Ya adentro de la Mini App podrás subir tu <b>imagen</b> y tu <b>nombre</b>."
                     )
     reply_kb = ReplyKeyboardMarkup(
