@@ -187,6 +187,25 @@
             font-weight: 600;
         }
 
+        .error-banner {
+            display: none;
+            background: rgba(239, 68, 68, 0.16);
+            border: 1.5px solid var(--danger);
+            color: #fee2e2;
+            border-radius: 14px;
+            padding: 12px 14px;
+            margin-bottom: 14px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .upload-status-msg {
+            font-size: 12.5px;
+            margin-top: -6px;
+            margin-bottom: 12px;
+            font-weight: 600;
+        }
+
         .profile-box {
             display: flex;
             align-items: center;
@@ -504,45 +523,52 @@
         </header>
 
         <div id="globalSuccessBanner" class="success-banner"></div>
+        <div id="globalErrorBanner" class="error-banner"></div>
 
         <!-- INICIO -->
         <section id="sec-inicio" class="section active">
+            <!-- Registro inicial: SOLO se muestra la primera vez hasta completarse -->
             <div id="onboardingCard" class="card gold-frame">
                 <div class="lorcito-greeting">
                     <img src="lordcito.png" onerror="this.src='logo.png'" alt="Lordcito" />
                     <div>
                         <strong style="color:var(--gold);font-size:14px;">¡Hola! Soy Lordcito 🦇✨</strong>
                         <p style="font-size:12px;color:var(--muted);margin-top:3px;">
-                            Elige si entras como <strong>Persona / Cuenta normal</strong>, <strong>Agencia</strong> o
-                            <strong>Familia</strong>, registra tu <strong>ID oficial de TikTok</strong> y sube tu
-                            imagen.
+                            Solo la primera vez: elige si entras como <strong>Persona</strong>,
+                            <strong>Agencia</strong>,
+                            <strong>Comunidad</strong> o <strong>Familia</strong>, registra tu <strong>ID oficial de
+                                TikTok</strong>
+                            y sube tu imagen.
                         </p>
                     </div>
                 </div>
 
-                <h3 style="margin-bottom:8px;">Registro inicial de cuenta, Agencia o Familia</h3>
+                <h3 style="margin-bottom:8px;">Registro inicial de cuenta, Agencia, Comunidad o Familia</h3>
                 <label>Tipo de registro</label>
                 <select id="onboardAccountType" onchange="toggleOnboardingFields()">
-                    <option value="persona">Persona / Cuenta normal (solo ID TikTok + imagen)</option>
-                    <option value="agencia">Agencia (ID TikTok oficial + nombre de agencia + imagen de agencia)</option>
-                    <option value="familia">Familia (ID TikTok oficial + nombre de familia + imagen de familia)</option>
+                    <option value="persona">Persona / Cuenta propia (ID TikTok oficial + imagen)</option>
+                    <option value="agencia">Agencia (ID TikTok oficial + nombre de agencia + imagen)</option>
+                    <option value="comunidad">Comunidad (ID TikTok oficial + nombre de comunidad + imagen)</option>
+                    <option value="familia">Familia (ID TikTok oficial + nombre de familia + imagen)</option>
                 </select>
 
-                <label>ID o @usuario oficial de TikTok</label>
+                <label>ID o @usuario oficial de TikTok (obligatorio)</label>
                 <input id="onboardOfficialId" type="text" placeholder="Ej. 7123456789012345678 o @lordnolik" />
 
                 <div id="onboardGroupNameWrap" style="display:none;">
-                    <label id="onboardGroupNameLabel">Nombre de la Agencia o Familia</label>
-                    <input id="onboardGroupName" type="text" placeholder="Escribe el nombre de tu agencia o familia" />
+                    <label id="onboardGroupNameLabel">Nombre de la Agencia, Comunidad o Familia</label>
+                    <input id="onboardGroupName" type="text" placeholder="Escribe el nombre" />
                 </div>
 
                 <label id="onboardImageLabel">Imagen de perfil (URL o archivo)</label>
-                <input id="onboardImageUrl" type="text" placeholder="Ej. lordcito.png o https://..." />
+                <input id="onboardImageUrl" type="text" placeholder="Ej. lordcito.png o /uploads/..." />
                 <input id="onboardImageFile" type="file" accept="image/*" onchange="handleOnboardFile(this)" />
+                <div id="onboardUploadStatus" class="upload-status-msg" style="color:var(--muted);"></div>
 
                 <button class="btn" onclick="submitOnboarding()">Generar y guardar registro</button>
             </div>
 
+            <!-- Perfil y barra de estado (vista principal tras registrarse) -->
             <div id="profileCard" class="card gold-frame">
                 <div class="lorcito-greeting" style="margin-bottom:14px;">
                     <img src="lordcito.png" onerror="this.src='logo.png'" alt="Lordcito" />
@@ -550,7 +576,7 @@
                         <strong style="color:var(--gold);font-size:13.5px;">Lordcito • Asistente de Comunidad Wampira
                             CW</strong>
                         <p style="font-size:12px;color:var(--muted);margin-top:2px;">
-                            Aquí tienes tu perfil, barra de progreso y avisos de la comunidad.
+                            Aquí tienes tu barra de estado, perfil, progreso y avisos de la comunidad.
                         </p>
                     </div>
                 </div>
@@ -762,10 +788,10 @@
             </div>
 
             <div class="card">
-                <h3>Anuncios Adsgram (Bloque 65801)</h3>
+                <h3>Anuncios Adsgram (Bloque 66186)</h3>
                 <div class="list-item">
                     <div>
-                        <strong id="adgramSlotTitle">Anuncio Adsgram #1 • Bloque 65801</strong>
+                        <strong id="adgramSlotTitle">Anuncio Adsgram #1 • Bloque 66186</strong>
                         <div style="font-size:12px;color:var(--muted);">Recompensa: +5 LC al completar visualización
                         </div>
                     </div>
@@ -991,6 +1017,7 @@
 
     <script>
         const OWNER_ID = "890166032";
+        const ADSGRAM_BLOCK_ID = "66186";
         const urlParams = new URLSearchParams(window.location.search || "");
         const tgUser = (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user) || null;
         const activeTgId = String((tgUser && tgUser.id) || urlParams.get("uid") || OWNER_ID);
@@ -1012,8 +1039,9 @@
 
         const state = {
             lang: "es",
+            onboardingCompleted: false,
             handle: "@lordnolik",
-            officialId: "@lordnolik",
+            officialId: "",
             accountType: "persona",
             agencyName: "Agencia Nolik / CW",
             userId: activeTgId,
@@ -1071,9 +1099,9 @@
         };
 
         const adgramAds = [
-            "Anuncio Adsgram #1 • Bloque 65801",
-            "Anuncio Adsgram #2 • Patrocinio comunidad",
-            "Anuncio Adsgram #3 • Impulso orgánico CW"
+            `Anuncio Adsgram #1 • Bloque ${ADSGRAM_BLOCK_ID}`,
+            `Anuncio Adsgram #2 • Patrocinio comunidad`,
+            `Anuncio Adsgram #3 • Impulso orgánico CW`
         ];
 
         function setLanguage(langCode) {
@@ -1084,6 +1112,8 @@
         }
 
         function showGreenBanner(msg) {
+            const errBanner = document.getElementById("globalErrorBanner");
+            if (errBanner) errBanner.style.display = "none";
             const banner = document.getElementById("globalSuccessBanner");
             if (!banner) return;
             banner.textContent = msg;
@@ -1091,6 +1121,18 @@
             setTimeout(() => {
                 banner.style.display = "none";
             }, 6000);
+        }
+
+        function showErrorBanner(msg) {
+            const okBanner = document.getElementById("globalSuccessBanner");
+            if (okBanner) okBanner.style.display = "none";
+            const banner = document.getElementById("globalErrorBanner");
+            if (!banner) return;
+            banner.textContent = "⚠️ " + msg;
+            banner.style.display = "block";
+            setTimeout(() => {
+                banner.style.display = "none";
+            }, 7000);
         }
 
         function openExternalUrl(url) {
@@ -1152,6 +1194,10 @@
                 grpWrap.style.display = "block";
                 grpLbl.textContent = "Nombre de la Agencia";
                 imgLbl.textContent = "Imagen de la Agencia (URL o archivo)";
+            } else if (accType === "comunidad") {
+                grpWrap.style.display = "block";
+                grpLbl.textContent = "Nombre de la Comunidad";
+                imgLbl.textContent = "Imagen de la Comunidad (URL o archivo)";
             } else {
                 grpWrap.style.display = "block";
                 grpLbl.textContent = "Nombre de la Familia";
@@ -1159,14 +1205,42 @@
             }
         }
 
-        function handleOnboardFile(inputEl) {
+        async function handleOnboardFile(inputEl) {
+            const statusEl = document.getElementById("onboardUploadStatus");
             const file = inputEl.files && inputEl.files[0];
             if (!file) return;
-            const reader = new FileReader();
-            reader.onload = () => {
-                document.getElementById("onboardImageUrl").value = String(reader.result || "");
-            };
-            reader.readAsDataURL(file);
+            if (statusEl) {
+                statusEl.style.color = "var(--gold)";
+                statusEl.textContent = "Subiendo imagen...";
+            }
+            try {
+                const fd = new FormData();
+                fd.append("file", file);
+                const res = await fetch("/api/upload/image", { method: "POST", body: fd });
+                const data = await res.json();
+                if (!res.ok || !data.ok) {
+                    const errMsg = data.error || "No se pudo subir la imagen.";
+                    if (statusEl) {
+                        statusEl.style.color = "var(--danger)";
+                        statusEl.textContent = "❌ Error: " + errMsg;
+                    }
+                    showErrorBanner("Error al subir imagen: " + errMsg);
+                    return;
+                }
+                document.getElementById("onboardImageUrl").value = data.url;
+                if (statusEl) {
+                    statusEl.style.color = "var(--ok)";
+                    statusEl.textContent = "✅ Se subió con éxito la imagen.";
+                }
+                showGreenBanner("✅ Se subió con éxito la imagen.");
+            } catch (err) {
+                const errMsg = "Falla de red al subir la imagen.";
+                if (statusEl) {
+                    statusEl.style.color = "var(--danger)";
+                    statusEl.textContent = "❌ Error: " + errMsg;
+                }
+                showErrorBanner(errMsg);
+            }
         }
 
         async function submitOnboarding() {
@@ -1175,7 +1249,7 @@
             const agency_name = document.getElementById("onboardGroupName").value.trim();
             const image_url = document.getElementById("onboardImageUrl").value.trim();
             if (!tiktok_official_id) {
-                alert("Falta tu ID o @usuario oficial de TikTok.");
+                showErrorBanner("Falta tu ID o @usuario oficial de TikTok.");
                 return;
             }
             const res = await fetch("/api/onboarding/save", {
@@ -1190,14 +1264,14 @@
                 })
             });
             const data = await res.json();
-            if (!data.ok) {
-                alert(data.error || "Faltó algún dato o no se pudo guardar el registro.");
+            if (!res.ok || !data.ok) {
+                showErrorBanner(data.error || "No se pudo guardar el registro.");
                 return;
             }
             addMove("Registro guardado (" + account_type + ")", tiktok_official_id);
             await syncFromServer();
             switchNav("sec-inicio", document.querySelector(".nav-btn"));
-            showGreenBanner((I18N[state.lang] && I18N[state.lang].savedGreen) || ("✅ ¡Éxito! " + data.message));
+            showGreenBanner((I18N[state.lang] && I18N[state.lang].savedGreen) || ("✅ " + data.message));
         }
 
         function switchNav(sectionId, btnEl) {
@@ -1269,14 +1343,14 @@
             if (navigator.clipboard && navigator.clipboard.writeText) {
                 navigator.clipboard.writeText(generated);
             }
-            alert("Enlace listo para abrir en cualquier navegador:\n" + generated);
+            showGreenBanner("Enlace copiado: " + generated);
         }
 
         function openConfiguredAdgram(ev) {
             const url = (state.monetization && state.monetization.adgram_url || "").trim();
             if (!url) {
                 if (ev) ev.preventDefault();
-                alert("Primero pega y guarda tu enlace de Adsgram.");
+                showErrorBanner("Primero pega y guarda tu enlace de Adsgram.");
                 return false;
             }
             return true;
@@ -1296,7 +1370,7 @@
             const data = await res.json();
             if (data.ok) {
                 await syncFromServer();
-                alert("Bloque de monetización guardado.");
+                showGreenBanner("Bloque de monetización guardado.");
             }
         }
 
@@ -1322,11 +1396,11 @@
             });
             const data = await res.json();
             if (!data.ok) {
-                alert(data.error || "Aún no completas los LC requeridos.");
+                showErrorBanner(data.error || "Aún no completas los LC requeridos.");
                 return;
             }
             await syncFromServer();
-            alert(data.message);
+            showGreenBanner(data.message);
         }
 
         async function sendVipChat() {
@@ -1339,7 +1413,7 @@
             });
             const data = await res.json();
             if (!data.ok) {
-                alert(data.error || "No se pudo enviar al Chat VIP.");
+                showErrorBanner(data.error || "No se pudo enviar al Chat VIP.");
                 return;
             }
             document.getElementById("vipChatInput").value = "";
@@ -1352,7 +1426,7 @@
             const description = document.getElementById("salesDesc").value.trim();
             const url = document.getElementById("salesUrl").value.trim();
             if (!title && !description && !url) {
-                alert("Ingresa título, descripción o enlace.");
+                showErrorBanner("Ingresa título, descripción o enlace.");
                 return;
             }
             const res = await fetch("/api/uploads/create", {
@@ -1370,7 +1444,7 @@
             });
             const data = await res.json();
             if (!data.ok) {
-                alert(data.error || "No se pudo publicar.");
+                showErrorBanner(data.error || "No se pudo publicar.");
                 return;
             }
             document.getElementById("salesTitle").value = "";
@@ -1378,7 +1452,7 @@
             document.getElementById("salesUrl").value = "";
             addMove("Publicado en Shop/ML y Grupo", kind.toUpperCase());
             await syncFromServer();
-            alert(data.message);
+            showGreenBanner(data.message);
         }
 
         async function submitUpload(kind) {
@@ -1411,11 +1485,12 @@
             });
             const data = await res.json();
             if (!data.ok) {
-                alert(data.error || "No se pudo guardar.");
+                showErrorBanner(data.error || "No se pudo guardar.");
                 return;
             }
             addMove("Guardado en " + kind.toUpperCase(), "OK");
             await syncFromServer();
+            showGreenBanner(data.message || "Publicación guardada con éxito.");
         }
 
         let timerHandle = null;
@@ -1472,7 +1547,7 @@
 
         async function sendReport(actionKey, rewardLc, needsApproval) {
             if (taskElapsedSec < 25) {
-                alert("Regresaste antes de los 25 segundos. Espera los 25s completos para reportar.");
+                showErrorBanner("Regresaste antes de los 25 segundos. Espera los 25s completos para reportar.");
                 return;
             }
             const ttNameInput = document.getElementById("reporterTikTokNameInput");
@@ -1495,7 +1570,7 @@
                 document.getElementById("taskStatus").textContent = data.message || `Acreditado: +${rewardLc} LC`;
                 await syncFromServer();
             } else {
-                alert(data.error || "No se pudo registrar la tarea.");
+                showErrorBanner(data.error || "No se pudo registrar la tarea.");
             }
         }
 
@@ -1510,13 +1585,16 @@
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     tg_id: Number(state.userId),
-                    task_id: "adgram_" + state.adgramIndex + "_" + Date.now(),
+                    task_id: `adgram_${ADSGRAM_BLOCK_ID}_` + state.adgramIndex + "_" + Date.now(),
                     reward_lc: 5,
                     source: "adgram"
                 })
             });
             const data = await res.json();
-            if (data.ok) await syncFromServer();
+            if (data.ok) {
+                await syncFromServer();
+                showGreenBanner(`+${data.reward_lc || 5} LC acreditados (Adsgram ${ADSGRAM_BLOCK_ID}).`);
+            }
         }
 
         async function submitVipProof() {
@@ -1531,7 +1609,7 @@
                 })
             });
             await syncFromServer();
-            alert("Comprobante enviado.");
+            showGreenBanner("Comprobante enviado.");
         }
 
         async function redeemCoupon() {
@@ -1614,9 +1692,9 @@
             const data = await res.json();
             if (data.ok) {
                 await syncFromServer();
-                if (data.message) alert(data.message);
+                if (data.message) showGreenBanner(data.message);
             } else if (data.error) {
-                alert(data.error);
+                showErrorBanner(data.error);
             }
         }
 
@@ -1691,6 +1769,7 @@
                 const res = await fetch("/api/state/" + encodeURIComponent(state.userId));
                 const data = await res.json();
                 if (!data.ok) return;
+                state.onboardingCompleted = Boolean(data.onboarding_completed);
                 state.totalUsers = data.total_users || 0;
                 state.alertsCount = data.alerts_count || 0;
                 state.notifications = data.notifications || [];
@@ -1719,7 +1798,7 @@
                 }
                 if (data.user) {
                     state.handle = data.user.tiktok_handle || state.handle;
-                    state.officialId = data.user.tiktok_official_id || state.handle;
+                    state.officialId = data.user.tiktok_official_id || "";
                     state.accountType = data.user.account_type || "persona";
                     state.agencyName = data.user.agency_name || "Agencia Nolik / CW";
                     state.balanceMain = data.user.balance_main || 0;
@@ -1744,6 +1823,13 @@
             const langPack = I18N[state.lang] || I18N.es;
             document.getElementById("headerSubtitle").textContent =
                 `${state.agencyName} • ${langPack.subtitleSuffix}`;
+
+            // Ocultar el bloque de registro inicial una vez completado el onboarding
+            const onboardCard = document.getElementById("onboardingCard");
+            if (onboardCard) {
+                onboardCard.style.display = state.onboardingCompleted ? "none" : "block";
+            }
+
             document.getElementById("userHandle").textContent = state.handle;
             document.getElementById("userRoleBadge").textContent = state.isOwner
                 ? "Dueño • Lord Nolik"
@@ -1761,7 +1847,7 @@
                 ? "Tipo: Persona"
                 : `Tipo: ${state.accountType.toUpperCase()} (${state.agencyName})`;
             document.getElementById("userTypeBadge").textContent = tipoTexto;
-            document.getElementById("userIdLabel").textContent = `ID oficial TikTok: ${state.officialId}`;
+            document.getElementById("userIdLabel").textContent = `ID oficial TikTok: ${state.officialId || "Pendiente"}`;
             document.getElementById("userAvatar").src = state.groupImage || state.customAvatar || "lordcito.png";
 
             document.getElementById("dailyProgressText").textContent = state.dailyDone + " / " + state.dailyGoal;
@@ -1887,6 +1973,7 @@
             document.getElementById("ownerAlertsCount").textContent = state.alertsCount;
         }
 
+        toggleOnboardingFields();
         syncFromServer();
     </script>
 </body>
