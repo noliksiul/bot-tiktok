@@ -9,6 +9,7 @@ import re
 import sqlite3
 import threading
 import time
+import uuid
 from typing import Any, Dict, List, Optional, Tuple
 
 from flask import Flask, jsonify, request, send_from_directory
@@ -16,8 +17,6 @@ from telegram import (
     Bot,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
-    KeyboardButton,
-    ReplyKeyboardMarkup,
     Update,
     WebAppInfo,
 )
@@ -40,6 +39,9 @@ logger = logging.getLogger("ComunidadWampiraCW")
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 WEBAPP_DIR = os.path.join(BASE_DIR, "webapp")
+UPLOADS_DIR = os.path.join(WEBAPP_DIR, "uploads")
+os.makedirs(UPLOADS_DIR, exist_ok=True)
+
 DB_PATH = os.getenv("DB_PATH", os.path.join(BASE_DIR, "comunidad_wampira.db"))
 DATABASE_URL = (os.getenv("DATABASE_URL") or "").strip()
 
@@ -57,9 +59,9 @@ OWNER_TELEGRAM_ID: int = int(
     os.getenv("OWNER_TELEGRAM_ID", "890166032") or "890166032"
 )
 
-# Adsgram Configuración Oficial
+# Adsgram Configuración Oficial (actualizada a UnitID 66186)
 ADSGRAM_PLATFORM_ID: str = "61534"
-ADSGRAM_BLOCK_ID: str = "65801"
+ADSGRAM_BLOCK_ID: str = "66186"
 ADSGRAM_REWARD_LC: int = int(os.getenv("ADSGRAM_REWARD_LC", "5") or "5")
 
 VIP_FREE_GOAL_LC: int = int(os.getenv("VIP_FREE_GOAL_LC", "500") or "500")
@@ -81,6 +83,10 @@ COMMISSION_VIP_RATE: float = 0.30
 AUTO_APPROVE_SECONDS: int = 24 * 3600
 DISAPPROVAL_WARN_THRESHOLD: int = 10
 CAPTURE_PENALTY_TASKS: int = 5
+
+VALID_ACCOUNT_TYPES = ("persona", "agencia", "comunidad", "familia")
+ALLOWED_IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
+MAX_IMAGE_BYTES = 5 * 1024 * 1024  # 5 MB
 
 CHAT_IDS: Dict[str, int] = {
     "sales_shop_ml": -1004474995200,
@@ -140,6 +146,7 @@ def resolve_asset_file(filename: str) -> Optional[str]:
     clean = filename.lstrip("/")
     candidates = [
         os.path.join(WEBAPP_DIR, clean),
+        os.path.join(UPLOADS_DIR, os.path.basename(clean)),
         os.path.join(WEBAPP_DIR, "assets", os.path.basename(clean)),
         os.path.join(BASE_DIR, clean),
         os.path.join(BASE_DIR, "assets", os.path.basename(clean)),
@@ -517,11 +524,11 @@ def init_db() -> None:
             """
         )
         conn.commit()
-        # ==============================================================================
+
+
+# ==============================================================================
 # BLOQUE 3: REGLAS DE NEGOCIO, SERVIDOR FLASK Y API DE LA MINI WEB APP
 # ==============================================================================
-
-
 def log_activity(
     conn: UnifiedDBWrapper,
     tg_id: int,
@@ -615,8 +622,11 @@ def _check_1000_milestone(conn: UnifiedDBWrapper, total_users: int, now: int) ->
         if not exists:
             conn.execute(
                 "INSERT INTO alerts (tg_id, alert_type, detail, created_at) VALUES (?, 'MILESTONE_1000', ?, ?)",
-                (OWNER_TELEGRAM_ID,
-                 f"¡Ya llegamos a {total_users} registrados en la comunidad y grupos!", now),
+                (
+                    OWNER_TELEGRAM_ID,
+                    f"¡Ya llegamos a {total_users} registrados en la comunidad y grupos!",
+                    now,
+                ),
             )
             conn.execute(
                 """
@@ -655,7 +665,8 @@ def ensure_user(tg_id: int, tg_username: str = "", referrer_id: int = 0) -> Any:
                  default_vip, default_agency, ref_val, now, now),
             )
             log_activity(
-                conn, tg_id, tg_username or f"ID:{tg_id}", "registro", "Nuevo ingreso registrado en sistema", 0, now)
+                conn, tg_id, tg_username or f"ID:{tg_id}", "registro", "Nuevo ingreso registrado en sistema", 0, now
+            )
             total_u = conn.execute(
                 "SELECT COUNT(*) AS c FROM users").fetchone()["c"]
             _check_1000_milestone(conn, int(total_u), now)
@@ -712,8 +723,10 @@ def process_24h_auto_approvals(conn: UnifiedDBWrapper, now: int) -> None:
                 (reward, now, actor_id),
             )
             _apply_referral_commission_split(conn, actor_id, reward, now)
-            log_activity(conn, actor_id, f"ID:{actor_id}", "autoaprobacion_24h",
-                         f"Autoaprobada tras 24h: {notif['text']}", reward, now)
+            log_activity(
+                conn, actor_id, f"ID:{actor_id}", "autoaprobacion_24h",
+                f"Autoaprobada tras 24h: {notif['text']}", reward, now
+            )
 
 
 def _apply_referral_commission_split(conn: UnifiedDBWrapper, actor_id: int, earned_lc: int, now: int) -> None:
@@ -769,7 +782,7 @@ def _apply_referral_commission_split(conn: UnifiedDBWrapper, actor_id: int, earn
 
 
 def credit_adsgram_reward(userid_raw: str) -> Tuple[bool, str, int]:
-    """Acredita la recompensa de Adsgram (Block ID 65801) al recibir GET /reward?userid=[userId]."""
+    """Acredita la recompensa de Adsgram (Block ID 66186) al recibir GET /reward?userid=[userId]."""
     clean_uid = re.sub(r"[^0-9]", "", str(userid_raw or "").strip())
     if not clean_uid:
         return False, "Parámetro userid inválido o vacío.", 0
@@ -855,8 +868,10 @@ def save_account_onboarding(
     agency_name: str = "",
     image_url: str = "",
 ) -> Tuple[bool, str]:
-    acc_type = account_type if account_type in (
-        "persona", "agencia", "familia") else "persona"
+    acc_type = (account_type or "persona").strip().lower()
+    if acc_type not in VALID_ACCOUNT_TYPES:
+        acc_type = "persona"
+
     clean_id = clean_tiktok_official_id(tiktok_official_id)
     if not clean_id:
         return False, "Debes indicar tu ID o @usuario oficial de TikTok."
@@ -882,9 +897,10 @@ def save_account_onboarding(
             if is_owner(tg_id)
             else ("Comunidad CW" if acc_type == "persona" else f"Mi {acc_type.capitalize()}")
         )
-        avatar_val = (image_url or "").strip() if acc_type == "persona" else ""
-        group_img_val = (image_url or "").strip() if acc_type in (
-            "agencia", "familia") else ""
+        img_clean = (image_url or "").strip()
+        avatar_val = img_clean if acc_type == "persona" else ""
+        group_img_val = img_clean if acc_type in (
+            "agencia", "comunidad", "familia") else ""
 
         conn.execute(
             """
@@ -911,10 +927,17 @@ def save_account_onboarding(
                 tg_id,
             ),
         )
-        log_activity(conn, tg_id, handle_norm, "perfil_actualizado",
-                     f"Registro {acc_type}: {clean_agency} ({clean_id})", 0, now)
+        log_activity(
+            conn,
+            tg_id,
+            handle_norm,
+            "perfil_actualizado",
+            f"Registro {acc_type}: {clean_agency} ({clean_id})",
+            0,
+            now,
+        )
         conn.commit()
-    return True, f"Registro de {acc_type} guardado (ID oficial: {clean_id})."
+    return True, f"Se subió con éxito tu registro de {acc_type} (ID oficial: {clean_id})."
 
 
 def export_database_json() -> str:
@@ -1043,6 +1066,7 @@ def _find_static_file(filename: str) -> Optional[Tuple[str, str]]:
     clean = filename.lstrip("/")
     candidates = [
         (WEBAPP_DIR, clean),
+        (UPLOADS_DIR, os.path.basename(clean)),
         (os.path.join(WEBAPP_DIR, "assets"), os.path.basename(clean)),
         (BASE_DIR, clean),
         (os.path.join(BASE_DIR, "assets"), os.path.basename(clean)),
@@ -1054,12 +1078,22 @@ def _find_static_file(filename: str) -> Optional[Tuple[str, str]]:
     return None
 
 
-@flask_app.route("/")
+@flask_app.route("/", methods=["GET", "HEAD"])
 def web_index():
+    if request.method == "HEAD":
+        return ("", 200)
     found = _find_static_file("index.html")
     if found:
         return send_from_directory(found[0], found[1])
     return jsonify({"ok": True, "message": "Comunidad Wampira CW activa"})
+
+
+@flask_app.route("/health", methods=["GET", "HEAD"])
+def root_health():
+    """Endpoint ligero para UptimeRobot / Render Keep-Alive."""
+    if request.method == "HEAD":
+        return ("", 200)
+    return jsonify({"ok": True, "status": "awake", "adsgram_block_id": ADSGRAM_BLOCK_ID}), 200
 
 
 @flask_app.route("/<path:filename>")
@@ -1109,6 +1143,43 @@ def web_health():
     )
 
 
+@flask_app.route("/api/upload/image", methods=["POST"])
+def web_upload_image():
+    """Sube una imagen de perfil/comunidad y devuelve resultado explícito de éxito o error."""
+    file = request.files.get("file") or request.files.get("image")
+    if not file or not file.filename:
+        return jsonify({"ok": False, "error": "No se seleccionó ninguna imagen."}), 400
+
+    ext = os.path.splitext(file.filename)[1].lower()
+    if ext not in ALLOWED_IMAGE_EXTS:
+        return jsonify({
+            "ok": False,
+            "error": "Formato no permitido. Usa PNG, JPG, JPEG, WEBP o GIF.",
+        }), 400
+
+    data = file.read()
+    if not data:
+        return jsonify({"ok": False, "error": "El archivo de imagen está vacío."}), 400
+    if len(data) > MAX_IMAGE_BYTES:
+        return jsonify({"ok": False, "error": "La imagen supera el límite de 5 MB."}), 400
+
+    safe_name = f"{uuid.uuid4().hex[:12]}{ext}"
+    out_path = os.path.join(UPLOADS_DIR, safe_name)
+    try:
+        with open(out_path, "wb") as fh:
+            fh.write(data)
+    except Exception as exc:
+        logger.warning("Error guardando imagen: %s", exc)
+        return jsonify({"ok": False, "error": f"Error al guardar la imagen: {exc}"}), 500
+
+    url_path = f"/uploads/{safe_name}"
+    return jsonify({
+        "ok": True,
+        "url": url_path,
+        "message": "Se subió con éxito la imagen.",
+    }), 200
+
+
 @flask_app.route("/api/onboarding/save", methods=["POST"])
 def web_onboarding_save():
     init_db()
@@ -1117,10 +1188,13 @@ def web_onboarding_save():
     if not tg_id:
         return jsonify({"ok": False, "error": "Falta tg_id del usuario"}), 400
     ensure_user(tg_id)
+    acc_type = str(data.get("account_type") or "persona").strip().lower()
+    if acc_type not in VALID_ACCOUNT_TYPES:
+        return jsonify({"ok": False, "error": "Tipo de cuenta inválido. Usa persona, agencia, comunidad o familia."}), 400
+
     ok, msg = save_account_onboarding(
         tg_id=tg_id,
-        account_type=str(data.get("account_type")
-                         or "persona").strip().lower(),
+        account_type=acc_type,
         tiktok_official_id=str(data.get("tiktok_official_id") or "").strip(),
         tiktok_handle=str(data.get("tiktok_handle") or "").strip(),
         agency_name=str(data.get("agency_name") or "").strip(),
@@ -1128,7 +1202,7 @@ def web_onboarding_save():
     )
     if not ok:
         return jsonify({"ok": False, "error": msg}), 400
-    return jsonify({"ok": True, "message": msg})
+    return jsonify({"ok": True, "onboarding_completed": True, "message": msg})
 
 
 @flask_app.route("/api/profile/update", methods=["POST"])
@@ -1470,8 +1544,9 @@ def web_vip_claim_free():
             """,
             (now, tg_id),
         )
-        log_activity(conn, tg_id, user["tiktok_handle"]
-                     or f"ID:{tg_id}", "vip_canje", "Canjeó membresía VIP al alcanzar 500 LC", 0, now)
+        log_activity(
+            conn, tg_id, user["tiktok_handle"] or f"ID:{tg_id}", "vip_canje", "Canjeó membresía VIP al alcanzar 500 LC", 0, now
+        )
         conn.commit()
     return jsonify({"ok": True, "message": "¡Membresía VIP activada al alcanzar los 500 LordCoins!"})
 
@@ -1492,7 +1567,7 @@ def web_state(tg_id: int):
             "SELECT COUNT(*) AS c FROM users WHERE no_telegram = 1"
         ).fetchone()["c"]
         agencies_count = conn.execute(
-            "SELECT COUNT(*) AS c FROM users WHERE account_type IN ('agencia', 'familia')"
+            "SELECT COUNT(*) AS c FROM users WHERE account_type IN ('agencia', 'comunidad', 'familia')"
         ).fetchone()["c"]
         total_uploads_count = conn.execute(
             "SELECT COUNT(*) AS c FROM uploads").fetchone()["c"]
@@ -1581,10 +1656,13 @@ def web_state(tg_id: int):
     user_dict["is_owner"] = is_owner(tg_id)
     user_dict["is_admin"] = is_owner_or_admin(user)
     user_dict["has_vip"] = has_vip_active(user)
+    onboarding_completed = bool((user["tiktok_official_id"] or "").strip())
 
     return jsonify(
         {
             "ok": True,
+            "onboarding_completed": onboarding_completed,
+            "account_types": list(VALID_ACCOUNT_TYPES),
             "user": user_dict,
             "total_users": total_users,
             "vip_users": vip_users,
@@ -1954,8 +2032,10 @@ def web_task_complete():
             (main_add, ads_add, lc_hour, win_start, now, tg_id),
         )
         _apply_referral_commission_split(conn, tg_id, reward_lc, now)
-        log_activity(conn, tg_id, user["tiktok_handle"] or f"ID:{tg_id}",
-                     f"tarea_{source_channel}", f"Completó {action_type}", reward_lc, now)
+        log_activity(
+            conn, tg_id, user["tiktok_handle"] or f"ID:{tg_id}",
+            f"tarea_{source_channel}", f"Completó {action_type}", reward_lc, now
+        )
 
         if lc_hour > HOURLY_ALERT_THRESHOLD and not has_vip_active(user):
             handle = user["tiktok_handle"] or f"ID:{tg_id}"
@@ -2080,7 +2160,8 @@ def web_notif_resolve():
                         (new_dis, cap_left, now, actor_id),
                     )
                     log_activity(
-                        conn, actor_id, f"ID:{actor_id}", "desaprobacion", f"Reporte rechazado (total: {new_dis})", 0, now)
+                        conn, actor_id, f"ID:{actor_id}", "desaprobacion", f"Reporte rechazado (total: {new_dis})", 0, now
+                    )
         conn.commit()
     return jsonify({"ok": True, "id": nid, "status": new_status})
 
@@ -2119,7 +2200,6 @@ def web_admin_manage():
 
         target_id = int(target_row["tg_id"]) if target_row else 0
 
-        # Si lo ejecuta un admin (no dueño), se envía a solicitud pendiente para el dueño
         if not is_owner(operator_id) and operation in ("dar_puntos", "cambiar_tiktok", "toggle_ban", "asignar_agencia"):
             delta_val = int(value_raw or 0) if operation == "dar_puntos" else 0
             conn.execute(
@@ -2259,11 +2339,11 @@ def start_web_server_thread() -> None:
         daemon=True,
     )
     thread.start()
-    # ==============================================================================
+
+
+# ==============================================================================
 # BLOQUE 4: FLUJO DE LORDCITO (1.PNG, 2.PNG + VERIFICAR -> BORRA -> 3.PNG + WEBAPP)
 # ==============================================================================
-
-
 def build_welcome_keyboard() -> InlineKeyboardMarkup:
     rows: List[List[InlineKeyboardButton]] = [
         [
@@ -2289,14 +2369,10 @@ def build_welcome_keyboard() -> InlineKeyboardMarkup:
     if extra_row:
         rows.append(extra_row)
     if VIP_MEMBERSHIP_URL:
-        rows.append(
-            [InlineKeyboardButton(
-                "👑 VIP (30% desc. • +300 LC)", url=VIP_MEMBERSHIP_URL)]
-        )
-    rows.append(
-        [InlineKeyboardButton(
-            "✅ Ya me uní a todos para verificar", callback_data="verify_joins")]
-    )
+        rows.append([InlineKeyboardButton(
+            "👑 VIP (30% desc. • +300 LC)", url=VIP_MEMBERSHIP_URL)])
+    rows.append([InlineKeyboardButton(
+        "✅ Ya me uní a todos para verificar", callback_data="verify_joins")])
     return InlineKeyboardMarkup(rows)
 
 
@@ -2438,7 +2514,7 @@ async def on_verify_callback(update: Update, context: ContextTypes.DEFAULT_TYPE)
     img3_path = resolve_asset_file("3.png")
     final_caption = (
         "🦇👑 <b>¡Listo! Canales verificados — Comunidad Wampira CW</b>\n"
-        "Tu registro inicial (tipo de cuenta, nombre/ID y foto de perfil) se completa dentro de la Mini Web App."
+        "Tu registro inicial (Personal, Agencia, Comunidad o Familia + ID oficial de TikTok + imagen) se completa una sola vez dentro de la Mini Web App."
     )
     kb = build_webapp_keyboard(uid, user["tiktok_handle"] or "")
 
@@ -2458,11 +2534,11 @@ async def on_verify_callback(update: Update, context: ContextTypes.DEFAULT_TYPE)
             parse_mode=ParseMode.HTML,
             reply_markup=kb,
         )
-        # ==============================================================================
+
+
+# ==============================================================================
 # BLOQUE 5: COMANDOS DEL BOT Y MENSAJES
 # ==============================================================================
-
-
 async def on_telegram_error(update: object, context: ContextTypes.DEFAULT_TYPE) -> None:
     logger.warning("Error controlado en Telegram: %s", context.error)
 
@@ -2654,7 +2730,9 @@ def main() -> None:
         filters.TEXT & ~filters.COMMAND, on_text_message))
 
     logger.info(
-        "Iniciando Comunidad Wampira CW (bot + servidor web + Adsgram 65801)...")
+        "Iniciando Comunidad Wampira CW (bot + servidor web + Adsgram %s)...",
+        ADSGRAM_BLOCK_ID,
+    )
     app.run_polling()
 
 
