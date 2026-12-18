@@ -22,7 +22,7 @@ from telegram import (
     WebAppInfo,
 )
 from telegram.constants import ParseMode
-from telegram.error import TelegramError
+from telegram.error import Conflict, TelegramError
 from telegram.ext import (
     Application,
     CallbackQueryHandler,
@@ -60,9 +60,11 @@ OWNER_TELEGRAM_ID: int = int(
     os.getenv("OWNER_TELEGRAM_ID", "890166032") or "890166032"
 )
 
-# Adsgram Configuración Oficial (actualizada a UnitID 66186)
-ADSGRAM_PLATFORM_ID: str = "61534"
-ADSGRAM_BLOCK_ID: str = "66186"
+# Adsgram Configuración Oficial (configurable por entorno; base 66186)
+ADSGRAM_PLATFORM_ID: str = (
+    os.getenv("ADSGRAM_PLATFORM_ID", "61534") or "61534").strip()
+ADSGRAM_BLOCK_ID: str = (
+    os.getenv("ADSGRAM_BLOCK_ID", "66186") or "66186").strip()
 ADSGRAM_REWARD_LC: int = int(os.getenv("ADSGRAM_REWARD_LC", "5") or "5")
 
 VIP_FREE_GOAL_LC: int = int(os.getenv("VIP_FREE_GOAL_LC", "500") or "500")
@@ -805,7 +807,7 @@ def _apply_referral_commission_split(conn: UnifiedDBWrapper, actor_id: int, earn
 
 
 def credit_adsgram_reward(userid_raw: str) -> Tuple[bool, str, int]:
-    """Acredita la recompensa de Adsgram (Block ID 66186) al recibir GET /reward?userid=[userId]."""
+    """Acredita la recompensa de Adsgram al recibir GET /reward?userid=[userId]."""
     clean_uid = re.sub(r"[^0-9]", "", str(userid_raw or "").strip())
     if not clean_uid:
         return False, "Parámetro userid inválido o vacío.", 0
@@ -1184,12 +1186,14 @@ def web_onboarding_save():
     if acc_type not in VALID_ACCOUNT_TYPES:
         return jsonify({"ok": False, "error": "Tipo de cuenta inválido. Usa persona, agencia, comunidad o familia."}), 400
 
+    display_name = str(data.get("display_name")
+                       or data.get("agency_name") or "").strip()
     ok, msg = save_account_onboarding(
         tg_id=tg_id,
         account_type=acc_type,
         tiktok_official_id=str(data.get("tiktok_official_id") or "").strip(),
         tiktok_handle=str(data.get("tiktok_handle") or "").strip(),
-        agency_name=str(data.get("agency_name") or "").strip(),
+        agency_name=display_name,
         image_url=str(data.get("image_url") or "").strip(),
     )
     if not ok:
@@ -1546,6 +1550,7 @@ def web_state(tg_id: int):
     user_dict["is_admin"] = is_owner_or_admin(user)
     user_dict["has_vip"] = has_vip_active(user)
     user_dict["avatar_url"] = resolve_user_avatar_url(user)
+    user_dict["tiktok_display_name"] = user["agency_name"] or ""
     onboarding_completed = bool((user["tiktok_official_id"] or "").strip())
 
     return jsonify(
@@ -1764,11 +1769,11 @@ def web_task_complete():
         if require_approval:
             handle = user["tiktok_handle"] or f"tg:{tg_id}"
             tt_id = user["tiktok_official_id"] or handle
-            action_label = "Quiéreme y compartí (+20 LC)" if reward_lc == 20 else f"{action_type} (+{reward_lc} LC)"
+            notif_text = f"Revisión {action_type} • {handle} (ID TikTok: {tt_id} • +{reward_lc} LC)"
             conn.execute(
                 "INSERT INTO notifications (target_tg_id, actor_tg_id, text, notif_type, reward_lc, status, created_at) VALUES (?, ?, ?, 'support_check', ?, 'pending', ?)",
-                (owner_tg_id or OWNER_TELEGRAM_ID, tg_id,
-                 f"Revisión {action_label} de {handle} (ID TikTok: {tt_id} • {task_id})", reward_lc, now),
+                (owner_tg_id or OWNER_TELEGRAM_ID,
+                 tg_id, notif_text, reward_lc, now),
             )
             conn.commit()
             return jsonify({"ok": True, "pending": True, "reward_lc": reward_lc, "message": "Enviado a la campanita para aceptar o rechazar."})
@@ -1881,10 +1886,10 @@ def web_notif_resolve():
                             if new_dis == DISAPPROVAL_WARN_THRESHOLD
                             else f"📸 Reincidencia tras advertencia ({new_dis} desaprobaciones): deberás subir captura en tus próximos {cap_left or CAPTURE_PENALTY_TASKS} reportes."
                         )
-                        conn.execute("INSERT INTO notifications (target_tg_id, actor_tg_id, text, notif_type, reward_lc, status, created_at) VALUES (?, ?, ?, 'penalty_warning', 0, 'pending', ?)", (
-                            actor_id, actor_id, warn_txt, now))
-                    conn.execute("UPDATE users SET disapprovals_count = ?, capture_required_left = ?, updated_at = ? WHERE tg_id = ?", (
-                        new_dis, cap_left, now, actor_id))
+                        conn.execute("INSERT INTO notifications (target_tg_id, actor_tg_id, text, notif_type, reward_lc, status, created_at) VALUES (?, ?, ?, 'penalty_warning', 0, 'pending', ?)",
+                                     (actor_id, actor_id, warn_txt, now))
+                    conn.execute("UPDATE users SET disapprovals_count = ?, capture_required_left = ?, updated_at = ? WHERE tg_id = ?",
+                                 (new_dis, cap_left, now, actor_id))
                     log_activity(
                         conn, actor_id, f"ID:{actor_id}", "desaprobacion", f"Reporte rechazado (total: {new_dis})", 0, now)
         conn.commit()
@@ -2187,6 +2192,10 @@ async def on_verify_callback(update: Update, context: ContextTypes.DEFAULT_TYPE)
 # BLOQUE 5: COMANDOS DEL BOT Y MENSAJES
 # ==============================================================================
 async def on_telegram_error(update: object, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if isinstance(context.error, Conflict):
+        logger.warning(
+            "Conflicto getUpdates en Telegram: otra instancia del bot está activa.")
+        return
     logger.exception("Error controlado en Telegram: %s", context.error)
 
 
@@ -2374,7 +2383,8 @@ def main() -> None:
 
     logger.info(
         "Iniciando Comunidad Wampira CW (bot + servidor web + Adsgram %s)...", ADSGRAM_BLOCK_ID)
-    app.run_polling()
+    app.run_polling(drop_pending_updates=True,
+                    allowed_updates=Update.ALL_TYPES)
 
 
 if __name__ == "__main__":
