@@ -275,6 +275,9 @@ class UnifiedDBWrapper:
             pg_url = DATABASE_URL
             if pg_url.startswith("postgres://"):
                 pg_url = "postgresql://" + pg_url[len("postgres://"):]
+            if "sslmode=" not in pg_url and "localhost" not in pg_url and "127.0.0.1" not in pg_url:
+                sep = "&" if "?" in pg_url else "?"
+                pg_url = f"{pg_url}{sep}sslmode=require"
             self.conn = psycopg2.connect(pg_url, cursor_factory=RealDictCursor)
             self.conn.autocommit = False
         else:
@@ -302,8 +305,15 @@ class UnifiedDBWrapper:
                 row = cur.fetchone()
                 cur._inserted_id = row["id"] if row and "id" in row else None
                 return cur
-        cur.execute(q, params)
-        return cur
+        try:
+            cur.execute(q, params)
+            return cur
+        except Exception:
+            try:
+                self.conn.rollback()
+            except Exception:
+                pass
+            raise
 
     def commit(self) -> None:
         self.conn.commit()
@@ -1207,6 +1217,23 @@ def restore_database_json(raw_json: str) -> Tuple[bool, str]:
                         int(up.get("created_at", int(time.time()))),
                     ),
                 )
+            promos = payload.get("promo_assets")
+            if isinstance(promos, list) and promos:
+                conn.execute("DELETE FROM promo_assets")
+                for p in promos:
+                    conn.execute(
+                        """
+                        INSERT INTO promo_assets (title, media_type, media_url, caption, updated_at)
+                        VALUES (?, ?, ?, ?, ?)
+                        """,
+                        (
+                            str(p.get("title", "Promo Comunidad Wampira CW")),
+                            str(p.get("media_type", "image")),
+                            str(p.get("media_url", "/lordcito.png")),
+                            str(p.get("caption", "")),
+                            int(p.get("updated_at", int(time.time()))),
+                        ),
+                    )
             conn.commit()
         return True, f"Base de datos restaurada ({len(users)} usuarios)."
     except Exception as exc:
@@ -1280,9 +1307,23 @@ def web_static(filename: str):
     return jsonify({"ok": False, "error": "No encontrado"}), 404
 
 
+_DB_READY = False
+_DB_READY_LOCK = threading.Lock()
+
+
+def ensure_db_ready() -> None:
+    global _DB_READY
+    if _DB_READY:
+        return
+    with _DB_READY_LOCK:
+        if not _DB_READY:
+            init_db()
+            _DB_READY = True
+
+
 @flask_app.route("/reward", methods=["GET", "POST"])
 def adsgram_reward_webhook():
-    init_db()
+    ensure_db_ready()
     body = request.get_json(silent=True) or {}
     userid = (
         request.args.get("userid")
@@ -1592,6 +1633,9 @@ def web_owner_user_history(query_val: str):
 def web_promo_update():
     init_db()
     data = request.get_json(silent=True) or {}
+    actor = resolve_request_actor_id(data)
+    if actor and not is_owner_or_admin(ensure_user(actor)) and not ALLOW_INSECURE_DEV_AUTH:
+        return jsonify({"ok": False, "error": "Solo admin o dueño puede actualizar la promo."}), 403
     title = str(data.get("title") or "Promo Comunidad Wampira CW").strip()
     media_type = str(data.get("media_type") or "image").strip()
     media_url = str(data.get("media_url") or "/lordcito.png").strip()
@@ -1611,6 +1655,9 @@ def web_promo_update():
 def web_monetization_save():
     init_db()
     data = request.get_json(silent=True) or {}
+    actor = resolve_request_actor_id(data)
+    if actor and not is_owner_or_admin(ensure_user(actor)) and not ALLOW_INSECURE_DEV_AUTH:
+        return jsonify({"ok": False, "error": "Solo admin o dueño puede guardar monetización."}), 403
     adsgram_block_id = re.sub(
         r"[^0-9]", "", str(data.get("adsgram_block_id") or ADSGRAM_BLOCK_ID)) or ADSGRAM_BLOCK_ID
     adgram_url = str(data.get("adgram_url") or "").strip()
