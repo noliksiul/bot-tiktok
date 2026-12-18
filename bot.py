@@ -899,9 +899,13 @@ def credit_adsgram_reward(userid_raw: str, tx_id: str = "") -> Tuple[bool, str, 
 
     with get_conn() as conn:
         block_id = get_active_adsgram_block_id(conn)
-        dedup_key = f"adsgram_tx_{re.sub(r'[^A-Za-z0-9_-]', '', tx_id)[:48]}" if tx_id else f"adsgram_win_{now // 20}"
-        if conn.execute("SELECT 1 FROM completed_tasks WHERE tg_id = ? AND task_id = ?", (tg_id, dedup_key)).fetchone():
-            return True, f"Recompensa ya acreditada recientemente (+{reward} LC).", 0
+        clean_tx = re.sub(r"[^A-Za-z0-9_-]", "", tx_id)[:48]
+        dedup_key = f"adsgram_tx_{clean_tx}" if clean_tx else f"adsgram_req_{uuid.uuid4().hex[:12]}"
+        if clean_tx and conn.execute(
+            "SELECT 1 FROM completed_tasks WHERE tg_id = ? AND task_id = ?",
+            (tg_id, dedup_key),
+        ).fetchone():
+            return True, f"Recompensa ya acreditada para tx {clean_tx} (+{reward} LC).", 0
 
         win_start = int(user["hour_window_start"] or now)
         lc_hour = int(user["lc_last_hour"] or 0)
@@ -1145,6 +1149,22 @@ def restore_database_json(raw_json: str) -> Tuple[bool, str]:
 flask_app = Flask(__name__, static_folder=WEBAPP_DIR, static_url_path="")
 
 
+@flask_app.after_request
+def add_cors_and_cache_headers(response):
+    response.headers["Access-Control-Allow-Origin"] = "*"
+    response.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
+    response.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization"
+    if request.path.startswith("/api/") or request.path in ("/health", "/reward"):
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    return response
+
+
+@flask_app.before_request
+def handle_options_preflight():
+    if request.method == "OPTIONS":
+        return ("", 204)
+
+
 def _find_static_file(filename: str) -> Optional[Tuple[str, str]]:
     clean = filename.lstrip("/")
     candidates = [
@@ -1177,7 +1197,12 @@ def root_health():
     if request.method == "HEAD":
         return ("", 200)
     block_id = get_active_adsgram_block_id()
-    return jsonify({"ok": True, "status": "awake", "adsgram_block_id": block_id}), 200
+    return jsonify({
+        "ok": True,
+        "status": "awake",
+        "timestamp": int(time.time()),
+        "adsgram_block_id": block_id,
+    }), 200
 
 
 @flask_app.route("/<path:filename>")
@@ -1223,10 +1248,18 @@ def adsgram_reward_webhook():
 
 @flask_app.route("/api/health")
 def web_health():
+    db_ok = True
+    try:
+        with get_conn() as conn:
+            conn.execute("SELECT 1").fetchone()
+    except Exception:
+        db_ok = False
     block_id = get_active_adsgram_block_id()
     return jsonify(
         {
-            "ok": True,
+            "ok": db_ok,
+            "db_ok": db_ok,
+            "timestamp": int(time.time()),
             "db_engine": "postgresql" if (DATABASE_URL and psycopg2 is not None) else "sqlite",
             "adsgram": {
                 "platform_id": ADSGRAM_PLATFORM_ID,
@@ -1239,7 +1272,7 @@ def web_health():
             "channel_urls": CHANNEL_URLS,
             "owner_id": OWNER_TELEGRAM_ID,
         }
-    )
+    ), (200 if db_ok else 503)
 
 
 @flask_app.route("/api/upload/image", methods=["POST"])
@@ -1711,6 +1744,7 @@ def web_state(tg_id: int):
             "uploads": carousel_uploads,
             "all_uploads": all_uploads,
             "active_lives": active_lives,
+            "carousel_empty_reason": None if (carousel_uploads or active_lives) else "no_other_users_uploads",
             "recent_logs": recent_logs,
             "sales_uploads_count": sales_uploads_count,
             "users_directory": all_users,
