@@ -963,7 +963,7 @@
                     <strong>Beneficios VIP:</strong><br>
                     - <strong>30% de descuento</strong> en costos de publicación de video y seguimiento.<br>
                     - <strong>+300 LC</strong> al confirmar compra VIP o canje con <strong>500 LC</strong>.<br>
-                    - Comisión VIP del <strong>30%</strong> (50% para quien refiere/creador y 50% para repartir entre
+                    - Comisión VIP del <strong>25%</strong> (50% para quien refiere/creador y 50% para repartir entre
                     referidos).<br>
                     - Chat VIP para dudas, dar opiniones que mejoran el sistema, hablar directo contigo y dinámicas de
                     comunidad.
@@ -1114,11 +1114,11 @@
                         <div class="stat-box"><small>Mi agencia / grupo</small><strong id="agAgencyName"
                                 style="font-size:15px;">Agencia Nolik / CW</strong></div>
                         <div class="stat-box"><small>Mis referidos</small><strong id="agRefCount">0</strong></div>
-                        <div class="stat-box"><small>Comisión (10% / 30% VIP)</small><strong
+                        <div class="stat-box"><small>Comisión (10% / 25% VIP)</small><strong
                                 id="agSplitMode">Rendimiento</strong></div>
                     </div>
                     <p style="font-size:12px;color:var(--muted);margin-top:10px;">
-                        La comisión (10% normal o 30% VIP) se divide 50% para quien refiere/agencia y 50% para repartir
+                        La comisión (10% normal o 25% VIP) se divide 50% para quien refiere/agencia y 50% para repartir
                         entre sus referidos (por rendimiento o partes iguales).
                     </p>
                     <label style="margin-top:10px;">Modo de reparto del 50% para referidos</label>
@@ -1656,7 +1656,7 @@
                 const video_ad_url = document.getElementById("monVideoUrlInput").value.trim();
                 const { res, data } = await apiFetch("/api/monetization/save", {
                     method: "POST",
-                    body: JSON.stringify({ adgram_url, other_monet_url, promo_catalog_title, promo_catalog_items, video_ad_url })
+                    body: JSON.stringify({ tg_id: Number(state.userId), adsgram_block_id: getActiveAdsgramBlockId(), adgram_url, other_monet_url, promo_catalog_title, promo_catalog_items, video_ad_url })
                 });
                 if (res.ok && data && data.ok) {
                     await syncFromServer();
@@ -1675,7 +1675,7 @@
                 const caption = document.getElementById("promoCaptionInput").value.trim() || state.promo.caption;
                 const { res, data } = await apiFetch("/api/promo/update", {
                     method: "POST",
-                    body: JSON.stringify({ title, media_type: mediaType, media_url: mediaUrl, caption })
+                    body: JSON.stringify({ tg_id: Number(state.userId), title, media_type: mediaType, media_url: mediaUrl, caption })
                 });
                 if (res.ok && data && data.ok) {
                     await syncFromServer();
@@ -2090,7 +2090,7 @@
                     return;
                 }
                 if (!window.confirm("¿Restaurar la base de datos con este respaldo?")) return;
-                const bodyPayload = parsed.raw_json ? parsed : { raw_json: raw };
+                const bodyPayload = parsed.raw_json ? { ...parsed, tg_id: Number(state.userId) } : { raw_json: raw, tg_id: Number(state.userId) };
                 const { res, data } = await apiFetch("/api/backup/restore", { method: "POST", body: JSON.stringify(bodyPayload) });
                 if (res.ok && data && data.ok) {
                     await syncFromServer();
@@ -2103,7 +2103,7 @@
 
         async function resolveNotification(id, accepted, btnEl) {
             await withButtonLock(btnEl, async () => {
-                const { res, data } = await apiFetch("/api/notifications/resolve", { method: "POST", body: JSON.stringify({ id, accepted }) });
+                const { res, data } = await apiFetch("/api/notifications/resolve", { method: "POST", body: JSON.stringify({ id, accepted, actor_tg_id: Number(state.userId) }) });
                 if (!res.ok || !data || !data.ok) { showErrorBanner((data && data.error) || "No se pudo resolver la notificación."); return; }
                 await syncFromServer();
             });
