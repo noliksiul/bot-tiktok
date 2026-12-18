@@ -555,7 +555,6 @@
 </head>
 
 <body>
-    <!-- Marca de agua central del logo + emblema en esquina -->
     <div class="bg-watermark"></div>
     <img src="logo.png" onerror="this.src='lordcito.png'" alt="Marca de agua Logo" class="center-logo-watermark" />
     <img src="logo.png" onerror="this.src='lordcito.png'" alt="LN" class="corner-ln-mark" />
@@ -594,7 +593,7 @@
                             <strong>Agencia</strong>,
                             <strong>Comunidad</strong> o <strong>Familia</strong>, registra tu <strong>ID oficial de
                                 TikTok</strong>
-                            y sube tu imagen.
+                            y sube tu foto de perfil.
                         </p>
                     </div>
                 </div>
@@ -602,10 +601,11 @@
                 <h3 style="margin-bottom:8px;">Registro inicial de cuenta, Agencia, Comunidad o Familia</h3>
                 <label>Tipo de registro</label>
                 <select id="onboardAccountType" onchange="toggleOnboardingFields()">
-                    <option value="persona">Persona / Cuenta propia (ID TikTok oficial + imagen)</option>
-                    <option value="agencia">Agencia (ID TikTok oficial + nombre de agencia + imagen)</option>
-                    <option value="comunidad">Comunidad (ID TikTok oficial + nombre de comunidad + imagen)</option>
-                    <option value="familia">Familia (ID TikTok oficial + nombre de familia + imagen)</option>
+                    <option value="persona">Persona / Cuenta propia (ID TikTok oficial + foto de perfil)</option>
+                    <option value="agencia">Agencia (ID TikTok oficial + nombre de agencia + foto de perfil)</option>
+                    <option value="comunidad">Comunidad (ID TikTok oficial + nombre de comunidad + foto de perfil)
+                    </option>
+                    <option value="familia">Familia (ID TikTok oficial + nombre de familia + foto de perfil)</option>
                 </select>
 
                 <label>ID o @usuario oficial de TikTok (obligatorio)</label>
@@ -616,7 +616,7 @@
                     <input id="onboardGroupName" type="text" placeholder="Escribe el nombre" />
                 </div>
 
-                <label id="onboardImageLabel">Imagen de perfil (URL o archivo)</label>
+                <label id="onboardImageLabel">Foto de perfil (URL o archivo)</label>
                 <input id="onboardImageUrl" type="text" placeholder="Ej. lordcito.png o /uploads/..." />
                 <input id="onboardImageFile" type="file" accept="image/*" onchange="handleOnboardFile(this)" />
                 <div id="onboardUploadStatus" class="upload-status-msg" style="color:var(--muted);"></div>
@@ -836,9 +836,8 @@
 
             <div class="card">
                 <h3>Carrusel único de comunidad (videos, seguimientos y LIVEs mezclados)</h3>
-                <p style="font-size:12px;color:var(--muted);margin-top:4px;">
-                    Desliza hacia los lados para recorrer todo junto sin secciones separadas.
-                </p>
+                <p style="font-size:12px;color:var(--muted);margin-top:4px;">Desliza hacia los lados para recorrer todo
+                    junto sin secciones separadas.</p>
                 <div id="unifiedCarouselList" class="unified-carousel" style="margin-top:10px;"></div>
             </div>
 
@@ -864,7 +863,7 @@
             </div>
         </section>
 
-        <!-- VIP, CHAT VIP Y BLOQUE DE MONETIZACIÓN -->
+        <!-- VIP -->
         <section id="sec-vip" class="section">
             <div class="card gold-frame">
                 <h2>Membresía VIP y beneficios</h2>
@@ -1080,25 +1079,25 @@
         const urlParams = new URLSearchParams(window.location.search || "");
         const tgUser = (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user) || null;
         const activeTgId = String((tgUser && tgUser.id) || urlParams.get("uid") || OWNER_ID);
+        const ONBOARD_CACHE_KEY = "cw_onboarded_" + activeTgId;
+        const AVATAR_CACHE_KEY = "cw_avatar_" + activeTgId;
 
         const I18N = {
-            es: {
-                subtitleSuffix: "Avisos, amistad, chismesito y memes",
-                savedGreen: "✅ ¡Éxito! Tu registro y foto quedaron guardados. Bienvenido a Inicio con Lordcito."
-            },
-            en: {
-                subtitleSuffix: "Updates, friendship, gossip and memes",
-                savedGreen: "✅ Success! Your profile and photo are saved. Welcome to Home with Lordcito."
-            },
-            pt: {
-                subtitleSuffix: "Avisos, amizade, fofocas e memes",
-                savedGreen: "✅ Sucesso! Seu cadastro e foto foram salvos. Bem-vindo ao Início com o Lordcito."
-            }
+            es: { subtitleSuffix: "Avisos, amistad, chismesito y memes", savedGreen: "✅ ¡Éxito! Tu registro y foto de perfil quedaron guardados. Bienvenido a Inicio con Lordcito." },
+            en: { subtitleSuffix: "Updates, friendship, gossip and memes", savedGreen: "✅ Success! Your profile and photo are saved. Welcome to Home with Lordcito." },
+            pt: { subtitleSuffix: "Avisos, amizade, fofocas e memes", savedGreen: "✅ Sucesso! Seu cadastro e foto de perfil foram salvos. Bem-vindo ao Início com o Lordcito." }
         };
+
+        const cachedAvatar = (() => {
+            try { return localStorage.getItem(AVATAR_CACHE_KEY) || ""; } catch (e) { return ""; }
+        })();
+        const cachedOnboarded = (() => {
+            try { return localStorage.getItem(ONBOARD_CACHE_KEY) === "1"; } catch (e) { return false; }
+        })();
 
         const state = {
             lang: "es",
-            onboardingCompleted: false,
+            onboardingCompleted: cachedOnboarded,
             handle: "@lordnolik",
             officialId: "",
             accountType: "persona",
@@ -1107,8 +1106,8 @@
             isOwner: activeTgId === OWNER_ID,
             isAdmin: activeTgId === OWNER_ID,
             isVip: true,
-            avatarUrl: "lordcito.png",
-            customAvatar: "",
+            avatarUrl: cachedAvatar || "lordcito.png",
+            customAvatar: cachedAvatar || "",
             groupImage: "",
             dailyDone: 0,
             dailyGoal: 10,
@@ -1131,19 +1130,8 @@
             splitMode: "rendimiento",
             referralMessages: [],
             vipChat: [],
-            monetization: {
-                adgram_url: "",
-                other_monet_url: "",
-                promo_catalog_title: "Ofertas Destacadas Estilo Catálogo",
-                promo_catalog_items: "Audífonos TWS • Lámpara LED • Soporte Celular • Cupón ML",
-                video_ad_url: ""
-            },
-            promo: {
-                title: "Promo Lordcito • Comunidad CW",
-                media_type: "image",
-                media_url: "lordcito.png",
-                caption: "Únete a Comunidad Wampira CW."
-            },
+            monetization: { adgram_url: "", other_monet_url: "", promo_catalog_title: "Ofertas Destacadas Estilo Catálogo", promo_catalog_items: "Audífonos TWS • Lámpara LED • Soporte Celular • Cupón ML", video_ad_url: "" },
+            promo: { title: "Promo Lordcito • Comunidad CW", media_type: "image", media_url: "lordcito.png", caption: "Únete a Comunidad Wampira CW." },
             moves: [{ title: "Sesión iniciada", delta: "OK" }],
             notifications: [],
             uploads: [],
@@ -1163,6 +1151,21 @@
             `Anuncio Adsgram #2 • Patrocinio comunidad`,
             `Anuncio Adsgram #3 • Impulso orgánico CW`
         ];
+
+        function applyAvatarEverywhere(url) {
+            const clean = String(url || "").trim() || "lordcito.png";
+            state.customAvatar = clean;
+            state.avatarUrl = clean;
+            const avatarEl = document.getElementById("userAvatar");
+            if (avatarEl) avatarEl.src = clean;
+            try { localStorage.setItem(AVATAR_CACHE_KEY, clean); } catch (e) { }
+        }
+
+        function setOnboardingCardVisible(show) {
+            const card = document.getElementById("onboardingCard");
+            if (!card) return;
+            card.style.display = show ? "block" : "none";
+        }
 
         function setAdsgramDiag(ok, text) {
             const box = document.getElementById("adsgramDiagBox");
@@ -1231,19 +1234,19 @@
             const imgLbl = document.getElementById("onboardImageLabel");
             if (accType === "persona") {
                 grpWrap.style.display = "none";
-                imgLbl.textContent = "Imagen de perfil (URL o archivo)";
+                imgLbl.textContent = "Foto de perfil (URL o archivo)";
             } else if (accType === "agencia") {
                 grpWrap.style.display = "block";
                 grpLbl.textContent = "Nombre de la Agencia";
-                imgLbl.textContent = "Imagen de la Agencia (URL o archivo)";
+                imgLbl.textContent = "Foto de perfil de la cuenta (URL o archivo)";
             } else if (accType === "comunidad") {
                 grpWrap.style.display = "block";
                 grpLbl.textContent = "Nombre de la Comunidad";
-                imgLbl.textContent = "Imagen de la Comunidad (URL o archivo)";
+                imgLbl.textContent = "Foto de perfil de la cuenta (URL o archivo)";
             } else {
                 grpWrap.style.display = "block";
                 grpLbl.textContent = "Nombre de la Familia";
-                imgLbl.textContent = "Imagen de la Familia (URL o archivo)";
+                imgLbl.textContent = "Foto de perfil de la cuenta (URL o archivo)";
             }
         }
 
@@ -1251,7 +1254,7 @@
             const statusEl = document.getElementById("onboardUploadStatus");
             const file = inputEl.files && inputEl.files[0];
             if (!file) return;
-            if (statusEl) { statusEl.style.color = "var(--gold)"; statusEl.textContent = "Subiendo imagen..."; }
+            if (statusEl) { statusEl.style.color = "var(--gold)"; statusEl.textContent = "Subiendo foto de perfil..."; }
             try {
                 const fd = new FormData();
                 fd.append("file", file);
@@ -1260,12 +1263,13 @@
                 if (!res.ok || !data.ok) {
                     const errMsg = data.error || "No se pudo subir la imagen.";
                     if (statusEl) { statusEl.style.color = "var(--danger)"; statusEl.textContent = "❌ Error: " + errMsg; }
-                    showErrorBanner("Error al subir imagen: " + errMsg);
+                    showErrorBanner("Error al subir foto de perfil: " + errMsg);
                     return;
                 }
                 document.getElementById("onboardImageUrl").value = data.url;
-                if (statusEl) { statusEl.style.color = "var(--ok)"; statusEl.textContent = "✅ Se subió con éxito la imagen."; }
-                showGreenBanner("✅ Se subió con éxito la imagen.");
+                applyAvatarEverywhere(data.url);
+                if (statusEl) { statusEl.style.color = "var(--ok)"; statusEl.textContent = "✅ Foto de perfil subida y aplicada."; }
+                showGreenBanner("✅ Foto de perfil actualizada.");
             } catch (err) {
                 const errMsg = "Falla de red al subir la imagen.";
                 if (statusEl) { statusEl.style.color = "var(--danger)"; statusEl.textContent = "❌ Error: " + errMsg; }
@@ -1277,15 +1281,24 @@
             const account_type = document.getElementById("onboardAccountType").value;
             const tiktok_official_id = document.getElementById("onboardOfficialId").value.trim();
             const agency_name = document.getElementById("onboardGroupName").value.trim();
-            const image_url = document.getElementById("onboardImageUrl").value.trim();
+            const image_url = document.getElementById("onboardImageUrl").value.trim() || state.customAvatar || state.avatarUrl;
             if (!tiktok_official_id) { showErrorBanner("Falta tu ID o @usuario oficial de TikTok."); return; }
             const res = await fetch("/api/onboarding/save", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ tg_id: Number(state.userId), account_type, tiktok_official_id, agency_name, image_url })
+                body: JSON.stringify({ tg_id: Number(state.userId), account_type, tiktok_official_id, agency_name, image_url, set_as_profile: true })
             });
             const data = await res.json();
             if (!res.ok || !data.ok) { showErrorBanner(data.error || "No se pudo guardar el registro."); return; }
+
+            state.onboardingCompleted = true;
+            try { localStorage.setItem(ONBOARD_CACHE_KEY, "1"); } catch (e) { }
+            applyAvatarEverywhere(data.avatar_url || data.custom_avatar || image_url);
+            setOnboardingCardVisible(false);
+
+            const fileInput = document.getElementById("onboardImageFile");
+            if (fileInput) fileInput.value = "";
+
             addMove("Registro guardado (" + account_type + ")", tiktok_official_id);
             await syncFromServer();
             switchNav("sec-inicio", document.querySelector(".nav-btn"));
@@ -1293,6 +1306,7 @@
         }
 
         function switchNav(sectionId, btnEl) {
+            clearInterval(timerHandle);
             document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
             document.getElementById(sectionId).classList.add("active");
             document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
@@ -1325,6 +1339,7 @@
         }
 
         function selectTaskType(typeKey, btnEl) {
+            clearInterval(timerHandle);
             state.currentTaskType = typeKey;
             const item = getNextTaskItemForType(typeKey);
             state.currentTaskId = item.id;
@@ -1571,16 +1586,11 @@
                 const hData = await hRes.json();
                 const sdkPresent = typeof window.Adsgram !== "undefined";
                 const webhookReady = Boolean(hData && hData.adsgram && hData.adsgram.reward_webhook_ready);
-                if (!hRes.ok || !webhookReady) {
-                    setAdsgramDiag(false, `Backend/webhook no respondió bien (HTTP ${hRes.status}).`);
-                    return;
-                }
+                if (!hRes.ok || !webhookReady) { setAdsgramDiag(false, `Backend/webhook no respondió bien (HTTP ${hRes.status}).`); return; }
                 const adUrl = (state.monetization && state.monetization.adgram_url || "").trim();
-                const info = `Bloque ${ADSGRAM_BLOCK_ID} activo en backend • SDK JS en página: ${sdkPresent ? "SÍ" : "NO (revisa si tu navegador/WebView lo bloquea)"} • Link configurado: ${adUrl ? "SÍ" : "NO"} • Webhook /reward: LISTO.`;
+                const info = `Bloque ${ADSGRAM_BLOCK_ID} activo en backend • SDK JS en página: ${sdkPresent ? "SÍ" : "NO"} • Link configurado: ${adUrl ? "SÍ" : "NO"} • Webhook /reward: LISTO.`;
                 setAdsgramDiag(true, info);
-            } catch (e) {
-                setAdsgramDiag(false, "Falla de red al consultar /api/health.");
-            }
+            } catch (e) { setAdsgramDiag(false, "Falla de red al consultar /api/health."); }
         }
 
         async function claimAdgram() {
@@ -1591,26 +1601,14 @@
                 const res = await fetch("/api/task/complete", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        tg_id: Number(state.userId),
-                        task_id: `adgram_${ADSGRAM_BLOCK_ID}_` + state.adgramIndex + "_" + Date.now(),
-                        reward_lc: 5,
-                        source: "adgram"
-                    })
+                    body: JSON.stringify({ tg_id: Number(state.userId), task_id: `adgram_${ADSGRAM_BLOCK_ID}_` + state.adgramIndex + "_" + Date.now(), reward_lc: 5, source: "adgram" })
                 });
                 const data = await res.json();
-                if (!res.ok || !data.ok) {
-                    setAdsgramDiag(false, `Cobro rechazado (HTTP ${res.status}): ${data.error || "Error desconocido"}.`);
-                    showErrorBanner(data.error || "Error en Adsgram.");
-                    return;
-                }
+                if (!res.ok || !data.ok) { setAdsgramDiag(false, `Cobro rechazado (HTTP ${res.status}): ${data.error || "Error desconocido"}.`); showErrorBanner(data.error || "Error en Adsgram."); return; }
                 await syncFromServer();
                 setAdsgramDiag(true, `Bloque ${ADSGRAM_BLOCK_ID} funcionando • +${data.reward_lc || 5} LC acreditados.`);
                 showGreenBanner(`+${data.reward_lc || 5} LC acreditados (Adsgram ${ADSGRAM_BLOCK_ID}).`);
-            } catch (e) {
-                setAdsgramDiag(false, "Error de red al intentar cobrar el anuncio Adsgram.");
-                showErrorBanner("Error de red en Adsgram.");
-            }
+            } catch (e) { setAdsgramDiag(false, "Error de red al intentar cobrar el anuncio Adsgram."); showErrorBanner("Error de red en Adsgram."); }
         }
 
         async function submitVipProof() {
@@ -1637,22 +1635,14 @@
 
         async function updateSplitMode() {
             const mode = document.getElementById("splitModeSelect").value;
-            await fetch("/api/referrals/config", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ tg_id: Number(state.userId), split_mode: mode })
-            });
+            await fetch("/api/referrals/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tg_id: Number(state.userId), split_mode: mode }) });
             await syncFromServer();
         }
 
         async function sendAgencyMessage() {
             const txt = document.getElementById("agencyMsgInput").value.trim();
             if (!txt) return;
-            await fetch("/api/referrals/message", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ sender_tg_id: Number(state.userId), target_tg_id: 0, message: txt })
-            });
+            await fetch("/api/referrals/message", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sender_tg_id: Number(state.userId), target_tg_id: 0, message: txt }) });
             document.getElementById("agencyMsgInput").value = "";
             await syncFromServer();
         }
@@ -1661,11 +1651,7 @@
             const q = document.getElementById("lookupTikTokInput").value.trim().toLowerCase();
             const box = document.getElementById("lookupUserResult");
             if (!q) return;
-            const found = state.usersDirectory.find(u =>
-                String(u.tg_id) === q ||
-                String(u.tiktok_handle || "").toLowerCase() === q ||
-                String(u.tiktok_official_id || "").toLowerCase() === q
-            );
+            const found = state.usersDirectory.find(u => String(u.tg_id) === q || String(u.tiktok_handle || "").toLowerCase() === q || String(u.tiktok_official_id || "").toLowerCase() === q);
             box.style.display = "block";
             if (!found) { box.textContent = "No se encontró registro previo para: " + q; return; }
             box.innerHTML = "<strong>ID:</strong> " + found.tg_id + " • <strong>TikTok:</strong> " + (found.tiktok_handle || "Sin vincular") + " • <strong>Rol:</strong> " + found.role + " • <strong>Saldo:</strong> " + found.balance_main + " LC";
@@ -1677,11 +1663,7 @@
             const agencyTarget = ((document.getElementById("admAgencyTargetInput") || {}).value || "").trim();
             const value = document.getElementById("admValueInput").value.trim();
             if (!target) return;
-            const res = await fetch("/api/admin/manage", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ operator_tg_id: Number(state.userId), target, operation, agency_target: agencyTarget, value })
-            });
+            const res = await fetch("/api/admin/manage", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ operator_tg_id: Number(state.userId), target, operation, agency_target: agencyTarget, value }) });
             const data = await res.json();
             if (data.ok) { await syncFromServer(); if (data.message) showGreenBanner(data.message); }
             else if (data.error) { showErrorBanner(data.error); }
@@ -1691,22 +1673,14 @@
             const target = document.getElementById("directUserId").value.trim();
             const amt = Number(document.getElementById("directAmount").value || 0);
             if (!target || !amt) return;
-            await fetch("/api/admin/manage", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ operator_tg_id: Number(state.userId), target, operation: "dar_puntos", value: String(amt) })
-            });
+            await fetch("/api/admin/manage", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ operator_tg_id: Number(state.userId), target, operation: "dar_puntos", value: String(amt) }) });
             document.getElementById("directAmount").value = "";
             await syncFromServer();
         }
 
         async function toggleMyVipBadge() {
             const nextVip = state.isVip ? "0" : "1";
-            await fetch("/api/admin/manage", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ operator_tg_id: Number(state.userId), target: state.userId, operation: "set_vip_direct", value: nextVip })
-            });
+            await fetch("/api/admin/manage", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ operator_tg_id: Number(state.userId), target: state.userId, operation: "set_vip_direct", value: nextVip }) });
             await syncFromServer();
         }
 
@@ -1725,21 +1699,15 @@
         async function restoreDbBackup() {
             const raw = document.getElementById("restoreDbInput").value.trim();
             if (!raw) return;
-            const res = await fetch("/api/backup/restore", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(JSON.parse(raw))
-            });
+            let parsed;
+            try { parsed = JSON.parse(raw); } catch (e) { showErrorBanner("Respaldo JSON inválido."); return; }
+            const res = await fetch("/api/backup/restore", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(parsed) });
             const data = await res.json();
             if (data.ok) await syncFromServer();
         }
 
         async function resolveNotification(id, accepted) {
-            await fetch("/api/notifications/resolve", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ id, accepted })
-            });
+            await fetch("/api/notifications/resolve", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, accepted }) });
             await syncFromServer();
         }
 
@@ -1748,7 +1716,6 @@
                 const res = await fetch("/api/state/" + encodeURIComponent(state.userId));
                 const data = await res.json();
                 if (!data.ok) return;
-                state.onboardingCompleted = Boolean(data.onboarding_completed);
                 state.totalUsers = data.total_users || 0;
                 state.alertsCount = data.alerts_count || 0;
                 state.notifications = data.notifications || [];
@@ -1784,7 +1751,13 @@
                     state.dailyDone = data.user.daily_done || 0;
                     state.customAvatar = data.user.custom_avatar || "";
                     state.groupImage = data.user.group_image || "";
-                    state.avatarUrl = data.user.avatar_url || state.groupImage || state.customAvatar || "lordcito.png";
+                    const serverAvatar = data.user.custom_avatar || data.user.avatar_url || state.customAvatar || data.user.group_image || "lordcito.png";
+                    applyAvatarEverywhere(serverAvatar);
+
+                    const isRegistered = Boolean(data.onboarding_completed) || Boolean(state.officialId);
+                    state.onboardingCompleted = isRegistered;
+                    try { localStorage.setItem(ONBOARD_CACHE_KEY, isRegistered ? "1" : "0"); } catch (e) { }
+
                     state.isOwner = Boolean(data.user.is_owner) || String(data.user.tg_id) === OWNER_ID;
                     state.isAdmin = Boolean(data.user.is_admin) || state.isOwner;
                     state.isVip = Boolean(data.user.has_vip);
@@ -1801,8 +1774,7 @@
             const langPack = I18N[state.lang] || I18N.es;
             document.getElementById("headerSubtitle").textContent = `${state.agencyName} • ${langPack.subtitleSuffix}`;
 
-            const onboardCard = document.getElementById("onboardingCard");
-            if (onboardCard) onboardCard.style.display = state.onboardingCompleted ? "none" : "block";
+            setOnboardingCardVisible(!state.onboardingCompleted);
 
             document.getElementById("userHandle").textContent = state.handle;
             document.getElementById("userRoleBadge").textContent = state.isOwner ? "Dueño • Lord Nolik" : (state.isAdmin ? "Admin VIP" : (state.isVip ? "Miembro VIP" : "Cuenta Gratis"));
@@ -1816,7 +1788,7 @@
             const tipoTexto = state.accountType === "persona" ? "Tipo: Persona" : `Tipo: ${state.accountType.toUpperCase()} (${state.agencyName})`;
             document.getElementById("userTypeBadge").textContent = tipoTexto;
             document.getElementById("userIdLabel").textContent = `ID oficial TikTok: ${state.officialId || "Pendiente"}`;
-            document.getElementById("userAvatar").src = state.avatarUrl || state.groupImage || state.customAvatar || "lordcito.png";
+            document.getElementById("userAvatar").src = state.customAvatar || state.avatarUrl || "lordcito.png";
 
             document.getElementById("dailyProgressText").textContent = state.dailyDone + " / " + state.dailyGoal;
             document.getElementById("dailyProgressBar").style.width = Math.min(100, (state.dailyDone / state.dailyGoal) * 100) + "%";
@@ -1851,14 +1823,10 @@
             document.getElementById("lastMovesList").innerHTML = state.moves.map(m => `<div class="list-item"><span>${m.title}</span><strong style="color:var(--gold);">${m.delta}</strong></div>`).join("");
             document.getElementById("taskUrlDisplay").textContent = state.currentTaskUrl || "";
 
-            // Carrusel único mezclado: videos, seguimientos y LIVEs vigentes
             const nowSec = Math.floor(Date.now() / 1000);
             const mergedCarousel = [
                 ...(state.activeLives || []).filter(lv => !lv.expires_at || Number(lv.expires_at) > nowSec).map(lv => ({ ...lv, _badge: "🔴 LIVE (1h)" })),
-                ...(state.uploads || []).map(u => ({
-                    ...u,
-                    _badge: u.kind === "seguimiento" ? "➕ SEGUIMIENTO" : (u.kind === "live" ? "🔴 LIVE" : "🎬 VIDEO")
-                }))
+                ...(state.uploads || []).map(u => ({ ...u, _badge: u.kind === "seguimiento" ? "➕ SEGUIMIENTO" : (u.kind === "live" ? "🔴 LIVE" : "🎬 VIDEO") }))
             ];
 
             document.getElementById("unifiedCarouselList").innerHTML = !mergedCarousel.length
@@ -1922,6 +1890,7 @@
         }
 
         toggleOnboardingFields();
+        renderAll();
         syncFromServer();
     </script>
 </body>
