@@ -2,6 +2,7 @@
 # BLOQUE 1: CONFIGURACIÓN, CREDENCIALES, CANALES, ENLACES Y SERVIDOR WEB
 # ==============================================================================
 import asyncio
+import io
 import json
 import logging
 import os
@@ -123,6 +124,9 @@ LEVEL_10_GROUP_URL: str = os.getenv(
 VIP_MEMBERSHIP_URL: str = os.getenv(
     "VIP_MEMBERSHIP_URL", "https://vt.tiktok.com/ZS9a6NA4SJEAD-6AsR0/"
 ).strip()
+
+# Base para paquetes de LordCoins (se llenan cuando definas precios/enlaces)
+LORDCOIN_PACKS: List[Dict[str, Any]] = []
 
 HOURLY_ALERT_THRESHOLD: int = 1000
 REPORT_ALERT_THRESHOLD: int = 3
@@ -283,30 +287,6 @@ def _ensure_pg_users_tg_id(conn: UnifiedDBWrapper) -> None:
 
 def init_db() -> None:
     with get_conn() as conn:
-        # RESET TEMPORAL: borra y recrea el esquema en el primer arranque.
-        # Cuando confirmes que funciona, pídeme quitar este bloque para el deploy final.
-        if conn.use_pg:
-            conn.execute(
-                """
-                DROP TABLE IF EXISTS
-                    completed_tasks,
-                    uploads,
-                    activity_logs,
-                    promo_assets,
-                    mon_config,
-                    referral_messages,
-                    vip_chat_messages,
-                    admin_requests,
-                    notifications,
-                    alerts,
-                    users
-                CASCADE
-                """
-            )
-            conn.commit()
-            logger.warning(
-                "Esquema PostgreSQL reseteado para recreación limpia.")
-
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS users (
@@ -1711,6 +1691,12 @@ def web_state(tg_id: int):
                 "no_tg": TIKTOK_NO_TG_GROUP_URL,
                 "level_10": LEVEL_10_GROUP_URL,
             },
+            "store": {
+                "vip_membership_url": VIP_MEMBERSHIP_URL,
+                "vip_purchase_bonus_lc": VIP_PURCHASE_BONUS_LC,
+                "vip_commission_pct": int(COMMISSION_VIP_RATE * 100),
+                "lordcoin_packs": LORDCOIN_PACKS,
+            },
             "economy": {
                 "total_main_lc": int(sum_main),
                 "total_ref_lc": int(sum_ref),
@@ -2356,7 +2342,8 @@ def web_backup_export():
 def web_backup_restore():
     init_db()
     data = request.get_json(silent=True) or {}
-    raw_json = json.dumps(data)
+    raw_json = data.get("raw_json") if isinstance(
+        data.get("raw_json"), str) else json.dumps(data)
     ok, msg = restore_database_json(raw_json)
     return jsonify({"ok": ok, "message": msg})
 
@@ -2388,21 +2375,13 @@ def build_welcome_keyboard() -> InlineKeyboardMarkup:
             InlineKeyboardButton(
                 "📺 Canal General", url="https://t.me/c/3468913370/1"),
         ],
+        [
+            InlineKeyboardButton(
+                "✅ Ya me uní a todos los grupos para verificar que no soy un robot e ir al siguiente paso",
+                callback_data="verify_joins",
+            )
+        ],
     ]
-    extra_row: List[InlineKeyboardButton] = []
-    if TIKTOK_NO_TG_GROUP_URL:
-        extra_row.append(InlineKeyboardButton(
-            "🎵 Sin TG (TikTok)", url=TIKTOK_NO_TG_GROUP_URL))
-    if LEVEL_10_GROUP_URL:
-        extra_row.append(InlineKeyboardButton(
-            "⭐ Nivel 10", url=LEVEL_10_GROUP_URL))
-    if extra_row:
-        rows.append(extra_row)
-    if VIP_MEMBERSHIP_URL:
-        rows.append([InlineKeyboardButton(
-            "👑 VIP (30% desc. • +300 LC)", url=VIP_MEMBERSHIP_URL)])
-    rows.append([InlineKeyboardButton(
-        "✅ Ya me uní a todos para verificar", callback_data="verify_joins")])
     return InlineKeyboardMarkup(rows)
 
 
@@ -2477,11 +2456,9 @@ async def cmd_start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
             msg1_id = m1.message_id
 
     steps_caption = (
-        "🦇✨ <b>¡Hola! Bienvenido a Comunidad Wampira CW</b>\n"
-        "Soy <b>Lordcito</b>, tu asistente de apoyo orgánico.\n\n"
         "📌 <b>Pasos rápidos:</b>\n"
         "1. Únete a todos los canales y grupos oficiales de la comunidad.\n"
-        "2. Presiona el botón <b>Ya me uní a todos para verificar</b>."
+        "2. Presiona el botón <b>Ya me uní a todos los grupos para verificar que no soy un robot e ir al siguiente paso</b>."
     )
 
     if img2_path:
@@ -2524,7 +2501,7 @@ async def on_verify_callback(update: Update, context: ContextTypes.DEFAULT_TYPE)
         faltantes = "\n• ".join(missing)
         await query.message.reply_text(
             f"⚠️ Te faltan seguir canales o grupos:\n• {faltantes}\n\n"
-            "Únete y vuelve a presionar <b>Ya me uní a todos para verificar</b>.",
+            "Únete y vuelve a presionar <b>Ya me uní a todos los grupos para verificar que no soy un robot e ir al siguiente paso</b>.",
             parse_mode=ParseMode.HTML,
             reply_markup=build_welcome_keyboard(),
         )
@@ -2701,17 +2678,40 @@ async def cmd_backup(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None
     if not update.effective_user or not update.message or not is_owner(update.effective_user.id):
         return
     dump_text = export_database_json()
-    if len(dump_text) > 3800:
-        dump_text = dump_text[:3800] + "\n... (truncado)"
-    await update.message.reply_text(f"💾 <b>Respaldo JSON:</b>\n<pre>{dump_text}</pre>", parse_mode=ParseMode.HTML)
+    stamp = time.strftime("%Y-%m-%d")
+    buf = io.BytesIO(dump_text.encode("utf-8"))
+    buf.name = f"respaldo_comunidad_cw_{stamp}.json"
+    await update.message.reply_document(
+        document=buf,
+        caption=(
+            f"💾 Respaldo mensual generado ({stamp}).\n"
+            "Guárdalo y, si algún día necesitas restaurar, súbelo aquí respondiendo con /restore."
+        ),
+    )
 
 
 async def cmd_restore(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     if not update.effective_user or not update.message or not is_owner(update.effective_user.id):
         return
-    raw_json = update.message.text.partition("/restore")[2].strip()
+    raw_json = ""
+    doc = update.message.document or (
+        update.message.reply_to_message.document if update.message.reply_to_message else None
+    )
+    if doc:
+        if doc.file_size and doc.file_size > 10 * 1024 * 1024:
+            await update.message.reply_text("⚠️ El archivo excede el límite de 10 MB.")
+            return
+        tg_file = await doc.get_file()
+        content = await tg_file.download_as_bytearray()
+        raw_json = bytes(content).decode("utf-8", errors="replace")
+    else:
+        raw_json = update.message.text.partition("/restore")[2].strip()
+
     if not raw_json:
-        await update.message.reply_text("Pega el JSON después de <code>/restore</code>.", parse_mode=ParseMode.HTML)
+        await update.message.reply_text(
+            "Adjunta el archivo <code>.json</code> del respaldo con <code>/restore</code> (o responde al archivo con <code>/restore</code>).",
+            parse_mode=ParseMode.HTML,
+        )
         return
     ok, msg = restore_database_json(raw_json)
     await update.message.reply_text(("✅ " if ok else "⚠️ ") + msg)
