@@ -1278,6 +1278,24 @@
 
         const liveBannerCache = {};
 
+        function isOwnContentItem(item) {
+            if (!item) return false;
+            const myId = String(state.userId || "").trim();
+            const itemId = String(item.tg_id || "").trim();
+            if (myId && itemId && myId === itemId) return true;
+
+            const myHandle = String(state.handle || "").trim().toLowerCase();
+            const itemHandle = String(item.tiktok_handle || "").trim().toLowerCase();
+            if (myHandle && itemHandle && myHandle === itemHandle) return true;
+
+            const myOfficial = String(state.officialId || "").trim().toLowerCase();
+            const itemTarget = String(item.target_id || "").trim().toLowerCase();
+            if (myOfficial && itemTarget && myOfficial === itemTarget) return true;
+            if (myId && itemTarget && myId === itemTarget) return true;
+
+            return false;
+        }
+
         function generateLiveNowImage(creatorLabel) {
             const key = String(creatorLabel || "LIVE");
             if (liveBannerCache[key]) return liveBannerCache[key];
@@ -1367,16 +1385,16 @@
 
         function getNextTaskItemForType(typeKey) {
             if (typeKey === "live") {
-                const lv = (state.activeLives || []).find(x => x.url);
+                const lv = (state.activeLives || []).find(x => x.url && !isOwnContentItem(x));
                 if (lv) return { id: "live_" + (lv.id || Date.now()), title: `LIVE de ${lv.tiktok_handle || lv.tg_id}`, ownerId: String(lv.tg_id || "0"), url: lv.url };
                 return taskCatalog.live;
             }
             if (typeKey === "seguimiento") {
-                const seg = (state.uploads || []).find(u => u.kind === "seguimiento" && u.url);
+                const seg = (state.uploads || []).find(u => u.kind === "seguimiento" && u.url && !isOwnContentItem(u));
                 if (seg) return { id: "seg_" + (seg.id || Date.now()), title: seg.title || seg.notes || `Seguir a ${seg.tiktok_handle || seg.tg_id}`, ownerId: String(seg.tg_id || "0"), url: seg.url };
                 return taskCatalog.seguimiento;
             }
-            const vid = (state.uploads || []).find(u => u.kind !== "seguimiento" && u.url);
+            const vid = (state.uploads || []).find(u => u.kind !== "seguimiento" && u.url && !isOwnContentItem(u));
             if (vid) return { id: "vid_" + (vid.id || Date.now()), title: vid.title || vid.notes || `Video de ${vid.tiktok_handle || vid.tg_id}`, ownerId: String(vid.tg_id || "0"), url: vid.url };
             return taskCatalog.video;
         }
@@ -1681,6 +1699,11 @@
         }
 
         function startTaskTimer(itemOwnerId = null, itemLabel = "", itemUrl = "", itemKind = "video") {
+            const ownerStr = String(itemOwnerId ?? state.currentTaskOwnerId ?? "0");
+            if (ownerStr && ownerStr !== "0" && ownerStr === String(state.userId)) {
+                showErrorBanner("No puedes entrar ni participar en tu propio contenido.");
+                return;
+            }
             const fallback = getNextTaskItemForType(itemKind || state.currentTaskType);
             state.currentTaskType = itemKind === "seguimiento" ? "seguimiento" : (itemKind === "live" ? "live" : "video");
             state.currentTaskOwnerId = String(itemOwnerId !== null ? itemOwnerId : fallback.ownerId);
@@ -1715,6 +1738,10 @@
 
         async function sendReport(actionKey, rewardLc, needsApproval) {
             if (taskElapsedSec < 25) { showErrorBanner("Debes completar los 25s sin salirte antes de reportar."); return; }
+            if (state.currentTaskOwnerId && state.currentTaskOwnerId !== "0" && String(state.currentTaskOwnerId) === String(state.userId)) {
+                showErrorBanner("No puedes reclamar puntos por tu propio contenido.");
+                return;
+            }
             const displayName = state.tiktokDisplayName || state.officialId || state.handle;
             const res = await fetch("/api/task/complete", {
                 method: "POST",
@@ -1881,9 +1908,9 @@
                 state.totalUsers = data.total_users || 0;
                 state.alertsCount = data.alerts_count || 0;
                 state.notifications = data.notifications || [];
-                state.uploads = data.uploads || [];
+                state.uploads = (data.uploads || []).filter(u => !isOwnContentItem(u));
                 state.allUploads = data.all_uploads || [];
-                state.activeLives = data.active_lives || [];
+                state.activeLives = (data.active_lives || []).filter(lv => !isOwnContentItem(lv));
                 state.usersDirectory = data.users_directory || [];
                 state.salesUploadsUsed = data.sales_uploads_count || 0;
                 state.vipChat = data.vip_chat || [];
@@ -2000,11 +2027,15 @@
             document.getElementById("taskUrlDisplay").textContent = state.currentTaskUrl || "";
 
             const nowSec = Math.floor(Date.now() / 1000);
-            const liveItems = (state.activeLives || []).filter(lv => !lv.expires_at || Number(lv.expires_at) > nowSec).map(lv => ({ ...lv, _kind: "live" }));
+            const liveItems = (state.activeLives || [])
+                .filter(lv => (!lv.expires_at || Number(lv.expires_at) > nowSec) && !isOwnContentItem(lv))
+                .map(lv => ({ ...lv, _kind: "live" }));
             const uploadSource = (state.allUploads && state.allUploads.length) ? state.allUploads : (state.uploads || []);
             const mergedCarousel = [
                 ...liveItems,
-                ...uploadSource.filter(u => String(u.tg_id) !== String(state.userId) || state.isOwner).map(u => ({ ...u, _kind: u.kind === "seguimiento" ? "seguimiento" : "video" }))
+                ...uploadSource
+                    .filter(u => !isOwnContentItem(u))
+                    .map(u => ({ ...u, _kind: u.kind === "seguimiento" ? "seguimiento" : "video" }))
             ];
 
             document.getElementById("unifiedCarouselList").innerHTML = !mergedCarousel.length
@@ -2028,9 +2059,14 @@
                     `;
                 }).join("");
 
-            document.getElementById("communityUploadsList").innerHTML = !state.allUploads.length
-                ? `<p style="font-size:13px;color:var(--muted);">Aún no hay publicaciones guardadas.</p>`
-                : state.allUploads.map(u => `
+            const ownUploads = (state.allUploads || []).filter(u => isOwnContentItem(u));
+            const feedItems = (state.allUploads || []).filter(u => !isOwnContentItem(u));
+            const ownSummary = ownUploads.length
+                ? `<div class="notice-warn" style="margin-bottom:10px;">Tus publicaciones (${ownUploads.length}) están ocultas de tu carrusel de Explorar para que solo las vean y apoyen los demás.</div>`
+                : "";
+            document.getElementById("communityUploadsList").innerHTML = ownSummary + (!feedItems.length
+                ? `<p style="font-size:13px;color:var(--muted);">Aún no hay publicaciones de otros usuarios en el feed.</p>`
+                : feedItems.map(u => `
                     <div class="list-item">
                         <div>
                             <strong style="color:var(--gold);">${String(u.kind || "").toUpperCase()}</strong> • ${u.title || u.notes || u.url || ""}
@@ -2039,7 +2075,7 @@
                         </div>
                         <span class="pill vip-on">Reflejado</span>
                     </div>
-                `).join("");
+                `).join(""));
 
             document.getElementById("bellCount").textContent = state.notifications.length;
             document.getElementById("notificationsList").innerHTML = !state.notifications.length
