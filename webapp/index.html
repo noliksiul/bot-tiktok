@@ -391,6 +391,11 @@
             display: inline-block;
         }
 
+        .btn:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
         .btn.secondary {
             background: var(--bg-card-2);
             color: var(--text);
@@ -644,8 +649,9 @@
 
 <body>
     <div class="bg-watermark"></div>
-    <img src="logo.png" onerror="this.src='lordcito.png'" alt="Marca de agua Logo" class="center-logo-watermark" />
-    <img src="logo.png" onerror="this.src='lordcito.png'" alt="LN" class="corner-ln-mark" />
+    <img src="logo.png" onerror="this.onerror=null;this.src='lordcito.png';" alt="Marca de agua Logo"
+        class="center-logo-watermark" />
+    <img src="logo.png" onerror="this.onerror=null;this.src='lordcito.png';" alt="LN" class="corner-ln-mark" />
 
     <div class="app-shell">
         <header class="topbar">
@@ -662,7 +668,8 @@
                 <button class="bell-btn" onclick="openNotifications()" title="Notificaciones">
                     🔔 <span class="bell-badge" id="bellCount">0</span>
                 </button>
-                <img src="logo.png" onerror="this.src='lordcito.png'" alt="Logo LN" class="logo-badge" />
+                <img src="logo.png" onerror="this.onerror=null;this.src='lordcito.png';" alt="Logo LN"
+                    class="logo-badge" />
             </div>
         </header>
 
@@ -673,7 +680,7 @@
         <section id="sec-inicio" class="section active">
             <div id="onboardingCard" class="card gold-frame">
                 <div class="lorcito-greeting">
-                    <img src="lordcito.png" onerror="this.src='logo.png'" alt="Lordcito" />
+                    <img src="lordcito.png" onerror="this.onerror=null;this.src='logo.png';" alt="Lordcito" />
                     <div>
                         <strong style="color:var(--gold);font-size:14px;">¡Hola! Soy Lordcito 🦇✨</strong>
                         <p style="font-size:12px;color:var(--muted);margin-top:3px;">
@@ -702,12 +709,12 @@
                     <input id="onboardGroupName" type="text" placeholder="Escribe el nombre" />
                 </div>
 
-                <button class="btn" onclick="submitOnboarding()">Generar y guardar registro</button>
+                <button class="btn" onclick="submitOnboarding(this)">Generar y guardar registro</button>
             </div>
 
             <div id="profileCard" class="card gold-frame">
                 <div class="lorcito-greeting" style="margin-bottom:14px;">
-                    <img src="lordcito.png" onerror="this.src='logo.png'" alt="Lordcito" />
+                    <img src="lordcito.png" onerror="this.onerror=null;this.src='logo.png';" alt="Lordcito" />
                     <div>
                         <strong style="color:var(--gold);font-size:13.5px;">Lordcito • Asistente de Comunidad Wampira
                             CW</strong>
@@ -720,7 +727,7 @@
                 <div class="profile-box">
                     <div class="avatar-column">
                         <div class="avatar-ring">
-                            <img id="userAvatar" src="lordcito.png" onerror="this.src='logo.png'"
+                            <img id="userAvatar" src="lordcito.png" onerror="this.onerror=null;this.src='logo.png';"
                                 alt="Foto de perfil" />
                         </div>
                         <span id="avatarVipRibbon" class="avatar-vip-ribbon">VIP</span>
@@ -735,7 +742,7 @@
                         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
                             <input id="tiktokDisplayNameInput" type="text" placeholder="Nombre visible en TikTok"
                                 style="margin:0;flex:1;min-width:165px;padding:7px 10px;font-size:12.5px;" />
-                            <button class="btn secondary" onclick="saveTikTokDisplayName()">Guardar nombre</button>
+                            <button class="btn secondary" onclick="saveTikTokDisplayName(this)">Guardar nombre</button>
                         </div>
                         <div class="pill-row">
                             <span id="userRoleBadge" class="pill owner">Dueño • VIP • PERSONA</span>
@@ -845,7 +852,7 @@
                     <input id="videoDesc" type="text" placeholder="Describe brevemente de qué trata tu video" />
                     <label>Enlace del video</label>
                     <input id="videoUrl" type="url" placeholder="https://..." />
-                    <button class="btn" onclick="submitUpload('videos')">Publicar y guardar video</button>
+                    <button class="btn" onclick="submitUpload('videos', this)">Publicar y guardar video</button>
                 </div>
 
                 <div id="upload-ventas" class="upload-pane" style="display:none;">
@@ -865,7 +872,7 @@
                     <input id="salesDesc" type="text" placeholder="Detalles de la oferta, descuento o producto" />
                     <label>Enlace (link)</label>
                     <input id="salesUrl" type="url" placeholder="https://..." />
-                    <button class="btn" onclick="submitSalesOrCoupon()">Publicar en TikTok Shop, Mercado Libre y
+                    <button class="btn" onclick="submitSalesOrCoupon(this)">Publicar en TikTok Shop, Mercado Libre y
                         Grupo</button>
                 </div>
 
@@ -874,7 +881,7 @@
                     <input id="followUrl" type="url" placeholder="https://www.tiktok.com/@..." />
                     <label>Nota breve del perfil</label>
                     <input id="followDesc" type="text" placeholder="Ej. Creador de contenido" />
-                    <button class="btn" onclick="submitUpload('seguimiento')">Guardar seguimiento</button>
+                    <button class="btn" onclick="submitUpload('seguimiento', this)">Guardar seguimiento</button>
                 </div>
 
                 <div id="upload-live" class="upload-pane" style="display:none;">
@@ -887,7 +894,7 @@
                     </select>
                     <label>ID del creador a notificar (opcional)</label>
                     <input id="liveTargetId" type="text" placeholder="Ej. 890166032" />
-                    <button class="btn" onclick="submitUpload('live')">Activar y guardar LIVE</button>
+                    <button class="btn" onclick="submitUpload('live', this)">Activar y guardar LIVE</button>
                 </div>
 
                 <div id="uploadChannelResult" class="diag-box" style="display:none;"></div>
@@ -936,8 +943,8 @@
                     </div>
                     <div style="display:flex;gap:8px;flex-wrap:wrap;">
                         <button class="btn secondary" onclick="prevAdgram()">◀</button>
-                        <button class="btn" onclick="claimAdgram()">Ver y cobrar (+5 LC)</button>
-                        <button class="btn secondary" onclick="runAdsgramDiagnostic()">Probar diagnóstico</button>
+                        <button class="btn" onclick="claimAdgram(this)">Ver y cobrar (+5 LC)</button>
+                        <button class="btn secondary" onclick="runAdsgramDiagnostic(this)">Probar diagnóstico</button>
                         <button class="btn secondary" onclick="nextAdgram()">▶</button>
                     </div>
                 </div>
@@ -964,18 +971,18 @@
                 <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;">
                     <a href="https://vt.tiktok.com/ZS9a6NA4SJEAD-6AsR0/" target="_blank" rel="noopener noreferrer"
                         class="btn" style="text-decoration:none;">Comprar VIP (+300 LC)</a>
-                    <button class="btn secondary" onclick="claimFreeVipWithLc()">Canjear VIP (500 LC)</button>
+                    <button class="btn secondary" onclick="claimFreeVipWithLc(this)">Canjear VIP (500 LC)</button>
                 </div>
                 <label style="margin-top:14px;">Subir captura de membresía (+300 LC al aprobar)</label>
                 <input id="vipProofFile" type="file" accept="image/*" />
-                <button class="btn" onclick="submitVipProof()">Enviar comprobante VIP</button>
+                <button class="btn" onclick="submitVipProof(this)">Enviar comprobante VIP</button>
             </div>
 
             <div class="card">
                 <h3>Chat VIP (dudas, opiniones y contacto directo)</h3>
                 <input id="vipChatInput" type="text"
                     placeholder="Escribe tu duda u opinión para mejorar el sistema..." />
-                <button class="btn" onclick="sendVipChat()">Enviar al Chat VIP</button>
+                <button class="btn" onclick="sendVipChat(this)">Enviar al Chat VIP</button>
                 <div id="vipChatList" style="margin-top:10px;"></div>
             </div>
 
@@ -1002,14 +1009,14 @@
 
                 <label style="margin-top:12px;">Enlace de video monetizable (opcional)</label>
                 <input id="monVideoUrlInput" type="url" placeholder="https://..." />
-                <button class="btn" onclick="saveMonetizationBlock()">Guardar bloque de monetización</button>
+                <button class="btn" onclick="saveMonetizationBlock(this)">Guardar bloque de monetización</button>
             </div>
 
             <div class="card">
                 <h3>Imagen o videíto corto promocional</h3>
                 <div class="promo-showcase">
                     <div class="promo-media-frame" id="promoMediaFrame">
-                        <img id="promoPreviewImg" src="lordcito.png" onerror="this.src='logo.png'"
+                        <img id="promoPreviewImg" src="lordcito.png" onerror="this.onerror=null;this.src='logo.png';"
                             alt="Promo Lordcito" />
                     </div>
                     <strong id="promoTitleLabel" style="color:var(--gold);font-size:14px;">Promo Lordcito • Comunidad
@@ -1027,13 +1034,13 @@
                 <input id="promoUrlInput" type="text" placeholder="lordcito.png o https://.../promo.mp4" />
                 <label>Texto promocional</label>
                 <input id="promoCaptionInput" type="text" placeholder="Mensaje promocional" />
-                <button class="btn" onclick="savePromoAsset()">Actualizar imagen / videíto promocional</button>
+                <button class="btn" onclick="savePromoAsset(this)">Actualizar imagen / videíto promocional</button>
             </div>
 
             <div class="card">
                 <h3>Canje de cupones (Mercado Libre)</h3>
                 <input id="couponCodeInput" type="text" placeholder="Código de cupón Mercado Libre" />
-                <button class="btn" onclick="redeemCoupon()">Canjear cupón</button>
+                <button class="btn" onclick="redeemCoupon(this)">Canjear cupón</button>
             </div>
         </section>
 
@@ -1121,7 +1128,7 @@
                     </select>
                     <label>Enviar mensaje a tus referidos / familia / agencia</label>
                     <input id="agencyMsgInput" type="text" placeholder="Escribe un mensaje..." />
-                    <button class="btn" onclick="sendAgencyMessage()">Enviar mensaje</button>
+                    <button class="btn" onclick="sendAgencyMessage(this)">Enviar mensaje</button>
                     <div id="refMessagesList" style="margin-top:10px;"></div>
                 </div>
 
@@ -1148,7 +1155,7 @@
                         <input id="admAgencyTargetInput" type="text" placeholder="ID de la agencia a donde pasará" />
                     </div>
                     <input id="admValueInput" type="text" placeholder="Valor" />
-                    <button class="btn" onclick="executeAdminOperation()">Ejecutar acción de Admin VIP</button>
+                    <button class="btn" onclick="executeAdminOperation(this)">Ejecutar acción de Admin VIP</button>
                 </div>
 
                 <div id="role-dueno" class="role-pane" style="display:none;">
@@ -1173,14 +1180,14 @@
                     <input id="directUserId" type="text" placeholder="ID o @usuario del destinatario" />
                     <input id="directAmount" type="number" placeholder="Cantidad de LC (+ para dar, - para quitar)" />
                     <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                        <button class="btn" onclick="transferDirectLc()">Aplicar transferencia directa</button>
-                        <button class="btn secondary" onclick="toggleMyVipBadge()">Alternar indicador VIP</button>
+                        <button class="btn" onclick="transferDirectLc(this)">Aplicar transferencia directa</button>
+                        <button class="btn secondary" onclick="toggleMyVipBadge(this)">Alternar indicador VIP</button>
                     </div>
 
                     <h4 style="margin-top:14px;">Respaldo y restauración de base de datos</h4>
-                    <button class="btn secondary" onclick="exportDbBackup()">Exportar respaldo JSON</button>
+                    <button class="btn secondary" onclick="exportDbBackup(this)">Exportar respaldo JSON</button>
                     <textarea id="restoreDbInput" rows="3" placeholder="Pega aquí el respaldo JSON..."></textarea>
-                    <button class="btn" onclick="restoreDbBackup()">Restaurar base de datos</button>
+                    <button class="btn" onclick="restoreDbBackup(this)">Restaurar base de datos</button>
                 </div>
             </div>
         </section>
@@ -1281,6 +1288,22 @@
         let adsgramController = null;
         let timerHandle = null;
         let taskElapsedSec = 0;
+
+        async function withButtonLock(btnEl, fn) {
+            if (btnEl && btnEl.dataset.busy === "1") return;
+            if (btnEl) {
+                btnEl.dataset.busy = "1";
+                btnEl.disabled = true;
+            }
+            try {
+                return await fn();
+            } finally {
+                if (btnEl) {
+                    btnEl.dataset.busy = "0";
+                    btnEl.disabled = false;
+                }
+            }
+        }
 
         function escapeHtml(val) {
             return String(val ?? "")
@@ -1486,74 +1509,81 @@
             }
         }
 
+        async function uploadImageFile(file) {
+            const fd = new FormData();
+            fd.append("file", file);
+            const { res, data } = await apiFetch("/api/upload/image", { method: "POST", body: fd });
+            if (!res.ok || !data || !data.ok || !data.url) {
+                throw new Error((data && data.error) || "No se pudo subir la imagen.");
+            }
+            return data.url;
+        }
+
         async function handleProfilePhotoUpload(inputEl) {
             const file = inputEl.files && inputEl.files[0];
             if (!file) return;
             try {
-                const fd = new FormData();
-                fd.append("file", file);
-                const { res: upRes, data: upData } = await apiFetch("/api/upload/image", { method: "POST", body: fd });
-                if (!upRes.ok || !upData || !upData.ok) {
-                    showErrorBanner((upData && upData.error) || "No se pudo subir la foto.");
-                    return;
-                }
-
+                const uploadedUrl = await uploadImageFile(file);
                 const { res: saveRes, data: saveData } = await apiFetch("/api/profile/update", {
                     method: "POST",
-                    body: JSON.stringify({ tg_id: Number(state.userId), image_url: upData.url })
+                    body: JSON.stringify({ tg_id: Number(state.userId), image_url: uploadedUrl })
                 });
                 if (!saveRes.ok || !saveData || !saveData.ok) {
                     showErrorBanner((saveData && saveData.error) || "No se pudo guardar la foto.");
                     return;
                 }
-                applyAvatarEverywhere(saveData.avatar_url || upData.url);
+                applyAvatarEverywhere(saveData.avatar_url || uploadedUrl);
                 inputEl.value = "";
                 await syncFromServer();
                 showGreenBanner("✅ Foto de perfil actualizada.");
             } catch (e) {
-                showErrorBanner("Error de red al subir la foto.");
+                showErrorBanner(e.message || "Error de red al subir la foto.");
             }
         }
 
-        async function saveTikTokDisplayName() {
-            const inp = document.getElementById("tiktokDisplayNameInput");
-            const val = ((inp && inp.value) || "").trim();
-            state.tiktokDisplayName = val;
-            safeStorageSet(TT_NAME_CACHE_KEY, val);
-            const { res, data } = await apiFetch("/api/profile/update", {
-                method: "POST",
-                body: JSON.stringify({ tg_id: Number(state.userId), display_name: val })
+        async function saveTikTokDisplayName(btnEl) {
+            await withButtonLock(btnEl, async () => {
+                const inp = document.getElementById("tiktokDisplayNameInput");
+                const val = ((inp && inp.value) || "").trim();
+                state.tiktokDisplayName = val;
+                safeStorageSet(TT_NAME_CACHE_KEY, val);
+                const { res, data } = await apiFetch("/api/profile/update", {
+                    method: "POST",
+                    body: JSON.stringify({ tg_id: Number(state.userId), display_name: val })
+                });
+                if (!res.ok || !data || !data.ok) {
+                    showErrorBanner((data && data.error) || "No se pudo guardar el nombre.");
+                    return;
+                }
+                renderAll();
+                showGreenBanner("✅ Nombre de TikTok guardado para tu perfil y notificaciones.");
             });
-            if (!res.ok || !data || !data.ok) {
-                showErrorBanner((data && data.error) || "No se pudo guardar el nombre.");
-                return;
-            }
-            renderAll();
-            showGreenBanner("✅ Nombre de TikTok guardado para tu perfil y notificaciones.");
         }
 
-        async function submitOnboarding() {
-            const account_type = document.getElementById("onboardAccountType").value;
-            const tiktok_official_id = document.getElementById("onboardOfficialId").value.trim();
-            const agency_name = document.getElementById("onboardGroupName").value.trim();
-            if (!tiktok_official_id) { showErrorBanner("Falta tu ID o @usuario oficial de TikTok."); return; }
-            const { res, data } = await apiFetch("/api/onboarding/save", {
-                method: "POST",
-                body: JSON.stringify({ tg_id: Number(state.userId), account_type, tiktok_official_id, agency_name })
+        async function submitOnboarding(btnEl) {
+            await withButtonLock(btnEl, async () => {
+                const account_type = document.getElementById("onboardAccountType").value;
+                const tiktok_official_id = document.getElementById("onboardOfficialId").value.trim();
+                const agency_name = document.getElementById("onboardGroupName").value.trim();
+                if (!tiktok_official_id) { showErrorBanner("Falta tu ID o @usuario oficial de TikTok."); return; }
+                const { res, data } = await apiFetch("/api/onboarding/save", {
+                    method: "POST",
+                    body: JSON.stringify({ tg_id: Number(state.userId), account_type, tiktok_official_id, agency_name })
+                });
+                if (!res.ok || !data || !data.ok) {
+                    showErrorBanner((data && data.error) || "No se pudo guardar el registro.");
+                    return;
+                }
+
+                state.onboardingCompleted = true;
+                safeStorageSet(ONBOARD_CACHE_KEY, "1");
+                setOnboardingCardVisible(false);
+
+                addMove("Registro guardado (" + account_type + ")", tiktok_official_id);
+                await syncFromServer();
+                switchNav("sec-inicio", document.querySelector(".nav-btn"));
+                showGreenBanner((I18N[state.lang] && I18N[state.lang].savedGreen) || ("✅ " + (data.message || "Registro guardado.")));
             });
-            if (!res.ok || !data || !data.ok) {
-                showErrorBanner((data && data.error) || "No se pudo guardar el registro.");
-                return;
-            }
-
-            state.onboardingCompleted = true;
-            safeStorageSet(ONBOARD_CACHE_KEY, "1");
-            setOnboardingCardVisible(false);
-
-            addMove("Registro guardado (" + account_type + ")", tiktok_official_id);
-            await syncFromServer();
-            switchNav("sec-inicio", document.querySelector(".nav-btn"));
-            showGreenBanner((I18N[state.lang] && I18N[state.lang].savedGreen) || ("✅ " + (data.message || "Registro guardado.")));
         }
 
         function switchNav(sectionId, btnEl) {
@@ -1617,67 +1647,75 @@
             return true;
         }
 
-        async function saveMonetizationBlock() {
-            const adgram_url = document.getElementById("adgramLinkInput").value.trim();
-            const other_monet_url = document.getElementById("otherMonetLinkInput").value.trim();
-            const promo_catalog_title = document.getElementById("catalogTitleInput").value.trim() || "Ofertas Destacadas Estilo Catálogo";
-            const promo_catalog_items = document.getElementById("catalogItemsInput").value.trim() || state.monetization.promo_catalog_items;
-            const video_ad_url = document.getElementById("monVideoUrlInput").value.trim();
-            const { res, data } = await apiFetch("/api/monetization/save", {
-                method: "POST",
-                body: JSON.stringify({ adgram_url, other_monet_url, promo_catalog_title, promo_catalog_items, video_ad_url })
+        async function saveMonetizationBlock(btnEl) {
+            await withButtonLock(btnEl, async () => {
+                const adgram_url = document.getElementById("adgramLinkInput").value.trim();
+                const other_monet_url = document.getElementById("otherMonetLinkInput").value.trim();
+                const promo_catalog_title = document.getElementById("catalogTitleInput").value.trim() || "Ofertas Destacadas Estilo Catálogo";
+                const promo_catalog_items = document.getElementById("catalogItemsInput").value.trim() || state.monetization.promo_catalog_items;
+                const video_ad_url = document.getElementById("monVideoUrlInput").value.trim();
+                const { res, data } = await apiFetch("/api/monetization/save", {
+                    method: "POST",
+                    body: JSON.stringify({ adgram_url, other_monet_url, promo_catalog_title, promo_catalog_items, video_ad_url })
+                });
+                if (res.ok && data && data.ok) {
+                    await syncFromServer();
+                    showGreenBanner("Bloque de monetización guardado.");
+                } else {
+                    showErrorBanner((data && data.error) || "No se pudo guardar el bloque.");
+                }
             });
-            if (res.ok && data && data.ok) {
+        }
+
+        async function savePromoAsset(btnEl) {
+            await withButtonLock(btnEl, async () => {
+                const title = document.getElementById("promoTitleInput").value.trim() || "Promo Lordcito • Comunidad CW";
+                const mediaType = document.getElementById("promoTypeSelect").value;
+                const mediaUrl = document.getElementById("promoUrlInput").value.trim() || "lordcito.png";
+                const caption = document.getElementById("promoCaptionInput").value.trim() || state.promo.caption;
+                const { res, data } = await apiFetch("/api/promo/update", {
+                    method: "POST",
+                    body: JSON.stringify({ title, media_type: mediaType, media_url: mediaUrl, caption })
+                });
+                if (res.ok && data && data.ok) {
+                    await syncFromServer();
+                    showGreenBanner("Promoción actualizada.");
+                } else {
+                    showErrorBanner((data && data.error) || "No se pudo actualizar la promoción.");
+                }
+            });
+        }
+
+        async function claimFreeVipWithLc(btnEl) {
+            await withButtonLock(btnEl, async () => {
+                const { res, data } = await apiFetch("/api/vip/claim-free", {
+                    method: "POST",
+                    body: JSON.stringify({ tg_id: Number(state.userId) })
+                });
+                if (!res.ok || !data || !data.ok) {
+                    showErrorBanner((data && data.error) || "Aún no completas los LC requeridos.");
+                    return;
+                }
                 await syncFromServer();
-                showGreenBanner("Bloque de monetización guardado.");
-            } else {
-                showErrorBanner((data && data.error) || "No se pudo guardar el bloque.");
-            }
+                showGreenBanner(data.message || "VIP canjeado.");
+            });
         }
 
-        async function savePromoAsset() {
-            const title = document.getElementById("promoTitleInput").value.trim() || "Promo Lordcito • Comunidad CW";
-            const mediaType = document.getElementById("promoTypeSelect").value;
-            const mediaUrl = document.getElementById("promoUrlInput").value.trim() || "lordcito.png";
-            const caption = document.getElementById("promoCaptionInput").value.trim() || state.promo.caption;
-            const { res, data } = await apiFetch("/api/promo/update", {
-                method: "POST",
-                body: JSON.stringify({ title, media_type: mediaType, media_url: mediaUrl, caption })
-            });
-            if (res.ok && data && data.ok) {
+        async function sendVipChat(btnEl) {
+            await withButtonLock(btnEl, async () => {
+                const msg = document.getElementById("vipChatInput").value.trim();
+                if (!msg) return;
+                const { res, data } = await apiFetch("/api/vip/chat/send", {
+                    method: "POST",
+                    body: JSON.stringify({ tg_id: Number(state.userId), message: msg })
+                });
+                if (!res.ok || !data || !data.ok) {
+                    showErrorBanner((data && data.error) || "No se pudo enviar al Chat VIP.");
+                    return;
+                }
+                document.getElementById("vipChatInput").value = "";
                 await syncFromServer();
-                showGreenBanner("Promoción actualizada.");
-            } else {
-                showErrorBanner((data && data.error) || "No se pudo actualizar la promoción.");
-            }
-        }
-
-        async function claimFreeVipWithLc() {
-            const { res, data } = await apiFetch("/api/vip/claim-free", {
-                method: "POST",
-                body: JSON.stringify({ tg_id: Number(state.userId) })
             });
-            if (!res.ok || !data || !data.ok) {
-                showErrorBanner((data && data.error) || "Aún no completas los LC requeridos.");
-                return;
-            }
-            await syncFromServer();
-            showGreenBanner(data.message || "VIP canjeado.");
-        }
-
-        async function sendVipChat() {
-            const msg = document.getElementById("vipChatInput").value.trim();
-            if (!msg) return;
-            const { res, data } = await apiFetch("/api/vip/chat/send", {
-                method: "POST",
-                body: JSON.stringify({ tg_id: Number(state.userId), message: msg })
-            });
-            if (!res.ok || !data || !data.ok) {
-                showErrorBanner((data && data.error) || "No se pudo enviar al Chat VIP.");
-                return;
-            }
-            document.getElementById("vipChatInput").value = "";
-            await syncFromServer();
         }
 
         function showUploadChannelResult(data) {
@@ -1692,60 +1730,64 @@
                 : `✅ Subido con éxito; puedes revisar en <strong>${chName}</strong>.`;
         }
 
-        async function submitSalesOrCoupon() {
-            const kind = document.getElementById("salesKindSelect").value;
-            const title = document.getElementById("salesTitle").value.trim();
-            const description = document.getElementById("salesDesc").value.trim();
-            const url = document.getElementById("salesUrl").value.trim();
-            if (!title && !description && !url) { showErrorBanner("Ingresa título, descripción o enlace."); return; }
-            const { res, data } = await apiFetch("/api/uploads/create", {
-                method: "POST",
-                body: JSON.stringify({ tg_id: Number(state.userId), kind, subtype: "tiktok_shop_y_mercado_libre", title, description, url, notes: description || title })
+        async function submitSalesOrCoupon(btnEl) {
+            await withButtonLock(btnEl, async () => {
+                const kind = document.getElementById("salesKindSelect").value;
+                const title = document.getElementById("salesTitle").value.trim();
+                const description = document.getElementById("salesDesc").value.trim();
+                const url = document.getElementById("salesUrl").value.trim();
+                if (!title && !description && !url) { showErrorBanner("Ingresa título, descripción o enlace."); return; }
+                const { res, data } = await apiFetch("/api/uploads/create", {
+                    method: "POST",
+                    body: JSON.stringify({ tg_id: Number(state.userId), kind, subtype: "tiktok_shop_y_mercado_libre", title, description, url, notes: description || title })
+                });
+                if (!res.ok || !data || !data.ok) {
+                    showErrorBanner((data && data.error) || "No se pudo publicar.");
+                    return;
+                }
+                document.getElementById("salesTitle").value = "";
+                document.getElementById("salesDesc").value = "";
+                document.getElementById("salesUrl").value = "";
+                addMove("Publicado en Shop/ML y Grupo", kind.toUpperCase());
+                showUploadChannelResult(data);
+                await syncFromServer();
+                showGreenBanner(data.message || "Publicado con éxito.");
             });
-            if (!res.ok || !data || !data.ok) {
-                showErrorBanner((data && data.error) || "No se pudo publicar.");
-                return;
-            }
-            document.getElementById("salesTitle").value = "";
-            document.getElementById("salesDesc").value = "";
-            document.getElementById("salesUrl").value = "";
-            addMove("Publicado en Shop/ML y Grupo", kind.toUpperCase());
-            showUploadChannelResult(data);
-            await syncFromServer();
-            showGreenBanner(data.message || "Publicado con éxito.");
         }
 
-        async function submitUpload(kind) {
-            let url = "", subtype = "", title = "", description = "", targetId = "", notes = "", vipBroadcastOnce = false;
-            if (kind === "videos") {
-                subtype = document.getElementById("videoSubtype").value;
-                title = document.getElementById("videoTitle").value.trim();
-                description = document.getElementById("videoDesc").value.trim();
-                url = document.getElementById("videoUrl").value.trim();
-                notes = description || title;
-            } else if (kind === "seguimiento") {
-                url = document.getElementById("followUrl").value.trim();
-                description = document.getElementById("followDesc").value.trim();
-                notes = description;
-            } else if (kind === "live") {
-                url = document.getElementById("liveUrl").value.trim();
-                targetId = document.getElementById("liveTargetId").value.trim();
-                const mode = document.getElementById("liveModeSelect").value;
-                subtype = mode;
-                vipBroadcastOnce = (mode === "vip_once");
-            }
-            const { res, data } = await apiFetch("/api/uploads/create", {
-                method: "POST",
-                body: JSON.stringify({ tg_id: Number(state.userId), kind, subtype, title, description, url, target_id: targetId, notes, vip_broadcast_once: vipBroadcastOnce })
+        async function submitUpload(kind, btnEl) {
+            await withButtonLock(btnEl, async () => {
+                let url = "", subtype = "", title = "", description = "", targetId = "", notes = "", vipBroadcastOnce = false;
+                if (kind === "videos") {
+                    subtype = document.getElementById("videoSubtype").value;
+                    title = document.getElementById("videoTitle").value.trim();
+                    description = document.getElementById("videoDesc").value.trim();
+                    url = document.getElementById("videoUrl").value.trim();
+                    notes = description || title;
+                } else if (kind === "seguimiento") {
+                    url = document.getElementById("followUrl").value.trim();
+                    description = document.getElementById("followDesc").value.trim();
+                    notes = description;
+                } else if (kind === "live") {
+                    url = document.getElementById("liveUrl").value.trim();
+                    targetId = document.getElementById("liveTargetId").value.trim();
+                    const mode = document.getElementById("liveModeSelect").value;
+                    subtype = mode;
+                    vipBroadcastOnce = (mode === "vip_once");
+                }
+                const { res, data } = await apiFetch("/api/uploads/create", {
+                    method: "POST",
+                    body: JSON.stringify({ tg_id: Number(state.userId), kind, subtype, title, description, url, target_id: targetId, notes, vip_broadcast_once: vipBroadcastOnce })
+                });
+                if (!res.ok || !data || !data.ok) {
+                    showErrorBanner((data && data.error) || "No se pudo guardar.");
+                    return;
+                }
+                addMove("Guardado en " + kind.toUpperCase(), "OK");
+                showUploadChannelResult(data);
+                await syncFromServer();
+                showGreenBanner(data.message || "Publicación guardada con éxito.");
             });
-            if (!res.ok || !data || !data.ok) {
-                showErrorBanner((data && data.error) || "No se pudo guardar.");
-                return;
-            }
-            addMove("Guardado en " + kind.toUpperCase(), "OK");
-            showUploadChannelResult(data);
-            await syncFromServer();
-            showGreenBanner(data.message || "Publicación guardada con éxito.");
         }
 
         function pauseOrResetTaskIfLeft() {
@@ -1764,20 +1806,20 @@
             const box = document.getElementById("taskChoiceButtons");
             if (state.currentTaskType === "seguimiento") {
                 box.innerHTML = `
-                    <button class="btn secondary" onclick="sendReport('solo_lo_vi', 2, false)">Solo lo vi (+2 LC)</button>
-                    <button class="btn" onclick="sendReport('la_segui', 5, true)">La seguí (+5 LC a revisión)</button>
+                    <button class="btn secondary" onclick="sendReport('solo_lo_vi', 2, false, this)">Solo lo vi (+2 LC)</button>
+                    <button class="btn" onclick="sendReport('la_segui', 5, true, this)">La seguí (+5 LC a revisión)</button>
                 `;
             } else if (state.currentTaskType === "live") {
                 box.innerHTML = `
-                    <button class="btn secondary" onclick="sendReport('solo_vi_live', 2, false)">Solo lo vi (+2 LC)</button>
-                    <button class="btn" onclick="sendReport('di_quiereme', 8, true)">Le di el Quiéreme (+8 LC a revisión)</button>
-                    <button class="btn" onclick="sendReport('quiereme_y_comparti', 12, true)">Quiéreme y compartí (+12 LC a revisión)</button>
+                    <button class="btn secondary" onclick="sendReport('solo_vi_live', 2, false, this)">Solo lo vi (+2 LC)</button>
+                    <button class="btn" onclick="sendReport('di_quiereme', 8, true, this)">Le di el Quiéreme (+8 LC a revisión)</button>
+                    <button class="btn" onclick="sendReport('quiereme_y_comparti', 12, true, this)">Quiéreme y compartí (+12 LC a revisión)</button>
                 `;
             } else {
                 box.innerHTML = `
-                    <button class="btn secondary" onclick="sendReport('solo_vi', 2, false)">Solo vi (+2 LC)</button>
-                    <button class="btn" onclick="sendReport('di_like', 4, true)">Le di like (+4 LC a revisión)</button>
-                    <button class="btn" onclick="sendReport('like_comparti_comente', 8, true)">Like, compartí y comenté (+8 LC a revisión)</button>
+                    <button class="btn secondary" onclick="sendReport('solo_vi', 2, false, this)">Solo vi (+2 LC)</button>
+                    <button class="btn" onclick="sendReport('di_like', 4, true, this)">Le di like (+4 LC a revisión)</button>
+                    <button class="btn" onclick="sendReport('like_comparti_comente', 8, true, this)">Like, compartí y comenté (+8 LC a revisión)</button>
                 `;
             }
         }
@@ -1820,31 +1862,33 @@
             }, 1000);
         }
 
-        async function sendReport(actionKey, rewardLc, needsApproval) {
-            if (taskElapsedSec < 25) { showErrorBanner("Debes completar los 25s sin salirte antes de reportar."); return; }
-            if (state.currentTaskOwnerId && state.currentTaskOwnerId !== "0" && String(state.currentTaskOwnerId) === String(state.userId)) {
-                showErrorBanner("No puedes reclamar puntos por tu propio contenido.");
-                return;
-            }
-            const displayName = state.tiktokDisplayName || state.officialId || state.handle;
-            const { res, data } = await apiFetch("/api/task/complete", {
-                method: "POST",
-                body: JSON.stringify({
-                    tg_id: Number(state.userId),
-                    task_id: state.currentTaskId + "_" + state.currentTaskType + "_" + Date.now(),
-                    owner_tg_id: Number(state.currentTaskOwnerId),
-                    reward_lc: rewardLc,
-                    require_approval: needsApproval,
-                    action_type: `${actionKey} • ${state.handle} (${displayName})`
-                })
+        async function sendReport(actionKey, rewardLc, needsApproval, btnEl) {
+            await withButtonLock(btnEl, async () => {
+                if (taskElapsedSec < 25) { showErrorBanner("Debes completar los 25s sin salirte antes de reportar."); return; }
+                if (state.currentTaskOwnerId && state.currentTaskOwnerId !== "0" && String(state.currentTaskOwnerId) === String(state.userId)) {
+                    showErrorBanner("No puedes reclamar puntos por tu propio contenido.");
+                    return;
+                }
+                const displayName = state.tiktokDisplayName || state.officialId || state.handle;
+                const { res, data } = await apiFetch("/api/task/complete", {
+                    method: "POST",
+                    body: JSON.stringify({
+                        tg_id: Number(state.userId),
+                        task_id: state.currentTaskId + "_" + state.currentTaskType + "_" + Date.now(),
+                        owner_tg_id: Number(state.currentTaskOwnerId),
+                        reward_lc: rewardLc,
+                        require_approval: needsApproval,
+                        action_type: `${actionKey} • ${state.handle} (${displayName})`
+                    })
+                });
+                if (res.ok && data && data.ok) {
+                    document.getElementById("reportActions").style.display = "none";
+                    document.getElementById("taskStatus").textContent = data.message || `Acreditado: +${rewardLc} LC`;
+                    await syncFromServer();
+                } else {
+                    showErrorBanner((data && data.error) || "No se pudo registrar la tarea.");
+                }
             });
-            if (res.ok && data && data.ok) {
-                document.getElementById("reportActions").style.display = "none";
-                document.getElementById("taskStatus").textContent = data.message || `Acreditado: +${rewardLc} LC`;
-                await syncFromServer();
-            } else {
-                showErrorBanner((data && data.error) || "No se pudo registrar la tarea.");
-            }
         }
 
         function prevAdgram() {
@@ -1859,77 +1903,104 @@
             renderAll();
         }
 
-        async function runAdsgramDiagnostic() {
-            const activeBlockId = getActiveAdsgramBlockId();
-            setAdsgramDiag(false, `Verificando /api/health y webhook /reward para bloque ${activeBlockId}...`);
-            try {
-                const { res: hRes, data: hData } = await apiFetch("/api/health");
-                const sdkPresent = Boolean(getAdsgramController(activeBlockId));
-                const webhookReady = Boolean(hData && hData.adsgram && hData.adsgram.reward_webhook_ready);
-                if (!hRes.ok || !webhookReady) { setAdsgramDiag(false, `Backend/webhook no respondió bien (HTTP ${hRes.status}).`); return; }
-                const adUrl = (state.monetization && state.monetization.adgram_url || "").trim();
-                const info = `Bloque ${activeBlockId} activo en backend • SDK JS en página: ${sdkPresent ? "SÍ" : "NO"} • Link configurado: ${adUrl ? "SÍ" : "NO"} • Webhook /reward: LISTO.`;
-                setAdsgramDiag(true, info);
-            } catch (e) { setAdsgramDiag(false, "Falla de red al consultar /api/health."); }
+        async function runAdsgramDiagnostic(btnEl) {
+            await withButtonLock(btnEl, async () => {
+                const activeBlockId = getActiveAdsgramBlockId();
+                setAdsgramDiag(false, `Verificando /api/health y webhook /reward para bloque ${activeBlockId}...`);
+                try {
+                    const { res: hRes, data: hData } = await apiFetch("/api/health");
+                    const sdkPresent = Boolean(getAdsgramController(activeBlockId));
+                    const webhookReady = Boolean(hData && hData.adsgram && hData.adsgram.reward_webhook_ready);
+                    if (!hRes.ok || !webhookReady) { setAdsgramDiag(false, `Backend/webhook no respondió bien (HTTP ${hRes.status}).`); return; }
+                    const adUrl = (state.monetization && state.monetization.adgram_url || "").trim();
+                    const info = `Bloque ${activeBlockId} activo en backend • SDK JS en página: ${sdkPresent ? "SÍ" : "NO"} • Link configurado: ${adUrl ? "SÍ" : "NO"} • Webhook /reward: LISTO.`;
+                    setAdsgramDiag(true, info);
+                } catch (e) { setAdsgramDiag(false, "Falla de red al consultar /api/health."); }
+            });
         }
 
-        async function claimAdgram() {
-            const activeBlockId = getActiveAdsgramBlockId();
-            const controller = getAdsgramController(activeBlockId);
-            const adUrl = (state.monetization && state.monetization.adgram_url || "").trim();
+        async function claimAdgram(btnEl) {
+            await withButtonLock(btnEl, async () => {
+                const activeBlockId = getActiveAdsgramBlockId();
+                const controller = getAdsgramController(activeBlockId);
+                const adUrl = (state.monetization && state.monetization.adgram_url || "").trim();
 
-            if (!controller) {
-                if (adUrl) openExternalUrl(adUrl);
-                setAdsgramDiag(false, `SDK de Adsgram no cargado para bloque ${activeBlockId}. Revisa el script en <head>.`);
-                showErrorBanner("SDK de Adsgram no disponible en esta vista.");
-                return;
-            }
-
-            setAdsgramDiag(false, `Mostrando anuncio Adsgram en bloque ${activeBlockId}...`);
-            try {
-                const result = await controller.show();
-                if (result && result.done === false) {
-                    setAdsgramDiag(false, "Cerraste o no completaste el anuncio; no se acreditó LC.");
+                if (!controller) {
+                    if (adUrl) openExternalUrl(adUrl);
+                    setAdsgramDiag(false, `SDK de Adsgram no cargado para bloque ${activeBlockId}. Revisa el script en <head>.`);
+                    showErrorBanner("SDK de Adsgram no disponible en esta vista.");
                     return;
                 }
-                const prevAds = Number(state.balanceAds || 0);
-                await syncFromServer();
-                const deltaAds = Math.max(0, Number(state.balanceAds || 0) - prevAds);
-                if (deltaAds > 0) {
-                    setAdsgramDiag(true, `Bloque ${activeBlockId} completado • +${deltaAds} LC acreditados por webhook /reward.`);
-                    showGreenBanner(`+${deltaAds} LC acreditados por Adsgram (${activeBlockId}).`);
-                } else {
-                    setAdsgramDiag(true, `Anuncio completado en bloque ${activeBlockId}. Saldo sincronizado (si no subió, revisa el callback /reward).`);
-                    showGreenBanner("Anuncio completado. Saldo sincronizado.");
+
+                setAdsgramDiag(false, `Mostrando anuncio Adsgram en bloque ${activeBlockId}...`);
+                try {
+                    const result = await controller.show();
+                    if (result && result.done === false) {
+                        setAdsgramDiag(false, "Cerraste o no completaste el anuncio; no se acreditó LC.");
+                        return;
+                    }
+                    const prevAds = Number(state.balanceAds || 0);
+                    await syncFromServer();
+                    const deltaAds = Math.max(0, Number(state.balanceAds || 0) - prevAds);
+                    if (deltaAds > 0) {
+                        setAdsgramDiag(true, `Bloque ${activeBlockId} completado • +${deltaAds} LC acreditados por webhook /reward.`);
+                        showGreenBanner(`+${deltaAds} LC acreditados por Adsgram (${activeBlockId}).`);
+                    } else {
+                        setAdsgramDiag(true, `Anuncio completado en bloque ${activeBlockId}. Saldo sincronizado (si no subió, revisa el callback /reward).`);
+                        showGreenBanner("Anuncio completado. Saldo sincronizado.");
+                    }
+                } catch (err) {
+                    const msg = (err && (err.description || err.message)) || "Anuncio cerrado o cancelado.";
+                    setAdsgramDiag(false, `Bloque ${activeBlockId}: ${msg}`);
+                    showErrorBanner(msg);
                 }
-            } catch (err) {
-                const msg = (err && (err.description || err.message)) || "Anuncio cerrado o cancelado.";
-                setAdsgramDiag(false, `Bloque ${activeBlockId}: ${msg}`);
-                showErrorBanner(msg);
-            }
+            });
         }
 
-        async function submitVipProof() {
-            const { res, data } = await apiFetch("/api/notifications/create", {
-                method: "POST",
-                body: JSON.stringify({ text: "Comprobante VIP de " + state.handle + " (+300 LC al aceptar)", notif_type: "vip_proof", actor_tg_id: Number(state.userId), reward_lc: state.vipPurchaseBonusLc })
+        async function submitVipProof(btnEl) {
+            await withButtonLock(btnEl, async () => {
+                const fileInput = document.getElementById("vipProofFile");
+                const file = fileInput && fileInput.files && fileInput.files[0];
+                let proofUrl = "";
+                if (file) {
+                    try {
+                        proofUrl = await uploadImageFile(file);
+                    } catch (e) {
+                        showErrorBanner(e.message || "No se pudo subir la captura del comprobante.");
+                        return;
+                    }
+                }
+                const payload = {
+                    text: "Comprobante VIP de " + state.handle + " (+300 LC al aceptar)" + (proofUrl ? " • Captura: " + proofUrl : ""),
+                    notif_type: "vip_proof",
+                    actor_tg_id: Number(state.userId),
+                    reward_lc: state.vipPurchaseBonusLc,
+                    proof_url: proofUrl
+                };
+                const { res, data } = await apiFetch("/api/notifications/create", {
+                    method: "POST",
+                    body: JSON.stringify(payload)
+                });
+                if (!res.ok || !data || !data.ok) { showErrorBanner((data && data.error) || "No se pudo enviar el comprobante."); return; }
+                if (fileInput) fileInput.value = "";
+                await syncFromServer();
+                showGreenBanner(proofUrl ? "Comprobante y captura enviados." : "Comprobante enviado.");
             });
-            if (!res.ok || !data || !data.ok) { showErrorBanner((data && data.error) || "No se pudo enviar el comprobante."); return; }
-            await syncFromServer();
-            showGreenBanner("Comprobante enviado.");
         }
 
-        async function redeemCoupon() {
-            const code = document.getElementById("couponCodeInput").value.trim();
-            if (!code) return;
-            const { res, data } = await apiFetch("/api/uploads/create", {
-                method: "POST",
-                body: JSON.stringify({ tg_id: Number(state.userId), kind: "cupon", subtype: "mercado_libre", notes: "Cupón ML: " + code })
+        async function redeemCoupon(btnEl) {
+            await withButtonLock(btnEl, async () => {
+                const code = document.getElementById("couponCodeInput").value.trim();
+                if (!code) return;
+                const { res, data } = await apiFetch("/api/uploads/create", {
+                    method: "POST",
+                    body: JSON.stringify({ tg_id: Number(state.userId), kind: "cupon", subtype: "mercado_libre", notes: "Cupón ML: " + code })
+                });
+                if (!res.ok || !data || !data.ok) { showErrorBanner((data && data.error) || "No se pudo canjear el cupón."); return; }
+                document.getElementById("couponCodeInput").value = "";
+                await syncFromServer();
+                showGreenBanner("Cupón registrado.");
             });
-            if (!res.ok || !data || !data.ok) { showErrorBanner((data && data.error) || "No se pudo canjear el cupón."); return; }
-            document.getElementById("couponCodeInput").value = "";
-            await syncFromServer();
-            showGreenBanner("Cupón registrado.");
         }
 
         async function updateSplitMode() {
@@ -1939,13 +2010,15 @@
             await syncFromServer();
         }
 
-        async function sendAgencyMessage() {
-            const txt = document.getElementById("agencyMsgInput").value.trim();
-            if (!txt) return;
-            const { res, data } = await apiFetch("/api/referrals/message", { method: "POST", body: JSON.stringify({ sender_tg_id: Number(state.userId), target_tg_id: 0, message: txt }) });
-            if (!res.ok || !data || !data.ok) { showErrorBanner((data && data.error) || "No se pudo enviar el mensaje."); return; }
-            document.getElementById("agencyMsgInput").value = "";
-            await syncFromServer();
+        async function sendAgencyMessage(btnEl) {
+            await withButtonLock(btnEl, async () => {
+                const txt = document.getElementById("agencyMsgInput").value.trim();
+                if (!txt) return;
+                const { res, data } = await apiFetch("/api/referrals/message", { method: "POST", body: JSON.stringify({ sender_tg_id: Number(state.userId), target_tg_id: 0, message: txt }) });
+                if (!res.ok || !data || !data.ok) { showErrorBanner((data && data.error) || "No se pudo enviar el mensaje."); return; }
+                document.getElementById("agencyMsgInput").value = "";
+                await syncFromServer();
+            });
         }
 
         function lookupUserByHandle() {
@@ -1958,69 +2031,82 @@
             box.innerHTML = `<strong>ID:</strong> ${escapeHtml(found.tg_id)} • <strong>TikTok:</strong> ${escapeHtml(found.tiktok_handle || "Sin vincular")} • <strong>Rol:</strong> ${escapeHtml(found.role)} • <strong>Saldo:</strong> ${escapeHtml(found.balance_main)} LC`;
         }
 
-        async function executeAdminOperation() {
-            const target = document.getElementById("admTargetInput").value.trim();
-            const operation = document.getElementById("admOperationSelect").value;
-            const agencyTarget = ((document.getElementById("admAgencyTargetInput") || {}).value || "").trim();
-            const value = document.getElementById("admValueInput").value.trim();
-            if (!target) return;
-            const { res, data } = await apiFetch("/api/admin/manage", { method: "POST", body: JSON.stringify({ operator_tg_id: Number(state.userId), target, operation, agency_target: agencyTarget, value }) });
-            if (res.ok && data && data.ok) { await syncFromServer(); if (data.message) showGreenBanner(data.message); }
-            else { showErrorBanner((data && data.error) || "Operación rechazada."); }
+        async function executeAdminOperation(btnEl) {
+            await withButtonLock(btnEl, async () => {
+                const target = document.getElementById("admTargetInput").value.trim();
+                const operation = document.getElementById("admOperationSelect").value;
+                const agencyTarget = ((document.getElementById("admAgencyTargetInput") || {}).value || "").trim();
+                const value = document.getElementById("admValueInput").value.trim();
+                if (!target) return;
+                const { res, data } = await apiFetch("/api/admin/manage", { method: "POST", body: JSON.stringify({ operator_tg_id: Number(state.userId), target, operation, agency_target: agencyTarget, value }) });
+                if (res.ok && data && data.ok) { await syncFromServer(); if (data.message) showGreenBanner(data.message); }
+                else { showErrorBanner((data && data.error) || "Operación rechazada."); }
+            });
         }
 
-        async function transferDirectLc() {
-            const target = document.getElementById("directUserId").value.trim();
-            const amt = Number(document.getElementById("directAmount").value || 0);
-            if (!target || !amt) return;
-            const { res, data } = await apiFetch("/api/admin/manage", { method: "POST", body: JSON.stringify({ operator_tg_id: Number(state.userId), target, operation: "dar_puntos", value: String(amt) }) });
-            if (!res.ok || !data || !data.ok) { showErrorBanner((data && data.error) || "No se pudo transferir."); return; }
-            document.getElementById("directAmount").value = "";
-            await syncFromServer();
-        }
-
-        async function toggleMyVipBadge() {
-            const nextVip = state.isVip ? "0" : "1";
-            const { res, data } = await apiFetch("/api/admin/manage", { method: "POST", body: JSON.stringify({ operator_tg_id: Number(state.userId), target: state.userId, operation: "set_vip_direct", value: nextVip }) });
-            if (!res.ok || !data || !data.ok) { showErrorBanner((data && data.error) || "No se pudo cambiar el estado VIP."); return; }
-            await syncFromServer();
-        }
-
-        async function exportDbBackup() {
-            const { res, data } = await apiFetch("/api/backup/export");
-            if (!res.ok || !data) { showErrorBanner("No se pudo exportar el respaldo."); return; }
-            const blob = new Blob([data.raw_json || "{}"], { type: "application/json" });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = "respaldo_comunidad_cw.json";
-            a.click();
-            URL.revokeObjectURL(url);
-        }
-
-        async function restoreDbBackup() {
-            const raw = document.getElementById("restoreDbInput").value.trim();
-            if (!raw) return;
-            let parsed;
-            try { parsed = JSON.parse(raw); } catch (e) { showErrorBanner("Respaldo JSON inválido."); return; }
-            if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-                showErrorBanner("El respaldo debe ser un objeto JSON.");
-                return;
-            }
-            if (!window.confirm("¿Restaurar la base de datos con este respaldo?")) return;
-            const { res, data } = await apiFetch("/api/backup/restore", { method: "POST", body: JSON.stringify(parsed) });
-            if (res.ok && data && data.ok) {
+        async function transferDirectLc(btnEl) {
+            await withButtonLock(btnEl, async () => {
+                const target = document.getElementById("directUserId").value.trim();
+                const amt = Number(document.getElementById("directAmount").value || 0);
+                if (!target || !amt) return;
+                const { res, data } = await apiFetch("/api/admin/manage", { method: "POST", body: JSON.stringify({ operator_tg_id: Number(state.userId), target, operation: "dar_puntos", value: String(amt) }) });
+                if (!res.ok || !data || !data.ok) { showErrorBanner((data && data.error) || "No se pudo transferir."); return; }
+                document.getElementById("directAmount").value = "";
                 await syncFromServer();
-                showGreenBanner("Respaldo restaurado.");
-            } else {
-                showErrorBanner((data && data.error) || "No se pudo restaurar.");
-            }
+            });
         }
 
-        async function resolveNotification(id, accepted) {
-            const { res, data } = await apiFetch("/api/notifications/resolve", { method: "POST", body: JSON.stringify({ id, accepted }) });
-            if (!res.ok || !data || !data.ok) { showErrorBanner((data && data.error) || "No se pudo resolver la notificación."); return; }
-            await syncFromServer();
+        async function toggleMyVipBadge(btnEl) {
+            await withButtonLock(btnEl, async () => {
+                const nextVip = state.isVip ? "0" : "1";
+                const { res, data } = await apiFetch("/api/admin/manage", { method: "POST", body: JSON.stringify({ operator_tg_id: Number(state.userId), target: state.userId, operation: "set_vip_direct", value: nextVip }) });
+                if (!res.ok || !data || !data.ok) { showErrorBanner((data && data.error) || "No se pudo cambiar el estado VIP."); return; }
+                await syncFromServer();
+            });
+        }
+
+        async function exportDbBackup(btnEl) {
+            await withButtonLock(btnEl, async () => {
+                const { res, data } = await apiFetch("/api/backup/export");
+                if (!res.ok || !data) { showErrorBanner("No se pudo exportar el respaldo."); return; }
+                const blob = new Blob([data.raw_json || "{}"], { type: "application/json" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = "respaldo_comunidad_cw.json";
+                a.click();
+                URL.revokeObjectURL(url);
+            });
+        }
+
+        async function restoreDbBackup(btnEl) {
+            await withButtonLock(btnEl, async () => {
+                const raw = document.getElementById("restoreDbInput").value.trim();
+                if (!raw) return;
+                let parsed;
+                try { parsed = JSON.parse(raw); } catch (e) { showErrorBanner("Respaldo JSON inválido."); return; }
+                if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+                    showErrorBanner("El respaldo debe ser un objeto JSON.");
+                    return;
+                }
+                if (!window.confirm("¿Restaurar la base de datos con este respaldo?")) return;
+                const bodyPayload = parsed.raw_json ? parsed : { raw_json: raw };
+                const { res, data } = await apiFetch("/api/backup/restore", { method: "POST", body: JSON.stringify(bodyPayload) });
+                if (res.ok && data && data.ok) {
+                    await syncFromServer();
+                    showGreenBanner("Respaldo restaurado.");
+                } else {
+                    showErrorBanner((data && data.error) || "No se pudo restaurar.");
+                }
+            });
+        }
+
+        async function resolveNotification(id, accepted, btnEl) {
+            await withButtonLock(btnEl, async () => {
+                const { res, data } = await apiFetch("/api/notifications/resolve", { method: "POST", body: JSON.stringify({ id, accepted }) });
+                if (!res.ok || !data || !data.ok) { showErrorBanner((data && data.error) || "No se pudo resolver la notificación."); return; }
+                await syncFromServer();
+            });
         }
 
         async function syncFromServer() {
@@ -2150,7 +2236,7 @@
             const promoFrame = document.getElementById("promoMediaFrame");
             const safePromoUrl = sanitizeUrl(state.promo.media_url, "lordcito.png");
             if (state.promo.media_type === "video") promoFrame.innerHTML = `<video src="${escapeHtml(safePromoUrl)}" controls autoplay muted loop></video>`;
-            else promoFrame.innerHTML = `<img id="promoPreviewImg" src="${escapeHtml(safePromoUrl)}" onerror="this.src='lordcito.png'" alt="Promo" />`;
+            else promoFrame.innerHTML = `<img id="promoPreviewImg" src="${escapeHtml(safePromoUrl)}" onerror="this.onerror=null;this.src='logo.png';" alt="Promo" />`;
             document.getElementById("promoTitleLabel").textContent = state.promo.title || "Promo Lordcito • Comunidad CW";
             document.getElementById("promoCaptionLabel").textContent = state.promo.caption || "";
 
@@ -2170,28 +2256,57 @@
                     .map(u => ({ ...u, _kind: u.kind === "seguimiento" ? "seguimiento" : "video" }))
             ];
 
-            document.getElementById("unifiedCarouselList").innerHTML = !mergedCarousel.length
-                ? `<p style="font-size:13px;color:var(--muted);">Sin publicaciones de otros usuarios en este momento (no ves tu propio contenido).</p>`
-                : mergedCarousel.map(u => {
-                    const creator = u.tiktok_handle || u.tg_id || "Creador";
+            const carouselEl = document.getElementById("unifiedCarouselList");
+            carouselEl.innerHTML = "";
+            if (!mergedCarousel.length) {
+                carouselEl.innerHTML = `<p style="font-size:13px;color:var(--muted);">Sin publicaciones de otros usuarios en este momento (no ves tu propio contenido).</p>`;
+            } else {
+                mergedCarousel.forEach(u => {
+                    const creator = String(u.tiktok_handle || u.tg_id || "Creador");
                     const titleText = String(u.title || u.notes || u.url || "Contenido");
                     const safeUrl = sanitizeUrl(u.url, "https://www.tiktok.com/");
                     const isLive = u._kind === "live";
                     const imgSrc = isLive ? generateLiveNowImage(creator) : sanitizeUrl(u.thumbnail, "lordcito.png");
                     const ownerAttr = Number(u.tg_id || 0);
-                    const kindAttr = escapeHtml(u._kind);
-                    return `
-                        <div class="carousel-slide">
-                            <div>
-                                <span class="${isLive ? "live-badge-top" : "pill vip-on"}">${isLive ? "🔴 EN VIVO AHORA" : (u._kind === "seguimiento" ? "SEGUIMIENTO" : "VIDEO")}</span>
-                                <img src="${escapeHtml(imgSrc)}" onerror="this.src='lordcito.png'" alt="${escapeHtml(titleText)}" class="live-card-thumb" />
-                                <strong style="display:block;margin-top:8px;color:var(--gold);">${escapeHtml(titleText)}</strong>
-                                <div style="font-size:12px;color:var(--muted);margin-top:4px;">De ${escapeHtml(creator)}</div>
-                            </div>
-                            <button class="btn" data-owner="${ownerAttr}" data-title="${escapeHtml(titleText)}" data-url="${escapeHtml(safeUrl)}" data-kind="${kindAttr}" onclick="startTaskTimer(Number(this.dataset.owner), this.dataset.title, this.dataset.url, this.dataset.kind)">Entrar</button>
-                        </div>
-                    `;
-                }).join("");
+                    const kindAttr = String(u._kind || "video");
+
+                    const slide = document.createElement("div");
+                    slide.className = "carousel-slide";
+
+                    const topWrap = document.createElement("div");
+                    const badge = document.createElement("span");
+                    badge.className = isLive ? "live-badge-top" : "pill vip-on";
+                    badge.textContent = isLive ? "🔴 EN VIVO AHORA" : (kindAttr === "seguimiento" ? "SEGUIMIENTO" : "VIDEO");
+
+                    const img = document.createElement("img");
+                    img.className = "live-card-thumb";
+                    img.src = imgSrc;
+                    img.alt = titleText;
+                    img.onerror = () => { img.onerror = null; img.src = "lordcito.png"; };
+
+                    const titleEl = document.createElement("strong");
+                    titleEl.style.display = "block";
+                    titleEl.style.marginTop = "8px";
+                    titleEl.style.color = "var(--gold)";
+                    titleEl.textContent = titleText;
+
+                    const creatorEl = document.createElement("div");
+                    creatorEl.style.fontSize = "12px";
+                    creatorEl.style.color = "var(--muted)";
+                    creatorEl.style.marginTop = "4px";
+                    creatorEl.textContent = `De ${creator}`;
+
+                    topWrap.append(badge, img, titleEl, creatorEl);
+
+                    const btn = document.createElement("button");
+                    btn.className = "btn";
+                    btn.textContent = "Entrar";
+                    btn.addEventListener("click", () => startTaskTimer(ownerAttr, titleText, safeUrl, kindAttr));
+
+                    slide.append(topWrap, btn);
+                    carouselEl.appendChild(slide);
+                });
+            }
 
             const ownUploads = (state.allUploads || []).filter(u => isOwnContentItem(u));
             const feedItems = (state.allUploads || []).filter(u => !isOwnContentItem(u));
@@ -2218,8 +2333,8 @@
                     <div class="list-item">
                         <span style="font-size:13px;">${escapeHtml(n.text)}</span>
                         <div style="display:flex;gap:6px;">
-                            <button class="btn approve" onclick="resolveNotification(${Number(n.id)}, true)">Aprobar</button>
-                            <button class="btn reject" onclick="resolveNotification(${Number(n.id)}, false)">No aprobar</button>
+                            <button class="btn approve" onclick="resolveNotification(${Number(n.id)}, true, this)">Aprobar</button>
+                            <button class="btn reject" onclick="resolveNotification(${Number(n.id)}, false, this)">No aprobar</button>
                         </div>
                     </div>
                 `).join("");
