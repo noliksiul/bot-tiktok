@@ -239,6 +239,12 @@ def get_conn() -> UnifiedDBWrapper:
     return UnifiedDBWrapper()
 
 
+def sql_not_banned(conn: UnifiedDBWrapper) -> str:
+    if conn.use_pg:
+        return "COALESCE(is_banned::text, '0') IN ('0', 'false', 'f')"
+    return "COALESCE(is_banned, 0) = 0"
+
+
 def _column_exists(conn: UnifiedDBWrapper, table: str, col: str) -> bool:
     if conn.use_pg:
         cur = conn.execute(
@@ -599,7 +605,7 @@ def _pick_no_referrer_assignee(conn: UnifiedDBWrapper, owner_flag: bool) -> int:
     if owner_flag:
         return OWNER_TELEGRAM_ID
     admins = conn.execute(
-        "SELECT tg_id FROM users WHERE role = 'admin' AND is_banned = 0 AND tg_id != ? ORDER BY tg_id ASC",
+        f"SELECT tg_id FROM users WHERE role = 'admin' AND {sql_not_banned(conn)} AND tg_id != ? ORDER BY tg_id ASC",
         (OWNER_TELEGRAM_ID,),
     ).fetchall()
     admin_ids = [int(r["tg_id"]) for r in admins]
@@ -758,7 +764,7 @@ def _apply_referral_commission_split(conn: UnifiedDBWrapper, actor_id: int, earn
     if members_pool > 0:
         mode = ref_owner["split_mode"] or "rendimiento"
         refs = conn.execute(
-            "SELECT tg_id, daily_done FROM users WHERE referred_by = ? AND is_banned = 0",
+            f"SELECT tg_id, daily_done FROM users WHERE referred_by = ? AND {sql_not_banned(conn)}",
             (ref_owner_id,),
         ).fetchall()
         if refs:
