@@ -97,6 +97,13 @@ CHAT_IDS: Dict[str, int] = {
     "vip_group": -5473288922,
 }
 
+CHANNEL_URLS: Dict[str, str] = {
+    "sales_shop_ml": "https://t.me/c/4474995200/1",
+    "general_feed": "https://t.me/c/3468913370/1",
+    "cotorreo_chat": "https://t.me/c/5060781672/1",
+    "noticias": "https://t.me/c/5996967004/1",
+}
+
 CHANNEL_NAMES: Dict[str, str] = {
     "sales_shop_ml": "Canal de Ofertas TikTok Shop y Mercado Libre",
     "general_feed": "Canal General Comunidad CW",
@@ -144,6 +151,15 @@ def is_owner_or_admin(row: Any) -> bool:
 def has_vip_active(row: Any) -> bool:
     role = (row["role"] or "").lower()
     return bool(row["vip_active"]) or role in ("vip", "admin", "dueno")
+
+
+def resolve_user_avatar_url(row: Any) -> str:
+    acc_type = (row["account_type"] or "persona").lower()
+    custom_avatar = (row["custom_avatar"] or "").strip()
+    group_image = (row["group_image"] or "").strip()
+    if acc_type == "persona":
+        return custom_avatar or group_image or "/lordcito.png"
+    return group_image or custom_avatar or "/lordcito.png"
 
 
 def resolve_asset_file(filename: str) -> Optional[str]:
@@ -1125,9 +1141,16 @@ def adsgram_reward_webhook():
     )
     ok, msg, reward_lc = credit_adsgram_reward(str(userid))
     if not ok:
-        return jsonify({"ok": False, "error": msg}), 400
+        return jsonify({
+            "ok": False,
+            "stage": "webhook_validation",
+            "platform_id": ADSGRAM_PLATFORM_ID,
+            "block_id": ADSGRAM_BLOCK_ID,
+            "error": msg,
+        }), 400
     return jsonify({
         "ok": True,
+        "stage": "reward_credited",
         "platform_id": ADSGRAM_PLATFORM_ID,
         "block_id": ADSGRAM_BLOCK_ID,
         "userid": str(userid),
@@ -1146,8 +1169,11 @@ def web_health():
                 "platform_id": ADSGRAM_PLATFORM_ID,
                 "block_id": ADSGRAM_BLOCK_ID,
                 "reward_lc": ADSGRAM_REWARD_LC,
+                "reward_webhook_ready": True,
+                "reward_url_template": f"{WEBAPP_URL}/reward?userid=[userId]",
             },
             "channels": CHAT_IDS,
+            "channel_urls": CHANNEL_URLS,
             "owner_id": OWNER_TELEGRAM_ID,
         }
     )
@@ -1212,7 +1238,13 @@ def web_onboarding_save():
     )
     if not ok:
         return jsonify({"ok": False, "error": msg}), 400
-    return jsonify({"ok": True, "onboarding_completed": True, "message": msg})
+    updated_user = ensure_user(tg_id)
+    return jsonify({
+        "ok": True,
+        "onboarding_completed": True,
+        "avatar_url": resolve_user_avatar_url(updated_user),
+        "message": msg,
+    })
 
 
 @flask_app.route("/api/profile/update", methods=["POST"])
@@ -1271,7 +1303,12 @@ def web_profile_update():
                      "Actualizó su nombre o imagen en la Mini App", 0, now)
         conn.commit()
 
-    return jsonify({"ok": True, "message": "Nombre e imagen actualizados y visibles en tu perfil."})
+    updated_user = ensure_user(tg_id)
+    return jsonify({
+        "ok": True,
+        "avatar_url": resolve_user_avatar_url(updated_user),
+        "message": "Nombre e imagen actualizados y visibles en tu perfil.",
+    })
 
 
 @flask_app.route("/api/no-tg/create", methods=["POST"])
@@ -1666,6 +1703,7 @@ def web_state(tg_id: int):
     user_dict["is_owner"] = is_owner(tg_id)
     user_dict["is_admin"] = is_owner_or_admin(user)
     user_dict["has_vip"] = has_vip_active(user)
+    user_dict["avatar_url"] = resolve_user_avatar_url(user)
     onboarding_completed = bool((user["tiktok_official_id"] or "").strip())
 
     return jsonify(
@@ -1686,6 +1724,8 @@ def web_state(tg_id: int):
                 "platform_id": ADSGRAM_PLATFORM_ID,
                 "block_id": ADSGRAM_BLOCK_ID,
                 "reward_lc": ADSGRAM_REWARD_LC,
+                "reward_webhook_ready": True,
+                "reward_url_template": f"{WEBAPP_URL}/reward?userid=[userId]",
             },
             "tiktok_groups": {
                 "no_tg": TIKTOK_NO_TG_GROUP_URL,
@@ -1731,6 +1771,7 @@ def web_state(tg_id: int):
             "sales_uploads_count": sales_uploads_count,
             "users_directory": all_users,
             "channels": CHAT_IDS,
+            "channel_urls": CHANNEL_URLS,
         }
     )
 
@@ -1776,12 +1817,10 @@ def web_uploads_create():
         cost_lc = 0
 
     is_shop_or_ml = kind in ("ventas", "cupon", "producto")
-    target_chat_id = CHAT_IDS["sales_shop_ml"] if is_shop_or_ml else CHAT_IDS["general_feed"]
-    target_channel_name = (
-        CHANNEL_NAMES["sales_shop_ml"]
-        if is_shop_or_ml
-        else CHANNEL_NAMES["general_feed"]
-    )
+    channel_key = "sales_shop_ml" if is_shop_or_ml else "general_feed"
+    target_chat_id = CHAT_IDS[channel_key]
+    target_channel_name = CHANNEL_NAMES[channel_key]
+    target_channel_url = CHANNEL_URLS[channel_key]
 
     with get_conn() as conn:
         if is_shop_or_ml and not is_owner(tg_id) and not is_vip:
@@ -1942,8 +1981,7 @@ def web_uploads_create():
 
     costo_texto = f"Se te descontaron {cost_lc} LC." if cost_lc > 0 else "No se descontaron puntos (0 LC)."
     confirm_msg = (
-        f"✅ ¡Se realizó con éxito! {costo_texto} "
-        f"Ya lo puedes ver reflejado en {target_channel_name} y en el feed general."
+        f"Subido con éxito; puedes revisar en {target_channel_name}. {costo_texto}"
     )
 
     return jsonify(
@@ -1954,6 +1992,7 @@ def web_uploads_create():
             "cost_lc": cost_lc,
             "channel_sent": sent_ok,
             "target_channel_name": target_channel_name,
+            "channel_url": target_channel_url,
             "expires_at": expires_at,
             "message": confirm_msg,
         }
@@ -2365,15 +2404,15 @@ def build_welcome_keyboard() -> InlineKeyboardMarkup:
     rows: List[List[InlineKeyboardButton]] = [
         [
             InlineKeyboardButton("🛒 Ventas (Shop / ML)",
-                                 url="https://t.me/c/4474995200/1"),
+                                 url=CHANNEL_URLS["sales_shop_ml"]),
             InlineKeyboardButton("📢 Avisos y Noticias CW",
-                                 url="https://t.me/c/5996967004/1"),
+                                 url=CHANNEL_URLS["noticias"]),
         ],
         [
             InlineKeyboardButton("💬 Amistad, Amor y Chismesito",
-                                 url="https://t.me/c/5060781672/1"),
+                                 url=CHANNEL_URLS["cotorreo_chat"]),
             InlineKeyboardButton(
-                "📺 Canal General", url="https://t.me/c/3468913370/1"),
+                "📺 Canal General", url=CHANNEL_URLS["general_feed"]),
         ],
         [
             InlineKeyboardButton(
