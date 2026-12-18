@@ -1205,6 +1205,7 @@
                 tgWebApp.expand();
             } catch (e) { }
         }
+        const tgInitData = (tgWebApp && tgWebApp.initData) || "";
         const tgUser = (tgWebApp && tgWebApp.initDataUnsafe && tgWebApp.initDataUnsafe.user) || null;
         const activeTgId = String((tgUser && tgUser.id) || urlParams.get("uid") || OWNER_ID);
         const ONBOARD_CACHE_KEY = "cw_onboarded_" + activeTgId;
@@ -1217,9 +1218,12 @@
             pt: { subtitleSuffix: "Avisos, amizade, fofocas e memes", savedGreen: "✅ Sucesso! Seu cadastro foi salvo. Bem-vindo ao Início com o Lordcito." }
         };
 
-        const cachedAvatar = (() => { try { return localStorage.getItem(AVATAR_CACHE_KEY) || ""; } catch (e) { return ""; } })();
-        const cachedOnboarded = (() => { try { return localStorage.getItem(ONBOARD_CACHE_KEY) === "1"; } catch (e) { return false; } })();
-        const cachedTtName = (() => { try { return localStorage.getItem(TT_NAME_CACHE_KEY) || ""; } catch (e) { return ""; } })();
+        const safeStorageGet = (key) => { try { return localStorage.getItem(key) || ""; } catch (e) { return ""; } };
+        const safeStorageSet = (key, val) => { try { localStorage.setItem(key, val); } catch (e) { } };
+
+        const cachedAvatar = safeStorageGet(AVATAR_CACHE_KEY);
+        const cachedOnboarded = safeStorageGet(ONBOARD_CACHE_KEY) === "1";
+        const cachedTtName = safeStorageGet(TT_NAME_CACHE_KEY);
 
         const state = {
             lang: "es",
@@ -1230,9 +1234,9 @@
             accountType: "persona",
             agencyName: "Agencia Nolik / CW",
             userId: activeTgId,
-            isOwner: activeTgId === OWNER_ID,
-            isAdmin: activeTgId === OWNER_ID,
-            isVip: true,
+            isOwner: false,
+            isAdmin: false,
+            isVip: false,
             avatarUrl: cachedAvatar || "lordcito.png",
             customAvatar: cachedAvatar || "",
             groupImage: "",
@@ -1275,6 +1279,8 @@
         };
 
         let adsgramController = null;
+        let timerHandle = null;
+        let taskElapsedSec = 0;
 
         function escapeHtml(val) {
             return String(val ?? "")
@@ -1288,10 +1294,30 @@
         function sanitizeUrl(url, fallback = "") {
             const clean = String(url || "").trim();
             if (!clean) return fallback;
-            if (/^(https?:\/\/|\/|[a-zA-Z0-9_-]+\.(png|jpg|jpeg|webp|gif|mp4|webm))$/i.test(clean)) {
+            if (/^[a-zA-Z0-9._-]+\.(png|jpg|jpeg|webp|gif|mp4|webm)$/i.test(clean)) {
                 return clean;
             }
+            try {
+                const parsed = new URL(clean, window.location.origin);
+                if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+                    return parsed.href;
+                }
+            } catch (e) { }
             return fallback;
+        }
+
+        async function apiFetch(path, options = {}) {
+            const headers = new Headers(options.headers || {});
+            if (tgInitData && !headers.has("X-Telegram-Init-Data")) {
+                headers.set("X-Telegram-Init-Data", tgInitData);
+            }
+            if (!(options.body instanceof FormData) && !headers.has("Content-Type")) {
+                headers.set("Content-Type", "application/json");
+            }
+            const res = await fetch(path, { ...options, headers });
+            let data = null;
+            try { data = await res.json(); } catch (e) { data = null; }
+            return { res, data };
         }
 
         function getActiveAdsgramBlockId() {
@@ -1373,7 +1399,7 @@
             state.avatarUrl = clean;
             const avatarEl = document.getElementById("userAvatar");
             if (avatarEl) avatarEl.src = clean;
-            try { localStorage.setItem(AVATAR_CACHE_KEY, clean); } catch (e) { }
+            safeStorageSet(AVATAR_CACHE_KEY, clean);
         }
 
         function setOnboardingCardVisible(show) {
@@ -1466,17 +1492,21 @@
             try {
                 const fd = new FormData();
                 fd.append("file", file);
-                const upRes = await fetch("/api/upload/image", { method: "POST", body: fd });
-                const upData = await upRes.json();
-                if (!upRes.ok || !upData.ok) { showErrorBanner(upData.error || "No se pudo subir la foto."); return; }
+                const { res: upRes, data: upData } = await apiFetch("/api/upload/image", { method: "POST", body: fd });
+                if (!upRes.ok || !upData || !upData.ok) {
+                    showErrorBanner((upData && upData.error) || "No se pudo subir la foto.");
+                    return;
+                }
 
-                const saveRes = await fetch("/api/profile/update", {
+                const { res: saveRes, data: saveData } = await apiFetch("/api/profile/update", {
                     method: "POST",
-                    headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ tg_id: Number(state.userId), image_url: upData.url })
                 });
-                const saveData = await saveRes.json();
-                applyAvatarEverywhere((saveData && saveData.avatar_url) || upData.url);
+                if (!saveRes.ok || !saveData || !saveData.ok) {
+                    showErrorBanner((saveData && saveData.error) || "No se pudo guardar la foto.");
+                    return;
+                }
+                applyAvatarEverywhere(saveData.avatar_url || upData.url);
                 inputEl.value = "";
                 await syncFromServer();
                 showGreenBanner("✅ Foto de perfil actualizada.");
@@ -1489,12 +1519,15 @@
             const inp = document.getElementById("tiktokDisplayNameInput");
             const val = ((inp && inp.value) || "").trim();
             state.tiktokDisplayName = val;
-            try { localStorage.setItem(TT_NAME_CACHE_KEY, val); } catch (e) { }
-            await fetch("/api/profile/update", {
+            safeStorageSet(TT_NAME_CACHE_KEY, val);
+            const { res, data } = await apiFetch("/api/profile/update", {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ tg_id: Number(state.userId), display_name: val })
             });
+            if (!res.ok || !data || !data.ok) {
+                showErrorBanner((data && data.error) || "No se pudo guardar el nombre.");
+                return;
+            }
             renderAll();
             showGreenBanner("✅ Nombre de TikTok guardado para tu perfil y notificaciones.");
         }
@@ -1504,22 +1537,23 @@
             const tiktok_official_id = document.getElementById("onboardOfficialId").value.trim();
             const agency_name = document.getElementById("onboardGroupName").value.trim();
             if (!tiktok_official_id) { showErrorBanner("Falta tu ID o @usuario oficial de TikTok."); return; }
-            const res = await fetch("/api/onboarding/save", {
+            const { res, data } = await apiFetch("/api/onboarding/save", {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ tg_id: Number(state.userId), account_type, tiktok_official_id, agency_name })
             });
-            const data = await res.json();
-            if (!res.ok || !data.ok) { showErrorBanner(data.error || "No se pudo guardar el registro."); return; }
+            if (!res.ok || !data || !data.ok) {
+                showErrorBanner((data && data.error) || "No se pudo guardar el registro.");
+                return;
+            }
 
             state.onboardingCompleted = true;
-            try { localStorage.setItem(ONBOARD_CACHE_KEY, "1"); } catch (e) { }
+            safeStorageSet(ONBOARD_CACHE_KEY, "1");
             setOnboardingCardVisible(false);
 
             addMove("Registro guardado (" + account_type + ")", tiktok_official_id);
             await syncFromServer();
             switchNav("sec-inicio", document.querySelector(".nav-btn"));
-            showGreenBanner((I18N[state.lang] && I18N[state.lang].savedGreen) || ("✅ " + data.message));
+            showGreenBanner((I18N[state.lang] && I18N[state.lang].savedGreen) || ("✅ " + (data.message || "Registro guardado.")));
         }
 
         function switchNav(sectionId, btnEl) {
@@ -1589,13 +1623,16 @@
             const promo_catalog_title = document.getElementById("catalogTitleInput").value.trim() || "Ofertas Destacadas Estilo Catálogo";
             const promo_catalog_items = document.getElementById("catalogItemsInput").value.trim() || state.monetization.promo_catalog_items;
             const video_ad_url = document.getElementById("monVideoUrlInput").value.trim();
-            const res = await fetch("/api/monetization/save", {
+            const { res, data } = await apiFetch("/api/monetization/save", {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ adgram_url, other_monet_url, promo_catalog_title, promo_catalog_items, video_ad_url })
             });
-            const data = await res.json();
-            if (data.ok) { await syncFromServer(); showGreenBanner("Bloque de monetización guardado."); }
+            if (res.ok && data && data.ok) {
+                await syncFromServer();
+                showGreenBanner("Bloque de monetización guardado.");
+            } else {
+                showErrorBanner((data && data.error) || "No se pudo guardar el bloque.");
+            }
         }
 
         async function savePromoAsset() {
@@ -1603,37 +1640,42 @@
             const mediaType = document.getElementById("promoTypeSelect").value;
             const mediaUrl = document.getElementById("promoUrlInput").value.trim() || "lordcito.png";
             const caption = document.getElementById("promoCaptionInput").value.trim() || state.promo.caption;
-            const res = await fetch("/api/promo/update", {
+            const { res, data } = await apiFetch("/api/promo/update", {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ title, media_type: mediaType, media_url: mediaUrl, caption })
             });
-            const data = await res.json();
-            if (data.ok) await syncFromServer();
+            if (res.ok && data && data.ok) {
+                await syncFromServer();
+                showGreenBanner("Promoción actualizada.");
+            } else {
+                showErrorBanner((data && data.error) || "No se pudo actualizar la promoción.");
+            }
         }
 
         async function claimFreeVipWithLc() {
-            const res = await fetch("/api/vip/claim-free", {
+            const { res, data } = await apiFetch("/api/vip/claim-free", {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ tg_id: Number(state.userId) })
             });
-            const data = await res.json();
-            if (!data.ok) { showErrorBanner(data.error || "Aún no completas los LC requeridos."); return; }
+            if (!res.ok || !data || !data.ok) {
+                showErrorBanner((data && data.error) || "Aún no completas los LC requeridos.");
+                return;
+            }
             await syncFromServer();
-            showGreenBanner(data.message);
+            showGreenBanner(data.message || "VIP canjeado.");
         }
 
         async function sendVipChat() {
             const msg = document.getElementById("vipChatInput").value.trim();
             if (!msg) return;
-            const res = await fetch("/api/vip/chat/send", {
+            const { res, data } = await apiFetch("/api/vip/chat/send", {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ tg_id: Number(state.userId), message: msg })
             });
-            const data = await res.json();
-            if (!data.ok) { showErrorBanner(data.error || "No se pudo enviar al Chat VIP."); return; }
+            if (!res.ok || !data || !data.ok) {
+                showErrorBanner((data && data.error) || "No se pudo enviar al Chat VIP.");
+                return;
+            }
             document.getElementById("vipChatInput").value = "";
             await syncFromServer();
         }
@@ -1656,20 +1698,21 @@
             const description = document.getElementById("salesDesc").value.trim();
             const url = document.getElementById("salesUrl").value.trim();
             if (!title && !description && !url) { showErrorBanner("Ingresa título, descripción o enlace."); return; }
-            const res = await fetch("/api/uploads/create", {
+            const { res, data } = await apiFetch("/api/uploads/create", {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ tg_id: Number(state.userId), kind, subtype: "tiktok_shop_y_mercado_libre", title, description, url, notes: description || title })
             });
-            const data = await res.json();
-            if (!res.ok || !data.ok) { showErrorBanner(data.error || "No se pudo publicar."); return; }
+            if (!res.ok || !data || !data.ok) {
+                showErrorBanner((data && data.error) || "No se pudo publicar.");
+                return;
+            }
             document.getElementById("salesTitle").value = "";
             document.getElementById("salesDesc").value = "";
             document.getElementById("salesUrl").value = "";
             addMove("Publicado en Shop/ML y Grupo", kind.toUpperCase());
             showUploadChannelResult(data);
             await syncFromServer();
-            showGreenBanner(data.message);
+            showGreenBanner(data.message || "Publicado con éxito.");
         }
 
         async function submitUpload(kind) {
@@ -1691,21 +1734,19 @@
                 subtype = mode;
                 vipBroadcastOnce = (mode === "vip_once");
             }
-            const res = await fetch("/api/uploads/create", {
+            const { res, data } = await apiFetch("/api/uploads/create", {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ tg_id: Number(state.userId), kind, subtype, title, description, url, target_id: targetId, notes, vip_broadcast_once: vipBroadcastOnce })
             });
-            const data = await res.json();
-            if (!res.ok || !data.ok) { showErrorBanner(data.error || "No se pudo guardar."); return; }
+            if (!res.ok || !data || !data.ok) {
+                showErrorBanner((data && data.error) || "No se pudo guardar.");
+                return;
+            }
             addMove("Guardado en " + kind.toUpperCase(), "OK");
             showUploadChannelResult(data);
             await syncFromServer();
             showGreenBanner(data.message || "Publicación guardada con éxito.");
         }
-
-        let timerHandle = null;
-        let taskElapsedSec = 0;
 
         function pauseOrResetTaskIfLeft() {
             if (!timerHandle) return;
@@ -1786,9 +1827,8 @@
                 return;
             }
             const displayName = state.tiktokDisplayName || state.officialId || state.handle;
-            const res = await fetch("/api/task/complete", {
+            const { res, data } = await apiFetch("/api/task/complete", {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     tg_id: Number(state.userId),
                     task_id: state.currentTaskId + "_" + state.currentTaskType + "_" + Date.now(),
@@ -1798,13 +1838,12 @@
                     action_type: `${actionKey} • ${state.handle} (${displayName})`
                 })
             });
-            const data = await res.json();
-            if (data.ok) {
+            if (res.ok && data && data.ok) {
                 document.getElementById("reportActions").style.display = "none";
                 document.getElementById("taskStatus").textContent = data.message || `Acreditado: +${rewardLc} LC`;
                 await syncFromServer();
             } else {
-                showErrorBanner(data.error || "No se pudo registrar la tarea.");
+                showErrorBanner((data && data.error) || "No se pudo registrar la tarea.");
             }
         }
 
@@ -1824,8 +1863,7 @@
             const activeBlockId = getActiveAdsgramBlockId();
             setAdsgramDiag(false, `Verificando /api/health y webhook /reward para bloque ${activeBlockId}...`);
             try {
-                const hRes = await fetch("/api/health");
-                const hData = await hRes.json();
+                const { res: hRes, data: hData } = await apiFetch("/api/health");
                 const sdkPresent = Boolean(getAdsgramController(activeBlockId));
                 const webhookReady = Boolean(hData && hData.adsgram && hData.adsgram.reward_webhook_ready);
                 if (!hRes.ok || !webhookReady) { setAdsgramDiag(false, `Backend/webhook no respondió bien (HTTP ${hRes.status}).`); return; }
@@ -1872,11 +1910,11 @@
         }
 
         async function submitVipProof() {
-            await fetch("/api/notifications/create", {
+            const { res, data } = await apiFetch("/api/notifications/create", {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ text: "Comprobante VIP de " + state.handle + " (+300 LC al aceptar)", notif_type: "vip_proof", actor_tg_id: Number(state.userId), reward_lc: state.vipPurchaseBonusLc })
             });
+            if (!res.ok || !data || !data.ok) { showErrorBanner((data && data.error) || "No se pudo enviar el comprobante."); return; }
             await syncFromServer();
             showGreenBanner("Comprobante enviado.");
         }
@@ -1884,25 +1922,28 @@
         async function redeemCoupon() {
             const code = document.getElementById("couponCodeInput").value.trim();
             if (!code) return;
-            await fetch("/api/uploads/create", {
+            const { res, data } = await apiFetch("/api/uploads/create", {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ tg_id: Number(state.userId), kind: "cupon", subtype: "mercado_libre", notes: "Cupón ML: " + code })
             });
+            if (!res.ok || !data || !data.ok) { showErrorBanner((data && data.error) || "No se pudo canjear el cupón."); return; }
             document.getElementById("couponCodeInput").value = "";
             await syncFromServer();
+            showGreenBanner("Cupón registrado.");
         }
 
         async function updateSplitMode() {
             const mode = document.getElementById("splitModeSelect").value;
-            await fetch("/api/referrals/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tg_id: Number(state.userId), split_mode: mode }) });
+            const { res, data } = await apiFetch("/api/referrals/config", { method: "POST", body: JSON.stringify({ tg_id: Number(state.userId), split_mode: mode }) });
+            if (!res.ok || !data || !data.ok) { showErrorBanner((data && data.error) || "No se pudo actualizar el reparto."); return; }
             await syncFromServer();
         }
 
         async function sendAgencyMessage() {
             const txt = document.getElementById("agencyMsgInput").value.trim();
             if (!txt) return;
-            await fetch("/api/referrals/message", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sender_tg_id: Number(state.userId), target_tg_id: 0, message: txt }) });
+            const { res, data } = await apiFetch("/api/referrals/message", { method: "POST", body: JSON.stringify({ sender_tg_id: Number(state.userId), target_tg_id: 0, message: txt }) });
+            if (!res.ok || !data || !data.ok) { showErrorBanner((data && data.error) || "No se pudo enviar el mensaje."); return; }
             document.getElementById("agencyMsgInput").value = "";
             await syncFromServer();
         }
@@ -1923,30 +1964,31 @@
             const agencyTarget = ((document.getElementById("admAgencyTargetInput") || {}).value || "").trim();
             const value = document.getElementById("admValueInput").value.trim();
             if (!target) return;
-            const res = await fetch("/api/admin/manage", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ operator_tg_id: Number(state.userId), target, operation, agency_target: agencyTarget, value }) });
-            const data = await res.json();
-            if (data.ok) { await syncFromServer(); if (data.message) showGreenBanner(data.message); }
-            else if (data.error) { showErrorBanner(data.error); }
+            const { res, data } = await apiFetch("/api/admin/manage", { method: "POST", body: JSON.stringify({ operator_tg_id: Number(state.userId), target, operation, agency_target: agencyTarget, value }) });
+            if (res.ok && data && data.ok) { await syncFromServer(); if (data.message) showGreenBanner(data.message); }
+            else { showErrorBanner((data && data.error) || "Operación rechazada."); }
         }
 
         async function transferDirectLc() {
             const target = document.getElementById("directUserId").value.trim();
             const amt = Number(document.getElementById("directAmount").value || 0);
             if (!target || !amt) return;
-            await fetch("/api/admin/manage", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ operator_tg_id: Number(state.userId), target, operation: "dar_puntos", value: String(amt) }) });
+            const { res, data } = await apiFetch("/api/admin/manage", { method: "POST", body: JSON.stringify({ operator_tg_id: Number(state.userId), target, operation: "dar_puntos", value: String(amt) }) });
+            if (!res.ok || !data || !data.ok) { showErrorBanner((data && data.error) || "No se pudo transferir."); return; }
             document.getElementById("directAmount").value = "";
             await syncFromServer();
         }
 
         async function toggleMyVipBadge() {
             const nextVip = state.isVip ? "0" : "1";
-            await fetch("/api/admin/manage", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ operator_tg_id: Number(state.userId), target: state.userId, operation: "set_vip_direct", value: nextVip }) });
+            const { res, data } = await apiFetch("/api/admin/manage", { method: "POST", body: JSON.stringify({ operator_tg_id: Number(state.userId), target: state.userId, operation: "set_vip_direct", value: nextVip }) });
+            if (!res.ok || !data || !data.ok) { showErrorBanner((data && data.error) || "No se pudo cambiar el estado VIP."); return; }
             await syncFromServer();
         }
 
         async function exportDbBackup() {
-            const res = await fetch("/api/backup/export");
-            const data = await res.json();
+            const { res, data } = await apiFetch("/api/backup/export");
+            if (!res.ok || !data) { showErrorBanner("No se pudo exportar el respaldo."); return; }
             const blob = new Blob([data.raw_json || "{}"], { type: "application/json" });
             const url = URL.createObjectURL(blob);
             const a = document.createElement("a");
@@ -1961,21 +2003,34 @@
             if (!raw) return;
             let parsed;
             try { parsed = JSON.parse(raw); } catch (e) { showErrorBanner("Respaldo JSON inválido."); return; }
-            const res = await fetch("/api/backup/restore", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(parsed) });
-            const data = await res.json();
-            if (data.ok) await syncFromServer();
+            if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+                showErrorBanner("El respaldo debe ser un objeto JSON.");
+                return;
+            }
+            if (!window.confirm("¿Restaurar la base de datos con este respaldo?")) return;
+            const { res, data } = await apiFetch("/api/backup/restore", { method: "POST", body: JSON.stringify(parsed) });
+            if (res.ok && data && data.ok) {
+                await syncFromServer();
+                showGreenBanner("Respaldo restaurado.");
+            } else {
+                showErrorBanner((data && data.error) || "No se pudo restaurar.");
+            }
         }
 
         async function resolveNotification(id, accepted) {
-            await fetch("/api/notifications/resolve", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, accepted }) });
+            const { res, data } = await apiFetch("/api/notifications/resolve", { method: "POST", body: JSON.stringify({ id, accepted }) });
+            if (!res.ok || !data || !data.ok) { showErrorBanner((data && data.error) || "No se pudo resolver la notificación."); return; }
             await syncFromServer();
         }
 
         async function syncFromServer() {
             try {
-                const res = await fetch("/api/state/" + encodeURIComponent(state.userId));
-                const data = await res.json();
-                if (!data.ok) return;
+                const { res, data } = await apiFetch("/api/state/" + encodeURIComponent(state.userId));
+                if (!res.ok || !data || !data.ok) {
+                    showErrorBanner((data && data.error) || `Error al sincronizar (HTTP ${res.status}).`);
+                    renderAll();
+                    return;
+                }
                 state.totalUsers = data.total_users || 0;
                 state.alertsCount = data.alerts_count || 0;
                 state.notifications = data.notifications || [];
@@ -2022,9 +2077,9 @@
 
                     const isRegistered = Boolean(data.onboarding_completed) || Boolean(state.officialId);
                     state.onboardingCompleted = isRegistered;
-                    try { localStorage.setItem(ONBOARD_CACHE_KEY, isRegistered ? "1" : "0"); } catch (e) { }
+                    safeStorageSet(ONBOARD_CACHE_KEY, isRegistered ? "1" : "0");
 
-                    state.isOwner = Boolean(data.user.is_owner) || String(data.user.tg_id) === OWNER_ID;
+                    state.isOwner = Boolean(data.user.is_owner);
                     state.isAdmin = Boolean(data.user.is_admin) || state.isOwner;
                     state.isVip = Boolean(data.user.has_vip);
                 }
@@ -2032,7 +2087,9 @@
                 state.currentTaskId = nextTask.id;
                 state.currentTaskOwnerId = nextTask.ownerId;
                 state.currentTaskUrl = nextTask.url;
-            } catch (e) { }
+            } catch (e) {
+                showErrorBanner("Sin conexión con el servidor.");
+            }
             renderAll();
         }
 
