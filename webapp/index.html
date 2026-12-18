@@ -26,7 +26,9 @@
             --border: rgba(245, 183, 49, 0.26);
         }
 
-        * {
+        *,
+        *::before,
+        *::after {
             box-sizing: border-box;
             margin: 0;
             padding: 0;
@@ -784,10 +786,10 @@
             <div class="card">
                 <h3 style="margin-bottom:8px;">Grupos de la comunidad</h3>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                    <a href="https://t.me/c/5996967004/1" target="_blank" rel="noopener noreferrer"
+                    <a href="https://t.me/canalcwylordnolik" target="_blank" rel="noopener noreferrer"
                         class="btn secondary" style="text-decoration:none;">📢 Avisos y Noticias</a>
-                    <a href="https://t.me/c/5060781672/1" target="_blank" rel="noopener noreferrer"
-                        class="btn secondary" style="text-decoration:none;">💖 Amistad, Amor y Chismesito</a>
+                    <a href="https://t.me/comunidadcw1" target="_blank" rel="noopener noreferrer" class="btn secondary"
+                        style="text-decoration:none;">💖 Amistad, Amor y Chismesito</a>
                     <a href="https://tiktok.me/group/ZSGPJcwVL/" target="_blank" rel="noopener noreferrer"
                         class="btn secondary" style="text-decoration:none;">😂 Memes y TikTok (Sin TG)</a>
                     <a href="https://tiktok.me/group/ZSCWehLEj/" target="_blank" rel="noopener noreferrer"
@@ -1196,7 +1198,14 @@
         const OWNER_ID = "890166032";
         const ADSGRAM_BLOCK_ID = "66186";
         const urlParams = new URLSearchParams(window.location.search || "");
-        const tgUser = (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user) || null;
+        const tgWebApp = (window.Telegram && window.Telegram.WebApp) || null;
+        if (tgWebApp) {
+            try {
+                tgWebApp.ready();
+                tgWebApp.expand();
+            } catch (e) { }
+        }
+        const tgUser = (tgWebApp && tgWebApp.initDataUnsafe && tgWebApp.initDataUnsafe.user) || null;
         const activeTgId = String((tgUser && tgUser.id) || urlParams.get("uid") || OWNER_ID);
         const ONBOARD_CACHE_KEY = "cw_onboarded_" + activeTgId;
         const AVATAR_CACHE_KEY = "cw_avatar_" + activeTgId;
@@ -1266,6 +1275,24 @@
         };
 
         let adsgramController = null;
+
+        function escapeHtml(val) {
+            return String(val ?? "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
+        function sanitizeUrl(url, fallback = "") {
+            const clean = String(url || "").trim();
+            if (!clean) return fallback;
+            if (/^(https?:\/\/|\/|[a-zA-Z0-9_-]+\.(png|jpg|jpeg|webp|gif|mp4|webm))$/i.test(clean)) {
+                return clean;
+            }
+            return fallback;
+        }
 
         function getActiveAdsgramBlockId() {
             return String((state && state.adsgramBlockId) || ADSGRAM_BLOCK_ID).trim() || ADSGRAM_BLOCK_ID;
@@ -1341,7 +1368,7 @@
         }
 
         function applyAvatarEverywhere(url) {
-            const clean = String(url || "").trim() || "lordcito.png";
+            const clean = sanitizeUrl(url, "lordcito.png") || "lordcito.png";
             state.customAvatar = clean;
             state.avatarUrl = clean;
             const avatarEl = document.getElementById("userAvatar");
@@ -1390,10 +1417,10 @@
         }
 
         function openExternalUrl(url) {
-            const cleanUrl = String(url || "").trim();
+            const cleanUrl = sanitizeUrl(url, "");
             if (!cleanUrl || cleanUrl === "#") return;
-            if (window.Telegram && window.Telegram.WebApp && typeof window.Telegram.WebApp.openLink === "function") {
-                window.Telegram.WebApp.openLink(cleanUrl);
+            if (tgWebApp && typeof tgWebApp.openLink === "function") {
+                tgWebApp.openLink(cleanUrl);
             } else {
                 window.open(cleanUrl, "_blank", "noopener,noreferrer");
             }
@@ -1551,7 +1578,7 @@
         }
 
         function openConfiguredAdgram(ev) {
-            const url = (state.monetization && state.monetization.adgram_url || "").trim();
+            const url = sanitizeUrl(state.monetization && state.monetization.adgram_url, "");
             if (!url) { if (ev) ev.preventDefault(); showErrorBanner("Primero pega y guarda tu enlace de Adsgram."); return false; }
             return true;
         }
@@ -1614,12 +1641,12 @@
         function showUploadChannelResult(data) {
             const box = document.getElementById("uploadChannelResult");
             if (!box) return;
-            const chName = data.target_channel_name || "el canal";
-            const chUrl = data.channel_url || "";
+            const chName = escapeHtml(data.target_channel_name || "el canal");
+            const chUrl = sanitizeUrl(data.channel_url, "");
             box.className = "diag-box ok";
             box.style.display = "block";
             box.innerHTML = chUrl
-                ? `✅ Subido con éxito; puedes revisar en <strong>${chName}</strong>. <a href="${chUrl}" target="_blank" rel="noopener noreferrer" style="color:var(--gold);font-weight:700;margin-left:6px;">Abrir canal</a>`
+                ? `✅ Subido con éxito; puedes revisar en <strong>${chName}</strong>. <a href="${escapeHtml(chUrl)}" target="_blank" rel="noopener noreferrer" style="color:var(--gold);font-weight:700;margin-left:6px;">Abrir canal</a>`
                 : `✅ Subido con éxito; puedes revisar en <strong>${chName}</strong>.`;
         }
 
@@ -1723,7 +1750,7 @@
             const fallback = getNextTaskItemForType(itemKind || state.currentTaskType);
             state.currentTaskType = itemKind === "seguimiento" ? "seguimiento" : (itemKind === "live" ? "live" : "video");
             state.currentTaskOwnerId = String(itemOwnerId !== null ? itemOwnerId : fallback.ownerId);
-            const targetUrl = String(itemUrl || state.currentTaskUrl || fallback.url || "https://www.tiktok.com/").trim();
+            const targetUrl = sanitizeUrl(itemUrl || state.currentTaskUrl || fallback.url, "https://www.tiktok.com/");
             state.currentTaskUrl = targetUrl;
             const label = itemLabel || document.getElementById("taskTitle").textContent || fallback.title;
             document.getElementById("taskTitle").textContent = label;
@@ -1887,7 +1914,7 @@
             const found = state.usersDirectory.find(u => String(u.tg_id) === q || String(u.tiktok_handle || "").toLowerCase() === q || String(u.tiktok_official_id || "").toLowerCase() === q);
             box.style.display = "block";
             if (!found) { box.textContent = "No se encontró registro previo para: " + q; return; }
-            box.innerHTML = "<strong>ID:</strong> " + found.tg_id + " • <strong>TikTok:</strong> " + (found.tiktok_handle || "Sin vincular") + " • <strong>Rol:</strong> " + found.role + " • <strong>Saldo:</strong> " + found.balance_main + " LC";
+            box.innerHTML = `<strong>ID:</strong> ${escapeHtml(found.tg_id)} • <strong>TikTok:</strong> ${escapeHtml(found.tiktok_handle || "Sin vincular")} • <strong>Rol:</strong> ${escapeHtml(found.role)} • <strong>Saldo:</strong> ${escapeHtml(found.balance_main)} LC`;
         }
 
         async function executeAdminOperation() {
@@ -2038,7 +2065,7 @@
             const tipoTexto = state.accountType === "persona" ? "Tipo: Persona" : `Tipo: ${state.accountType.toUpperCase()} (${state.agencyName})`;
             document.getElementById("userTypeBadge").textContent = tipoTexto;
             document.getElementById("userIdLabel").textContent = `ID oficial TikTok: ${state.officialId || "Pendiente"}`;
-            document.getElementById("userAvatar").src = state.customAvatar || state.avatarUrl || "lordcito.png";
+            document.getElementById("userAvatar").src = sanitizeUrl(state.customAvatar || state.avatarUrl, "lordcito.png");
 
             document.getElementById("dailyProgressText").textContent = state.dailyDone + " / " + state.dailyGoal;
             document.getElementById("dailyProgressBar").style.width = Math.min(100, (state.dailyDone / state.dailyGoal) * 100) + "%";
@@ -2054,23 +2081,24 @@
             document.getElementById("goalText").textContent = state.totalUsers >= 1000 ? `🎉 ¡Ya llegamos a los 1,000 (${state.totalUsers} registrados)!` : `Registrados: ${state.totalUsers} / 1,000`;
             document.getElementById("goalBar").style.width = Math.min(100, (state.totalUsers / 1000) * 100) + "%";
 
-            const adUrl = (state.monetization && state.monetization.adgram_url || "").trim();
+            const adUrl = sanitizeUrl(state.monetization && state.monetization.adgram_url, "");
             const openBtn = document.getElementById("adgramOpenBtn");
             openBtn.href = adUrl || "#";
             if (adUrl) { openBtn.setAttribute("target", "_blank"); openBtn.setAttribute("rel", "noopener noreferrer"); }
             else { openBtn.removeAttribute("target"); openBtn.removeAttribute("rel"); }
 
             const catalogItems = String(state.monetization.promo_catalog_items || "").split("•").map(s => s.trim()).filter(Boolean);
-            document.getElementById("catalogPreviewGrid").innerHTML = (catalogItems.length ? catalogItems : ["Oferta del día"]).map(it => `<div class="catalog-chip">🛍️ ${it}</div>`).join("");
+            document.getElementById("catalogPreviewGrid").innerHTML = (catalogItems.length ? catalogItems : ["Oferta del día"]).map(it => `<div class="catalog-chip">🛍️ ${escapeHtml(it)}</div>`).join("");
 
             const promoFrame = document.getElementById("promoMediaFrame");
-            if (state.promo.media_type === "video") promoFrame.innerHTML = `<video src="${state.promo.media_url}" controls autoplay muted loop></video>`;
-            else promoFrame.innerHTML = `<img id="promoPreviewImg" src="${state.promo.media_url}" onerror="this.src='lordcito.png'" alt="Promo" />`;
+            const safePromoUrl = sanitizeUrl(state.promo.media_url, "lordcito.png");
+            if (state.promo.media_type === "video") promoFrame.innerHTML = `<video src="${escapeHtml(safePromoUrl)}" controls autoplay muted loop></video>`;
+            else promoFrame.innerHTML = `<img id="promoPreviewImg" src="${escapeHtml(safePromoUrl)}" onerror="this.src='lordcito.png'" alt="Promo" />`;
             document.getElementById("promoTitleLabel").textContent = state.promo.title || "Promo Lordcito • Comunidad CW";
             document.getElementById("promoCaptionLabel").textContent = state.promo.caption || "";
 
-            document.getElementById("vipChatList").innerHTML = !state.vipChat.length ? `<p style="font-size:13px;color:var(--muted);">Aún no hay mensajes en el Chat VIP.</p>` : state.vipChat.map(vc => `<div class="list-item"><span><strong>${vc.sender_label}:</strong> ${vc.message}</span></div>`).join("");
-            document.getElementById("lastMovesList").innerHTML = state.moves.map(m => `<div class="list-item"><span>${m.title}</span><strong style="color:var(--gold);">${m.delta}</strong></div>`).join("");
+            document.getElementById("vipChatList").innerHTML = !state.vipChat.length ? `<p style="font-size:13px;color:var(--muted);">Aún no hay mensajes en el Chat VIP.</p>` : state.vipChat.map(vc => `<div class="list-item"><span><strong>${escapeHtml(vc.sender_label)}:</strong> ${escapeHtml(vc.message)}</span></div>`).join("");
+            document.getElementById("lastMovesList").innerHTML = state.moves.map(m => `<div class="list-item"><span>${escapeHtml(m.title)}</span><strong style="color:var(--gold);">${escapeHtml(m.delta)}</strong></div>`).join("");
             document.getElementById("taskUrlDisplay").textContent = state.currentTaskUrl || "";
 
             const nowSec = Math.floor(Date.now() / 1000);
@@ -2089,19 +2117,21 @@
                 ? `<p style="font-size:13px;color:var(--muted);">Sin publicaciones de otros usuarios en este momento (no ves tu propio contenido).</p>`
                 : mergedCarousel.map(u => {
                     const creator = u.tiktok_handle || u.tg_id || "Creador";
-                    const safeTitle = String(u.title || u.notes || creator).replace(/'/g, "");
-                    const safeUrl = String(u.url || "https://www.tiktok.com/").replace(/'/g, "");
+                    const titleText = String(u.title || u.notes || u.url || "Contenido");
+                    const safeUrl = sanitizeUrl(u.url, "https://www.tiktok.com/");
                     const isLive = u._kind === "live";
-                    const imgSrc = isLive ? generateLiveNowImage(creator) : (u.thumbnail || "lordcito.png");
+                    const imgSrc = isLive ? generateLiveNowImage(creator) : sanitizeUrl(u.thumbnail, "lordcito.png");
+                    const ownerAttr = Number(u.tg_id || 0);
+                    const kindAttr = escapeHtml(u._kind);
                     return `
                         <div class="carousel-slide">
                             <div>
                                 <span class="${isLive ? "live-badge-top" : "pill vip-on"}">${isLive ? "🔴 EN VIVO AHORA" : (u._kind === "seguimiento" ? "SEGUIMIENTO" : "VIDEO")}</span>
-                                <img src="${imgSrc}" onerror="this.src='lordcito.png'" alt="${safeTitle}" class="live-card-thumb" />
-                                <strong style="display:block;margin-top:8px;color:var(--gold);">${u.title || u.notes || u.url || "Contenido"}</strong>
-                                <div style="font-size:12px;color:var(--muted);margin-top:4px;">De ${creator}</div>
+                                <img src="${escapeHtml(imgSrc)}" onerror="this.src='lordcito.png'" alt="${escapeHtml(titleText)}" class="live-card-thumb" />
+                                <strong style="display:block;margin-top:8px;color:var(--gold);">${escapeHtml(titleText)}</strong>
+                                <div style="font-size:12px;color:var(--muted);margin-top:4px;">De ${escapeHtml(creator)}</div>
                             </div>
-                            <button class="btn" onclick="startTaskTimer(${u.tg_id || 0}, '${safeTitle}', '${safeUrl}', '${u._kind}')">Entrar</button>
+                            <button class="btn" data-owner="${ownerAttr}" data-title="${escapeHtml(titleText)}" data-url="${escapeHtml(safeUrl)}" data-kind="${kindAttr}" onclick="startTaskTimer(Number(this.dataset.owner), this.dataset.title, this.dataset.url, this.dataset.kind)">Entrar</button>
                         </div>
                     `;
                 }).join("");
@@ -2116,9 +2146,9 @@
                 : feedItems.map(u => `
                     <div class="list-item">
                         <div>
-                            <strong style="color:var(--gold);">${String(u.kind || "").toUpperCase()}</strong> • ${u.title || u.notes || u.url || ""}
-                            ${u.description ? `<div style="font-size:12px;color:var(--muted);">${u.description}</div>` : ""}
-                            ${u.url ? `<div style="font-size:12px;color:var(--gold);word-break:break-all;">${u.url}</div>` : ""}
+                            <strong style="color:var(--gold);">${escapeHtml(String(u.kind || "").toUpperCase())}</strong> • ${escapeHtml(u.title || u.notes || u.url || "")}
+                            ${u.description ? `<div style="font-size:12px;color:var(--muted);">${escapeHtml(u.description)}</div>` : ""}
+                            ${u.url ? `<div style="font-size:12px;color:var(--gold);word-break:break-all;">${escapeHtml(u.url)}</div>` : ""}
                         </div>
                         <span class="pill vip-on">Reflejado</span>
                     </div>
@@ -2129,10 +2159,10 @@
                 ? `<p style="font-size:13px;color:var(--muted);">Sin notificaciones pendientes.</p>`
                 : state.notifications.map(n => `
                     <div class="list-item">
-                        <span style="font-size:13px;">${n.text}</span>
+                        <span style="font-size:13px;">${escapeHtml(n.text)}</span>
                         <div style="display:flex;gap:6px;">
-                            <button class="btn approve" onclick="resolveNotification(${n.id}, true)">Aprobar</button>
-                            <button class="btn reject" onclick="resolveNotification(${n.id}, false)">No aprobar</button>
+                            <button class="btn approve" onclick="resolveNotification(${Number(n.id)}, true)">Aprobar</button>
+                            <button class="btn reject" onclick="resolveNotification(${Number(n.id)}, false)">No aprobar</button>
                         </div>
                     </div>
                 `).join("");
@@ -2140,7 +2170,7 @@
             document.getElementById("agAgencyName").textContent = state.agencyName;
             document.getElementById("agRefCount").textContent = state.referralsCount;
             document.getElementById("agSplitMode").textContent = state.splitMode === "igual" ? "Partes iguales" : "Rendimiento";
-            document.getElementById("refMessagesList").innerHTML = (state.referralMessages || []).map(rm => `<div class="list-item"><span><strong>${rm.sender_label}:</strong> ${rm.message}</span></div>`).join("");
+            document.getElementById("refMessagesList").innerHTML = (state.referralMessages || []).map(rm => `<div class="list-item"><span><strong>${escapeHtml(rm.sender_label)}:</strong> ${escapeHtml(rm.message)}</span></div>`).join("");
 
             const adSlots = getAdgramSlots();
             document.getElementById("adgramSlotTitle").textContent = adSlots[state.adgramIndex % adSlots.length];
