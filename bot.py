@@ -283,6 +283,30 @@ def _ensure_pg_users_tg_id(conn: UnifiedDBWrapper) -> None:
 
 def init_db() -> None:
     with get_conn() as conn:
+        # RESET TEMPORAL: borra y recrea el esquema en el primer arranque.
+        # Cuando confirmes que funciona, pídeme quitar este bloque para el deploy final.
+        if conn.use_pg:
+            conn.execute(
+                """
+                DROP TABLE IF EXISTS
+                    completed_tasks,
+                    uploads,
+                    activity_logs,
+                    promo_assets,
+                    mon_config,
+                    referral_messages,
+                    vip_chat_messages,
+                    admin_requests,
+                    notifications,
+                    alerts,
+                    users
+                CASCADE
+                """
+            )
+            conn.commit()
+            logger.warning(
+                "Esquema PostgreSQL reseteado para recreación limpia.")
+
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS users (
@@ -2546,7 +2570,7 @@ async def on_verify_callback(update: Update, context: ContextTypes.DEFAULT_TYPE)
 # BLOQUE 5: COMANDOS DEL BOT Y MENSAJES
 # ==============================================================================
 async def on_telegram_error(update: object, context: ContextTypes.DEFAULT_TYPE) -> None:
-    logger.warning("Error controlado en Telegram: %s", context.error)
+    logger.exception("Error controlado en Telegram: %s", context.error)
 
 
 async def cmd_tarea(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
