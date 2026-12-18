@@ -9,6 +9,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Comunidad Wampira CW | Lord Nolik</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
     <style>
         :root {
             --bg-dark: #0b0714;
@@ -210,13 +211,6 @@
             padding: 12px 14px;
             margin-bottom: 14px;
             font-size: 13px;
-            font-weight: 600;
-        }
-
-        .upload-status-msg {
-            font-size: 12.5px;
-            margin-top: -6px;
-            margin-bottom: 12px;
             font-weight: 600;
         }
 
@@ -1245,6 +1239,7 @@
             circulatingLc: 0,
             salesUploadsUsed: 0,
             salesUploadsFreeLimit: 3,
+            adsgramBlockId: ADSGRAM_BLOCK_ID,
             adgramIndex: 0,
             currentTaskType: "video",
             currentTaskId: "video_101",
@@ -1270,11 +1265,32 @@
             live: { id: "live_101", title: "Tarea de apoyo: Entrar y apoyar LIVE (1h)", ownerId: "0", url: "https://www.tiktok.com/live" }
         };
 
-        const adgramAds = [
-            `Anuncio Adsgram #1 • Bloque ${ADSGRAM_BLOCK_ID}`,
-            `Anuncio Adsgram #2 • Patrocinio comunidad`,
-            `Anuncio Adsgram #3 • Impulso orgánico CW`
-        ];
+        let adsgramController = null;
+
+        function getActiveAdsgramBlockId() {
+            return String((state && state.adsgramBlockId) || ADSGRAM_BLOCK_ID).trim() || ADSGRAM_BLOCK_ID;
+        }
+
+        function getAdsgramController(blockId) {
+            const cleanId = String(blockId || getActiveAdsgramBlockId()).trim();
+            if (!window.Adsgram || typeof window.Adsgram.init !== "function") {
+                return null;
+            }
+            if (!adsgramController || adsgramController._blockId !== cleanId) {
+                adsgramController = window.Adsgram.init({ blockId: cleanId });
+                adsgramController._blockId = cleanId;
+            }
+            return adsgramController;
+        }
+
+        function getAdgramSlots() {
+            const blk = getActiveAdsgramBlockId();
+            return [
+                `Anuncio Adsgram #1 • Bloque ${blk}`,
+                `Anuncio Adsgram #2 • Patrocinio comunidad`,
+                `Anuncio Adsgram #3 • Impulso orgánico CW`
+            ];
+        }
 
         const liveBannerCache = {};
 
@@ -1765,39 +1781,67 @@
             }
         }
 
-        function prevAdgram() { state.adgramIndex = (state.adgramIndex - 1 + adgramAds.length) % adgramAds.length; renderAll(); }
-        function nextAdgram() { state.adgramIndex = (state.adgramIndex + 1) % adgramAds.length; renderAll(); }
+        function prevAdgram() {
+            const slots = getAdgramSlots();
+            state.adgramIndex = (state.adgramIndex - 1 + slots.length) % slots.length;
+            renderAll();
+        }
+
+        function nextAdgram() {
+            const slots = getAdgramSlots();
+            state.adgramIndex = (state.adgramIndex + 1) % slots.length;
+            renderAll();
+        }
 
         async function runAdsgramDiagnostic() {
-            setAdsgramDiag(false, `Verificando /api/health y webhook /reward para bloque ${ADSGRAM_BLOCK_ID}...`);
+            const activeBlockId = getActiveAdsgramBlockId();
+            setAdsgramDiag(false, `Verificando /api/health y webhook /reward para bloque ${activeBlockId}...`);
             try {
                 const hRes = await fetch("/api/health");
                 const hData = await hRes.json();
-                const sdkPresent = typeof window.Adsgram !== "undefined";
+                const sdkPresent = Boolean(getAdsgramController(activeBlockId));
                 const webhookReady = Boolean(hData && hData.adsgram && hData.adsgram.reward_webhook_ready);
                 if (!hRes.ok || !webhookReady) { setAdsgramDiag(false, `Backend/webhook no respondió bien (HTTP ${hRes.status}).`); return; }
                 const adUrl = (state.monetization && state.monetization.adgram_url || "").trim();
-                const info = `Bloque ${ADSGRAM_BLOCK_ID} activo en backend • SDK JS en página: ${sdkPresent ? "SÍ" : "NO"} • Link configurado: ${adUrl ? "SÍ" : "NO"} • Webhook /reward: LISTO.`;
+                const info = `Bloque ${activeBlockId} activo en backend • SDK JS en página: ${sdkPresent ? "SÍ" : "NO"} • Link configurado: ${adUrl ? "SÍ" : "NO"} • Webhook /reward: LISTO.`;
                 setAdsgramDiag(true, info);
             } catch (e) { setAdsgramDiag(false, "Falla de red al consultar /api/health."); }
         }
 
         async function claimAdgram() {
+            const activeBlockId = getActiveAdsgramBlockId();
+            const controller = getAdsgramController(activeBlockId);
             const adUrl = (state.monetization && state.monetization.adgram_url || "").trim();
-            if (adUrl) openExternalUrl(adUrl);
-            setAdsgramDiag(false, `Enviando cobro de prueba para bloque ${ADSGRAM_BLOCK_ID}...`);
+
+            if (!controller) {
+                if (adUrl) openExternalUrl(adUrl);
+                setAdsgramDiag(false, `SDK de Adsgram no cargado para bloque ${activeBlockId}. Revisa el script en <head>.`);
+                showErrorBanner("SDK de Adsgram no disponible en esta vista.");
+                return;
+            }
+
+            setAdsgramDiag(false, `Mostrando anuncio Adsgram en bloque ${activeBlockId}...`);
             try {
-                const res = await fetch("/api/task/complete", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ tg_id: Number(state.userId), task_id: `adgram_${ADSGRAM_BLOCK_ID}_` + state.adgramIndex + "_" + Date.now(), reward_lc: 5, source: "adgram" })
-                });
-                const data = await res.json();
-                if (!res.ok || !data.ok) { setAdsgramDiag(false, `Cobro rechazado (HTTP ${res.status}): ${data.error || "Error desconocido"}.`); showErrorBanner(data.error || "Error en Adsgram."); return; }
+                const result = await controller.show();
+                if (result && result.done === false) {
+                    setAdsgramDiag(false, "Cerraste o no completaste el anuncio; no se acreditó LC.");
+                    return;
+                }
+                const prevAds = Number(state.balanceAds || 0);
                 await syncFromServer();
-                setAdsgramDiag(true, `Bloque ${ADSGRAM_BLOCK_ID} funcionando • +${data.reward_lc || 5} LC acreditados.`);
-                showGreenBanner(`+${data.reward_lc || 5} LC acreditados (Adsgram ${ADSGRAM_BLOCK_ID}).`);
-            } catch (e) { setAdsgramDiag(false, "Error de red al intentar cobrar el anuncio Adsgram."); showErrorBanner("Error de red en Adsgram."); }
+                const deltaAds = Math.max(0, Number(state.balanceAds || 0) - prevAds);
+                if (deltaAds > 0) {
+                    setAdsgramDiag(true, `Bloque ${activeBlockId} completado • +${deltaAds} LC acreditados por webhook /reward.`);
+                    showGreenBanner(`+${deltaAds} LC acreditados por Adsgram (${activeBlockId}).`);
+                } else {
+                    setAdsgramDiag(true, `Anuncio completado en bloque ${activeBlockId}. Saldo sincronizado (si no subió, revisa el callback /reward).`);
+                    showGreenBanner("Anuncio completado. Saldo sincronizado.");
+                }
+            } catch (err) {
+                const msg = (err && (err.description || err.message)) || "Anuncio cerrado o cancelado.";
+                setAdsgramDiag(false, `Bloque ${activeBlockId}: ${msg}`);
+                showErrorBanner(msg);
+            }
         }
 
         async function submitVipProof() {
@@ -1914,6 +1958,9 @@
                 state.usersDirectory = data.users_directory || [];
                 state.salesUploadsUsed = data.sales_uploads_count || 0;
                 state.vipChat = data.vip_chat || [];
+                if (data.adsgram && data.adsgram.block_id) {
+                    state.adsgramBlockId = String(data.adsgram.block_id).trim() || ADSGRAM_BLOCK_ID;
+                }
                 if (data.economy) {
                     state.circulatingLc = data.economy.circulating_lc || 0;
                     state.vipFreeGoalLc = data.economy.vip_free_goal_lc || 500;
@@ -2095,7 +2142,8 @@
             document.getElementById("agSplitMode").textContent = state.splitMode === "igual" ? "Partes iguales" : "Rendimiento";
             document.getElementById("refMessagesList").innerHTML = (state.referralMessages || []).map(rm => `<div class="list-item"><span><strong>${rm.sender_label}:</strong> ${rm.message}</span></div>`).join("");
 
-            document.getElementById("adgramSlotTitle").textContent = adgramAds[state.adgramIndex];
+            const adSlots = getAdgramSlots();
+            document.getElementById("adgramSlotTitle").textContent = adSlots[state.adgramIndex % adSlots.length];
             document.getElementById("stFreeDaily").textContent = state.dailyDone + " / " + state.dailyGoal;
             document.getElementById("stFreeLc").textContent = state.balanceMain + " LC";
             document.getElementById("stFreeSales").textContent = state.salesUploadsUsed + " / " + state.salesUploadsFreeLimit;
