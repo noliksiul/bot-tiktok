@@ -1,5 +1,5 @@
 # ==============================================================================
-# PARTE 1/3 — BLOQUES 1 Y 2: CONFIGURACIÓN, AUTH, BD UNIFICADA Y ADSGRAM
+# BLOQUE 1: CONFIGURACIÓN, AUTH, BD UNIFICADA Y ADSGRAM
 # ==============================================================================
 import asyncio
 import hashlib
@@ -56,6 +56,11 @@ OWNER_TELEGRAM_ID: int = int(
     os.getenv("OWNER_TELEGRAM_ID", "890166032") or "890166032")
 ALLOW_INSECURE_DEV_AUTH: bool = (
     os.getenv("ALLOW_INSECURE_DEV_AUTH", "0").strip() == "1")
+
+# Reset único de base de datos (usar solo 1 vez en Render y luego borrar)
+RESET_DB_ONCE: str = (os.getenv("RESET_DB_ONCE") or "").strip()
+RESET_DB_KEEP_OWNER: bool = (
+    os.getenv("RESET_DB_KEEP_OWNER", "1") or "1").strip() == "1"
 
 # Adsgram Configuración Oficial (PlatformID 61534 / BlockID base 66186)
 ADSGRAM_PLATFORM_ID: str = (
@@ -131,28 +136,40 @@ HOURLY_ALERT_THRESHOLD: int = 1000
 REPORT_ALERT_THRESHOLD: int = 3
 
 
+def _row_get(row: Any, key: str, default: Any = None) -> Any:
+    if row is None:
+        return default
+    if isinstance(row, dict):
+        return row.get(key, default)
+    try:
+        return row[key]
+    except (KeyError, IndexError, TypeError):
+        return default
+
+
 def is_owner(tg_id: int) -> bool:
     return int(tg_id) == OWNER_TELEGRAM_ID
 
 
 def is_owner_or_admin(row: Any) -> bool:
-    role = (row["role"] or "").lower()
-    return role in ("admin", "dueno") or int(row["tg_id"]) == OWNER_TELEGRAM_ID
+    role = str(_row_get(row, "role", "") or "").lower()
+    return role in ("admin", "dueno") or int(_row_get(row, "tg_id", 0) or 0) == OWNER_TELEGRAM_ID
 
 
 def has_vip_active(row: Any) -> bool:
-    role = (row["role"] or "").lower()
-    return bool(row["vip_active"]) or role in ("vip", "admin", "dueno")
+    role = str(_row_get(row, "role", "") or "").lower()
+    return bool(_row_get(row, "vip_active", 0)) or role in ("vip", "admin", "dueno")
 
 
 def build_role_modules(row: Any) -> Dict[str, Any]:
-    tg_id = int(row["tg_id"] or 0)
-    role = (row["role"] or "gratis").lower()
-    acc_type = (row["account_type"] or "persona").lower()
+    tg_id = int(_row_get(row, "tg_id", 0) or 0)
+    role = str(_row_get(row, "role", "gratis") or "gratis").lower()
+    acc_type = str(_row_get(row, "account_type", "persona")
+                   or "persona").lower()
     owner_flag = is_owner(tg_id) or role == "dueno"
     admin_flag = owner_flag or role == "admin"
     vip_flag = owner_flag or admin_flag or bool(
-        row["vip_active"]) or role == "vip"
+        _row_get(row, "vip_active", 0)) or role == "vip"
     agency_flag = acc_type in ("agencia", "comunidad", "familia")
 
     tier = (
@@ -173,15 +190,17 @@ def build_role_modules(row: Any) -> Dict[str, Any]:
 
 
 def resolve_user_avatar_url(row: Any, version: Optional[int] = None) -> str:
-    acc_type = (row["account_type"] or "persona").lower()
-    custom_avatar = (row["custom_avatar"] or "").strip()
-    group_image = (row["group_image"] or "").strip()
+    acc_type = str(_row_get(row, "account_type", "persona")
+                   or "persona").lower()
+    custom_avatar = str(_row_get(row, "custom_avatar", "") or "").strip()
+    group_image = str(_row_get(row, "group_image", "") or "").strip()
     if acc_type == "persona":
         base = custom_avatar or group_image or "/lordcito.png"
     else:
         base = group_image or custom_avatar or "/lordcito.png"
     if base.startswith("/uploads/"):
-        v = version if version is not None else int(row["updated_at"] or 0)
+        v = version if version is not None else int(
+            _row_get(row, "updated_at", 0) or 0)
         if v:
             sep = "&" if "?" in base else "?"
             base = f"{base}{sep}v={v}"
@@ -266,6 +285,18 @@ RETURNING_TABLES = {
     "alerts",
     "activity_logs",
 }
+
+_RESET_TABLES_IN_ORDER: Tuple[str, ...] = (
+    "alerts",
+    "notifications",
+    "admin_requests",
+    "vip_chat_messages",
+    "referral_messages",
+    "activity_logs",
+    "uploads",
+    "completed_tasks",
+    "users",
+)
 
 
 class UnifiedDBWrapper:
@@ -375,6 +406,58 @@ def _ensure_pg_users_tg_id(conn: UnifiedDBWrapper) -> None:
         except Exception as exc:
             logger.warning(
                 "No se pudo crear índice único en users.tg_id: %s", exc)
+
+
+def reset_database_to_zero(conn: UnifiedDBWrapper, keep_owner: bool = True) -> None:
+    """Vacía las tablas operativas y reinicia secuencias; opcionalmente deja al dueño en 0."""
+    with conn.conn.cursor() as cur:
+        for table in _RESET_TABLES_IN_ORDER:
+            if conn.use_pg:
+                cur.execute(
+                    f"TRUNCATE TABLE {table} RESTART IDENTITY CASCADE;")
+            else:
+                cur.execute(f"DELETE FROM {table};")
+                try:
+                    cur.execute(
+                        "DELETE FROM sqlite_sequence WHERE name = ?;", (table,))
+                except Exception:
+                    pass
+
+        if keep_owner:
+            now_ts = int(time.time())
+            if conn.use_pg:
+                cur.execute(
+                    """
+                    INSERT INTO users (
+                        tg_id, tg_username, tiktok_handle, tiktok_official_id,
+                        account_type, role, vip_active, agency_name, updated_at
+                    )
+                    VALUES (%s, '', NULL, '', 'persona', 'dueno', 1, 'Comunidad CW', %s)
+                    ON CONFLICT (tg_id) DO NOTHING;
+                    """,
+                    (OWNER_TELEGRAM_ID, now_ts),
+                )
+            else:
+                cur.execute(
+                    """
+                    INSERT OR IGNORE INTO users (
+                        tg_id, tg_username, tiktok_handle, tiktok_official_id,
+                        account_type, role, vip_active, agency_name, updated_at
+                    )
+                    VALUES (?, '', NULL, '', 'persona', 'dueno', 1, 'Comunidad CW', ?);
+                    """,
+                    (OWNER_TELEGRAM_ID, now_ts),
+                )
+    conn.commit()
+    logger.warning(
+        "Base de datos reiniciada a ceros (keep_owner=%s).", keep_owner)
+
+
+def run_startup_reset_if_requested() -> None:
+    if RESET_DB_ONCE != "CONFIRM_ZERO":
+        return
+    with get_conn() as conn:
+        reset_database_to_zero(conn, keep_owner=RESET_DB_KEEP_OWNER)
 
 
 def init_db() -> None:
@@ -628,11 +711,12 @@ def init_db() -> None:
             """
         )
         conn.commit()
-        # ==============================================================================
-# PARTE 2/3 — BLOQUE 3: REGLAS DE NEGOCIO, SERVIDOR FLASK Y API DE LA MINI APP
+        run_startup_reset_if_requested()
+
+
 # ==============================================================================
-
-
+# BLOQUE 2: REGLAS DE NEGOCIO, REFERIDOS, ADSGRAM Y FEED DE EXPLORAR
+# ==============================================================================
 def log_activity(
     conn: UnifiedDBWrapper,
     tg_id: int,
@@ -650,6 +734,49 @@ def log_activity(
         """,
         (tg_id, actor_label, action_type, detail, lc_delta, ts),
     )
+
+
+def _format_explore_feed_item(row: Dict[str, Any]) -> Dict[str, Any]:
+    actor = str(row.get("actor_label")
+                or f"ID:{row.get('tg_id') or 0}").strip()
+    action = str(row.get("action_type") or "").lower()
+    detail = str(row.get("detail") or "").strip()
+    delta = int(row.get("lc_delta") or 0)
+    abs_delta = abs(delta)
+
+    if action == "adsgram_reward":
+        summary = f"{actor} ha ganado {abs_delta or ADSGRAM_REWARD_LC} LordCoins por Adsgram"
+        badge = "adsgram"
+    elif action == "subida_videos":
+        summary = f"{actor} ha ocupado {abs_delta} LordCoins para subir un video"
+        badge = "video"
+    elif action == "subida_seguimiento":
+        summary = f"{actor} ha puesto un video de seguimiento ({abs_delta} LordCoins)"
+        badge = "follow"
+    elif action == "subida_live":
+        summary = f"{actor} ha puesto un ver LIVE ({abs_delta} LordCoins)"
+        badge = "live"
+    elif action in ("subida_ventas", "subida_cupon", "subida_producto"):
+        summary = f"{actor} ha publicado una oferta/cupón en Tienda"
+        badge = "shop"
+    elif action == "aprobacion_lc":
+        summary = f"{actor} ha recibido +{abs_delta} LordCoins por notificación aprobada"
+        badge = "reward"
+    else:
+        summary = f"{actor}: {detail or action}"
+        badge = "activity"
+
+    return {
+        "id": row.get("id"),
+        "tg_id": row.get("tg_id"),
+        "actor": actor,
+        "action_type": action,
+        "badge": badge,
+        "lc_delta": delta,
+        "summary": summary,
+        "detail": detail,
+        "created_at": row.get("created_at"),
+    }
 
 
 def _insert_notification_dedup(
@@ -707,17 +834,18 @@ def clean_tiktok_official_id(raw_text: str) -> str:
 
 
 def _is_own_upload(user_row: Any, upload_row: Dict[str, Any]) -> bool:
-    uid = int(user_row["tg_id"] or 0)
+    uid = int(_row_get(user_row, "tg_id", 0) or 0)
     up_uid = int(upload_row.get("tg_id") or 0)
     if uid and up_uid and uid == up_uid:
         return True
 
-    user_handle = _strip_handle(user_row["tiktok_handle"] or "")
+    user_handle = _strip_handle(_row_get(user_row, "tiktok_handle", "") or "")
     up_handle = _strip_handle(upload_row.get("tiktok_handle") or "")
     if user_handle and up_handle and user_handle == up_handle:
         return True
 
-    user_official = _strip_handle(user_row["tiktok_official_id"] or "")
+    user_official = _strip_handle(
+        _row_get(user_row, "tiktok_official_id", "") or "")
     up_target = _strip_handle(str(upload_row.get("target_id") or ""))
     if user_official and up_target and user_official == up_target:
         return True
@@ -885,6 +1013,16 @@ def process_24h_auto_approvals(conn: UnifiedDBWrapper, now: int) -> None:
             _apply_referral_commission_split(conn, actor_id, reward, now)
             log_activity(conn, actor_id, f"ID:{actor_id}", "autoaprobacion_24h",
                          f"Autoaprobada tras 24h: {notif['text']}", reward, now)
+            _insert_notification_dedup(
+                conn,
+                actor_id,
+                actor_id,
+                f"Has recibido una notificación: has recibido {reward} LordCoins (autoaprobada 24h).",
+                "reward_received",
+                reward,
+                now,
+                window_sec=10,
+            )
 
 
 def _apply_referral_commission_split(conn: UnifiedDBWrapper, actor_id: int, earned_lc: int, now: int) -> None:
@@ -985,8 +1123,8 @@ def credit_adsgram_reward(userid_raw: str, tx_id: str = "") -> Tuple[bool, str, 
         ).fetchone():
             return True, f"Recompensa ya acreditada para tx {clean_tx} (+{reward} LC).", 0
 
-        win_start = int(user["hour_window_start"] or now)
-        lc_hour = int(user["lc_last_hour"] or 0)
+        win_start = int(_row_get(user, "hour_window_start", now) or now)
+        lc_hour = int(_row_get(user, "lc_last_hour", 0) or 0)
         if now - win_start >= 3600:
             win_start = now
             lc_hour = 0
@@ -1009,7 +1147,7 @@ def credit_adsgram_reward(userid_raw: str, tx_id: str = "") -> Tuple[bool, str, 
             (reward, lc_hour, win_start, now, tg_id),
         )
         _apply_referral_commission_split(conn, tg_id, reward, now)
-        handle = user["tiktok_handle"] or f"ID:{tg_id}"
+        handle = _row_get(user, "tiktok_handle", "") or f"ID:{tg_id}"
         log_activity(conn, tg_id, handle, "adsgram_reward",
                      f"Anuncio Adsgram (Block {block_id}) completado (+{reward} LC)", reward, now)
         conn.execute(
@@ -1017,11 +1155,16 @@ def credit_adsgram_reward(userid_raw: str, tx_id: str = "") -> Tuple[bool, str, 
             INSERT INTO notifications (target_tg_id, actor_tg_id, text, notif_type, reward_lc, status, created_at)
             VALUES (?, ?, ?, 'adsgram_reward', ?, 'accepted', ?)
             """,
-            (tg_id, tg_id,
-             f"🎬 +{reward} LC acreditados por ver anuncio Adsgram (Block {block_id})", reward, now),
+            (
+                tg_id,
+                tg_id,
+                f"Has recibido una notificación: has recibido {reward} LordCoins por Adsgram (Block {block_id}).",
+                reward,
+                now,
+            ),
         )
         conn.commit()
-    return True, f"+{reward} LC acreditados correctamente por Adsgram.", reward
+    return True, f"Has recibido una notificación: has recibido {reward} LordCoins por Adsgram.", reward
 
 
 def bind_tiktok_handle(tg_id: int, handle: str, official_id: str = "") -> Tuple[bool, str]:
@@ -1079,6 +1222,8 @@ def save_account_onboarding(
             else ("Comunidad CW" if acc_type == "persona" else f"Mi {acc_type.capitalize()}")
         )
         img_clean = (image_url or "").strip()
+        if "?" in img_clean:
+            img_clean = img_clean.split("?", 1)[0]
         avatar_val = img_clean if acc_type == "persona" else ""
         group_img_val = img_clean if acc_type in (
             "agencia", "comunidad", "familia") else ""
@@ -1241,6 +1386,9 @@ def restore_database_json(raw_json: str) -> Tuple[bool, str]:
         return False, f"No se pudo restaurar el respaldo: {exc}"
 
 
+# ==============================================================================
+# BLOQUE 3: SERVIDOR FLASK, SUBIDA DE FOTOS, NOTIFICACIONES Y API MINI APP
+# ==============================================================================
 flask_app = Flask(__name__, static_folder=WEBAPP_DIR, static_url_path="")
 
 
@@ -1385,6 +1533,7 @@ def web_health():
 
 @flask_app.route("/api/upload/image", methods=["POST"])
 def web_upload_image():
+    ensure_db_ready()
     file = request.files.get("file") or request.files.get("image")
     if not file or not file.filename:
         return jsonify({"ok": False, "error": "No se seleccionó ninguna imagen."}), 400
@@ -1409,17 +1558,51 @@ def web_upload_image():
         return jsonify({"ok": False, "error": f"Error al guardar la imagen: {exc}"}), 500
 
     ver = int(time.time())
+    tg_id = int(request.form.get("tg_id") or resolve_request_actor_id() or 0)
+    slot = str(request.form.get("slot") or "avatar").strip().lower()
+    image_url = f"/uploads/{safe_name}"
+
+    if tg_id:
+        user = ensure_user(tg_id)
+        acc_type = str(_row_get(user, "account_type", "persona")
+                       or "persona").lower()
+        with get_conn() as conn:
+            if slot == "group":
+                conn.execute(
+                    "UPDATE users SET group_image = ?, updated_at = ? WHERE tg_id = ?",
+                    (image_url, ver, tg_id),
+                )
+            elif slot == "avatar":
+                conn.execute(
+                    "UPDATE users SET custom_avatar = ?, updated_at = ? WHERE tg_id = ?",
+                    (image_url, ver, tg_id),
+                )
+            else:
+                if acc_type == "persona":
+                    conn.execute(
+                        "UPDATE users SET custom_avatar = ?, updated_at = ? WHERE tg_id = ?",
+                        (image_url, ver, tg_id),
+                    )
+                else:
+                    conn.execute(
+                        "UPDATE users SET group_image = ?, updated_at = ? WHERE tg_id = ?",
+                        (image_url, ver, tg_id),
+                    )
+            log_activity(conn, tg_id, _row_get(user, "tiktok_handle", "") or f"ID:{tg_id}",
+                         "foto_guardada", f"Guardó foto ({slot}): {image_url}", 0, ver)
+            conn.commit()
+
     return jsonify({
         "ok": True,
-        "url": f"/uploads/{safe_name}",
-        "versioned_url": f"/uploads/{safe_name}?v={ver}",
-        "message": "Se subió con éxito la imagen.",
+        "url": image_url,
+        "versioned_url": f"{image_url}?v={ver}",
+        "message": "Se subió y guardó con éxito la imagen.",
     }), 200
 
 
 @flask_app.route("/api/onboarding/save", methods=["POST"])
 def web_onboarding_save():
-    init_db()
+    ensure_db_ready()
     data = request.get_json(silent=True) or {}
     tg_id = int(data.get("tg_id") or resolve_request_actor_id(data) or 0)
     if not tg_id:
@@ -1452,7 +1635,7 @@ def web_onboarding_save():
 
 @flask_app.route("/api/profile/update", methods=["POST"])
 def web_profile_update():
-    init_db()
+    ensure_db_ready()
     data = request.get_json(silent=True) or {}
     tg_id = int(data.get("tg_id") or resolve_request_actor_id(data) or 0)
     if not tg_id:
@@ -1524,14 +1707,11 @@ def web_profile_update():
         "avatar_url": resolve_user_avatar_url(updated_user, version=now),
         "message": "Nombre e imagen actualizados y visibles en tu perfil.",
     })
-    # ==============================================================================
-# PARTE 3/3 — BLOQUES 3 (CONT.), 4, 5 Y 6: API COMPLETA, VERIFICACIÓN Y ARRANQUE
-# ==============================================================================
 
 
 @flask_app.route("/api/no-tg/create", methods=["POST"])
 def web_create_no_telegram_user():
-    init_db()
+    ensure_db_ready()
     data = request.get_json(silent=True) or {}
     operator_id = int(data.get("operator_tg_id") or 0)
     op = ensure_user(operator_id)
@@ -1602,7 +1782,7 @@ def web_create_no_telegram_user():
 
 @flask_app.route("/api/owner/user-history/<string:query_val>")
 def web_owner_user_history(query_val: str):
-    init_db()
+    ensure_db_ready()
     q = query_val.strip()
     with get_conn() as conn:
         user_row = None
@@ -1631,7 +1811,7 @@ def web_owner_user_history(query_val: str):
 
 @flask_app.route("/api/promo/update", methods=["POST"])
 def web_promo_update():
-    init_db()
+    ensure_db_ready()
     data = request.get_json(silent=True) or {}
     actor = resolve_request_actor_id(data)
     if actor and not is_owner_or_admin(ensure_user(actor)) and not ALLOW_INSECURE_DEV_AUTH:
@@ -1653,7 +1833,7 @@ def web_promo_update():
 
 @flask_app.route("/api/monetization/save", methods=["POST"])
 def web_monetization_save():
-    init_db()
+    ensure_db_ready()
     data = request.get_json(silent=True) or {}
     actor = resolve_request_actor_id(data)
     if actor and not is_owner_or_admin(ensure_user(actor)) and not ALLOW_INSECURE_DEV_AUTH:
@@ -1684,7 +1864,7 @@ def web_monetization_save():
 
 @flask_app.route("/api/vip/chat/send", methods=["POST"])
 def web_vip_chat_send():
-    init_db()
+    ensure_db_ready()
     data = request.get_json(silent=True) or {}
     tg_id = int(data.get("tg_id") or 0)
     message = str(data.get("message") or "").strip()
@@ -1706,7 +1886,7 @@ def web_vip_chat_send():
 
 @flask_app.route("/api/referrals/config", methods=["POST"])
 def web_referrals_config():
-    init_db()
+    ensure_db_ready()
     data = request.get_json(silent=True) or {}
     tg_id = int(data.get("tg_id") or 0)
     split_mode = str(data.get("split_mode") or "rendimiento").strip()
@@ -1722,7 +1902,7 @@ def web_referrals_config():
 
 @flask_app.route("/api/referrals/message", methods=["POST"])
 def web_referrals_message():
-    init_db()
+    ensure_db_ready()
     data = request.get_json(silent=True) or {}
     sender_id = int(data.get("sender_tg_id") or 0)
     target_id = int(data.get("target_tg_id") or 0)
@@ -1745,7 +1925,7 @@ def web_referrals_message():
 
 @flask_app.route("/api/vip/claim-free", methods=["POST"])
 def web_vip_claim_free():
-    init_db()
+    ensure_db_ready()
     data = request.get_json(silent=True) or {}
     tg_id = int(data.get("tg_id") or 0)
     if not tg_id:
@@ -1772,7 +1952,7 @@ def web_vip_claim_free():
 
 @flask_app.route("/api/state/<int:tg_id>")
 def web_state(tg_id: int):
-    init_db()
+    ensure_db_ready()
     user = ensure_user(tg_id)
     now = int(time.time())
     with get_conn() as conn:
@@ -1817,9 +1997,16 @@ def web_state(tg_id: int):
             notifs = [dict(r) for r in conn.execute(
                 "SELECT * FROM notifications WHERE status = 'pending' ORDER BY id DESC LIMIT 30"
             ).fetchall()]
+            recent_alerts_notifs = [dict(r) for r in conn.execute(
+                "SELECT * FROM notifications WHERE status = 'accepted' AND notif_type IN ('reward_received', 'adsgram_reward') ORDER BY id DESC LIMIT 10"
+            ).fetchall()]
         else:
             notifs = [dict(r) for r in conn.execute(
                 "SELECT * FROM notifications WHERE status = 'pending' AND target_tg_id = ? ORDER BY id DESC LIMIT 30",
+                (tg_id,),
+            ).fetchall()]
+            recent_alerts_notifs = [dict(r) for r in conn.execute(
+                "SELECT * FROM notifications WHERE status = 'accepted' AND target_tg_id = ? AND notif_type IN ('reward_received', 'adsgram_reward') ORDER BY id DESC LIMIT 10",
                 (tg_id,),
             ).fetchall()]
 
@@ -1845,6 +2032,7 @@ def web_state(tg_id: int):
         ).fetchone()["c"]
         recent_logs = [dict(r) for r in conn.execute(
             "SELECT * FROM activity_logs ORDER BY id DESC LIMIT 30").fetchall()]
+        explore_feed = [_format_explore_feed_item(r) for r in recent_logs]
         all_users = [
             dict(r)
             for r in conn.execute(
@@ -1928,11 +2116,13 @@ def web_state(tg_id: int):
             "monetization": mon_dict,
             "promo": dict(promo_row) if promo_row else {},
             "notifications": notifs,
+            "recent_reward_notifications": recent_alerts_notifs,
             "uploads": carousel_uploads,
             "all_uploads": all_uploads,
             "active_lives": active_lives,
             "carousel_empty_reason": None if (carousel_uploads or active_lives) else "no_other_users_uploads",
             "recent_logs": recent_logs,
+            "explore_feed": explore_feed,
             "sales_uploads_count": sales_uploads_count,
             "users_directory": all_users,
             "channels": CHAT_IDS,
@@ -1943,7 +2133,7 @@ def web_state(tg_id: int):
 
 @flask_app.route("/api/uploads/create", methods=["POST"])
 def web_uploads_create():
-    init_db()
+    ensure_db_ready()
     data: Dict[str, Any] = request.get_json(silent=True) or {}
     tg_id = int(data.get("tg_id") or resolve_request_actor_id(data) or 0)
     if not tg_id:
@@ -2085,7 +2275,7 @@ def web_uploads_create():
 
 @flask_app.route("/api/task/complete", methods=["POST"])
 def web_task_complete():
-    init_db()
+    ensure_db_ready()
     data: Dict[str, Any] = request.get_json(silent=True) or {}
     tg_id = int(data.get("tg_id") or resolve_request_actor_id(data) or 0)
     task_id = str(data.get("task_id") or "").strip()
@@ -2189,12 +2379,17 @@ def web_task_complete():
             _insert_notification_dedup(
                 conn, OWNER_TELEGRAM_ID, tg_id, f"⚠️ Alerta: {detail_txt}", "alert_hourly", 0, now, window_sec=600)
         conn.commit()
-    return jsonify({"ok": True, "reward_lc": reward_lc, "lc_last_hour": lc_hour})
+    return jsonify({
+        "ok": True,
+        "reward_lc": reward_lc,
+        "lc_last_hour": lc_hour,
+        "message": f"Has recibido una notificación: has recibido {reward_lc} LordCoins.",
+    })
 
 
 @flask_app.route("/api/notifications/create", methods=["POST"])
 def web_notif_create():
-    init_db()
+    ensure_db_ready()
     data = request.get_json(silent=True) or {}
     text = str(data.get("text") or "").strip()
     notif_type = str(data.get("notif_type") or "general").strip()
@@ -2213,7 +2408,7 @@ def web_notif_create():
 
 @flask_app.route("/api/notifications/resolve", methods=["POST"])
 def web_notif_resolve():
-    init_db()
+    ensure_db_ready()
     data = request.get_json(silent=True) or {}
     nid = int(data.get("id") or 0)
     accepted = bool(data.get("accepted"))
@@ -2249,6 +2444,9 @@ def web_notif_resolve():
             return jsonify({"ok": True, "id": nid, "status": notif["status"], "already_resolved": True})
 
         actor_id = int(notif["actor_tg_id"] or 0)
+        credited_lc = 0
+        alert_msg = "Notificación rechazada."
+
         if accepted:
             reward = int(notif["reward_lc"] or 0)
             if actor_id and reward > 0:
@@ -2259,6 +2457,7 @@ def web_notif_resolve():
                 _apply_referral_commission_split(conn, actor_id, reward, now)
                 log_activity(
                     conn, actor_id, f"ID:{actor_id}", "aprobacion_lc", notif["text"], reward, now)
+                credited_lc += reward
             if notif["notif_type"] == "vip_proposal" and actor_id:
                 conn.execute(
                     "UPDATE users SET vip_active = 1, role = CASE WHEN role = 'gratis' THEN 'vip' ELSE role END WHERE tg_id = ?",
@@ -2269,6 +2468,18 @@ def web_notif_resolve():
                     "UPDATE users SET vip_active = 1, role = CASE WHEN role = 'gratis' THEN 'vip' ELSE role END, balance_main = balance_main + ?, updated_at = ? WHERE tg_id = ?",
                     (VIP_PURCHASE_BONUS_LC, now, actor_id),
                 )
+                credited_lc += VIP_PURCHASE_BONUS_LC
+            if actor_id and credited_lc > 0:
+                alert_msg = f"Has recibido una notificación: has recibido {credited_lc} LordCoins."
+                conn.execute(
+                    """
+                    INSERT INTO notifications (target_tg_id, actor_tg_id, text, notif_type, reward_lc, status, created_at)
+                    VALUES (?, ?, ?, 'reward_received', ?, 'accepted', ?)
+                    """,
+                    (actor_id, actor_id, alert_msg, credited_lc, now),
+                )
+            else:
+                alert_msg = "Notificación aceptada."
         else:
             if actor_id:
                 actor_row = conn.execute(
@@ -2294,12 +2505,19 @@ def web_notif_resolve():
                     log_activity(
                         conn, actor_id, f"ID:{actor_id}", "desaprobacion", f"Reporte rechazado (total: {new_dis})", 0, now)
         conn.commit()
-    return jsonify({"ok": True, "id": nid, "status": new_status})
+    return jsonify({
+        "ok": True,
+        "id": nid,
+        "status": new_status,
+        "credited_lc": credited_lc,
+        "actor_tg_id": actor_id,
+        "alert_message": alert_msg,
+    })
 
 
 @flask_app.route("/api/admin/manage", methods=["POST"])
 def web_admin_manage():
-    init_db()
+    ensure_db_ready()
     data = request.get_json(silent=True) or {}
     operator_id = int(data.get("operator_tg_id") or 0)
     op_user = ensure_user(operator_id)
@@ -2360,6 +2578,15 @@ def web_admin_manage():
                 "UPDATE users SET balance_main = balance_main + ?, updated_at = ? WHERE tg_id = ?", (pts, now, target_id))
             log_activity(conn, target_id, target_row["tiktok_handle"]
                          or f"ID:{target_id}", "ajuste_admin", f"Ajuste manual de {pts} LC", pts, now)
+            if pts > 0:
+                conn.execute(
+                    """
+                    INSERT INTO notifications (target_tg_id, actor_tg_id, text, notif_type, reward_lc, status, created_at)
+                    VALUES (?, ?, ?, 'reward_received', ?, 'accepted', ?)
+                    """,
+                    (target_id, operator_id,
+                     f"Has recibido una notificación: has recibido {pts} LordCoins.", pts, now),
+                )
         elif operation == "cambiar_tiktok":
             new_handle = normalize_tiktok_handle(value_raw)
             if not new_handle:
@@ -2419,7 +2646,7 @@ def web_admin_manage():
 
 @flask_app.route("/api/backup/export")
 def web_backup_export():
-    init_db()
+    ensure_db_ready()
     actor = resolve_request_actor_id()
     if actor and not is_owner(actor) and not ALLOW_INSECURE_DEV_AUTH:
         return jsonify({"ok": False, "error": "Solo el dueño puede exportar respaldos."}), 403
@@ -2428,7 +2655,7 @@ def web_backup_export():
 
 @flask_app.route("/api/backup/restore", methods=["POST"])
 def web_backup_restore():
-    init_db()
+    ensure_db_ready()
     data = request.get_json(silent=True) or {}
     actor = resolve_request_actor_id(data)
     if actor and not is_owner(actor) and not ALLOW_INSECURE_DEV_AUTH:
