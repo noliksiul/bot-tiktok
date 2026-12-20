@@ -3,13 +3,22 @@
 
 <head>
     <!-- =====================================================================
-       BLOQUE 1: ESTILOS VISUALES ESTILO BOCETO (MORADO/CARBÓN + DORADO + LN)
+       MÓDULO 1A — METADATOS Y SDKs EXTERNOS
+       Qué hace: Configura codificación UTF-8, escalado móvil para Telegram Mini
+       Web App, título de la app y carga los SDKs oficiales de Telegram y Adsgram.
        ===================================================================== -->
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b0714" />
     <title>Comunidad Wampira CW | Lord Nolik</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
+
+    <!-- =====================================================================
+       MÓDULO 1B — VARIABLES DE DISEÑO Y RESET GLOBAL
+       Qué hace: Define la paleta morado/carbón + dorado (LN) y normaliza
+       márgenes, cajas y tipografía del sistema en todos los elementos.
+       ===================================================================== -->
     <style>
         :root {
             --bg-dark: #0b0714;
@@ -35,11 +44,16 @@
             font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
         }
 
+        /* =====================================================================
+           MÓDULO 1C — FONDO, MARCAS DE AGUA Y CONTENEDOR PRINCIPAL
+           Qué hace: Aplica el degradado de fondo, marcas de agua de marca
+           (logo.png / LN) sin bloquear clics y el ancho máximo del shell.
+           ===================================================================== */
         body {
             background: radial-gradient(circle at top, #271547 0%, var(--bg-dark) 68%);
             color: var(--text);
             min-height: 100vh;
-            padding-bottom: 115px;
+            padding-bottom: calc(115px + env(safe-area-inset-bottom, 0px));
             position: relative;
             overflow-x: hidden;
         }
@@ -47,7 +61,7 @@
         .bg-watermark {
             position: fixed;
             inset: 0;
-            background-image: url("logo.png");
+            background-image: url("./logo.png");
             background-repeat: no-repeat;
             background-position: center 44%;
             background-size: 270px;
@@ -73,7 +87,7 @@
         .corner-ln-mark {
             position: fixed;
             right: 12px;
-            bottom: 76px;
+            bottom: calc(76px + env(safe-area-inset-bottom, 0px));
             width: 44px;
             height: 44px;
             border-radius: 50%;
@@ -92,6 +106,11 @@
             padding: 14px 14px 28px;
         }
 
+        /* =====================================================================
+           MÓDULO 1D — BARRA SUPERIOR (TOPBAR), IDIOMA Y CAMPANA
+           Qué hace: Estiliza el encabezado con título, selector ES/EN/PT,
+           contador de notificaciones y emblema circular.
+           ===================================================================== */
         .topbar {
             display: flex;
             align-items: center;
@@ -179,6 +198,11 @@
             background: var(--blue);
         }
 
+        /* =====================================================================
+           MÓDULO 1E — TARJETAS, BANNERS DE ESTADO Y PERFIL VIP
+           Qué hace: Define contenedores .card, marcos dorados, avisos de
+           éxito/error, aro de avatar normal/VIP, insignias y barras de progreso.
+           ===================================================================== */
         .card {
             background: rgba(22, 16, 40, 0.95);
             border: 1px solid var(--border);
@@ -315,6 +339,11 @@
             transition: width 0.25s ease;
         }
 
+        /* =====================================================================
+           MÓDULO 1F — CONTROLES, BOTONES, LISTAS Y CARRUSEL DE EXPLORAR
+           Qué hace: Estiliza rejillas de métricas, pestañas, formularios,
+           botones de acción, tarjetas del carrusel de apoyo y barras de gráfica.
+           ===================================================================== */
         .grid-3 {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
@@ -377,6 +406,11 @@
             margin-top: 6px;
             margin-bottom: 12px;
             font-size: 14px;
+        }
+
+        :is(button, .btn, .tab-btn, .nav-btn, input, select, textarea):focus-visible {
+            outline: 2px solid var(--gold);
+            outline-offset: 2px;
         }
 
         .btn {
@@ -529,6 +563,11 @@
             background: rgba(239, 68, 68, 0.14);
         }
 
+        /* =====================================================================
+           MÓDULO 1G — NAVEGACIÓN INFERIOR, AVISOS, LORCITO Y VITRINA
+           Qué hace: Controla visibilidad de secciones, barra inferior fija con
+           safe-area, saludo de Lordcito, vista previa de promos y catálogo.
+           ===================================================================== */
         .section {
             display: none;
         }
@@ -546,7 +585,7 @@
             border-top: 1.5px solid var(--gold);
             display: flex;
             justify-content: space-around;
-            padding: 8px 6px;
+            padding: 8px 6px calc(8px + env(safe-area-inset-bottom, 0px));
             z-index: 20;
         }
 
@@ -644,14 +683,28 @@
             color: var(--gold);
             font-weight: 600;
         }
+
+        @media (prefers-reduced-motion: reduce) {
+
+            .progress-fill,
+            .bar-fill {
+                transition: none;
+            }
+        }
     </style>
 </head>
+<!-- =====================================================================
+   MÓDULO 2A — ENTORNO VISUAL Y BARRA SUPERIOR (TOPBAR)
+   Qué hace: Monta las marcas de agua, el contenedor principal, el selector
+   de idioma, el botón de notificaciones con contador y el emblema LN.
+   ===================================================================== -->
 
 <body>
-    <div class="bg-watermark"></div>
-    <img src="logo.png" onerror="this.onerror=null;this.src='lordcito.png';" alt="Marca de agua Logo"
+    <div class="bg-watermark" aria-hidden="true"></div>
+    <img src="./logo.png" onerror="this.onerror=null;this.src='./lordcito.png';" alt="" aria-hidden="true"
         class="center-logo-watermark" />
-    <img src="logo.png" onerror="this.onerror=null;this.src='lordcito.png';" alt="LN" class="corner-ln-mark" />
+    <img src="./logo.png" onerror="this.onerror=null;this.src='./lordcito.png';" alt="" aria-hidden="true"
+        class="corner-ln-mark" />
 
     <div class="app-shell">
         <header class="topbar">
@@ -665,22 +718,33 @@
                     <option value="en">EN</option>
                     <option value="pt">PT</option>
                 </select>
-                <button class="bell-btn" onclick="openNotifications()" title="Notificaciones">
+                <button type="button" class="bell-btn" onclick="openNotifications()" title="Notificaciones"
+                    aria-label="Abrir notificaciones">
                     🔔 <span class="bell-badge" id="bellCount">0</span>
                 </button>
-                <img src="logo.png" onerror="this.onerror=null;this.src='lordcito.png';" alt="Logo LN"
+                <img src="./logo.png" onerror="this.onerror=null;this.src='./lordcito.png';" alt="Logo LN"
                     class="logo-badge" />
             </div>
         </header>
 
-        <div id="globalSuccessBanner" class="success-banner"></div>
-        <div id="globalErrorBanner" class="error-banner"></div>
+        <!-- =====================================================================
+           MÓDULO 2B — BANNERS GLOBALES DE RESPUESTA
+           Qué hace: Muestra mensajes de éxito o error devueltos por la API o
+           validaciones del cliente sin recargar la Mini Web App.
+           ===================================================================== -->
+        <div id="globalSuccessBanner" class="success-banner" role="status" aria-live="polite"></div>
+        <div id="globalErrorBanner" class="error-banner" role="alert" aria-live="assertive"></div>
 
-        <!-- INICIO -->
-        <section id="sec-inicio" class="section active">
+        <!-- =====================================================================
+           MÓDULO 2C — SECCIÓN INICIO: ONBOARDING Y TARJETA DE PERFIL
+           Qué hace: Gestiona el registro inicial (Persona, Agencia, Comunidad o
+           Familia con ID de TikTok), la foto/nombre del usuario, barras de
+           progreso diario/VIP y los tres saldos en LordCoins (LC).
+           ===================================================================== -->
+        <section id="sec-inicio" class="section active" aria-label="Inicio">
             <div id="onboardingCard" class="card gold-frame">
                 <div class="lorcito-greeting">
-                    <img src="lordcito.png" onerror="this.onerror=null;this.src='logo.png';" alt="Lordcito" />
+                    <img src="./lordcito.png" onerror="this.onerror=null;this.src='./logo.png';" alt="Lordcito" />
                     <div>
                         <strong style="color:var(--gold);font-size:14px;">¡Hola! Soy Lordcito 🦇✨</strong>
                         <p style="font-size:12px;color:var(--muted);margin-top:3px;">
@@ -693,7 +757,7 @@
                 </div>
 
                 <h3 style="margin-bottom:8px;">Registro inicial de cuenta, Agencia, Comunidad o Familia</h3>
-                <label>Tipo de registro</label>
+                <label for="onboardAccountType">Tipo de registro</label>
                 <select id="onboardAccountType" onchange="toggleOnboardingFields()">
                     <option value="persona">Persona / Cuenta propia (ID TikTok oficial)</option>
                     <option value="agencia">Agencia (ID TikTok oficial + nombre de agencia)</option>
@@ -701,20 +765,22 @@
                     <option value="familia">Familia (ID TikTok oficial + nombre de familia)</option>
                 </select>
 
-                <label>ID o @usuario oficial de TikTok (obligatorio)</label>
-                <input id="onboardOfficialId" type="text" placeholder="Ej. 7123456789012345678 o @lordnolik" />
+                <label for="onboardOfficialId">ID o @usuario oficial de TikTok (obligatorio)</label>
+                <input id="onboardOfficialId" type="text" autocomplete="username"
+                    placeholder="Ej. 7123456789012345678 o @lordnolik" />
 
                 <div id="onboardGroupNameWrap" style="display:none;">
-                    <label id="onboardGroupNameLabel">Nombre de la Agencia, Comunidad o Familia</label>
+                    <label id="onboardGroupNameLabel" for="onboardGroupName">Nombre de la Agencia, Comunidad o
+                        Familia</label>
                     <input id="onboardGroupName" type="text" placeholder="Escribe el nombre" />
                 </div>
 
-                <button class="btn" onclick="submitOnboarding(this)">Generar y guardar registro</button>
+                <button type="button" class="btn" onclick="submitOnboarding(this)">Generar y guardar registro</button>
             </div>
 
             <div id="profileCard" class="card gold-frame">
                 <div class="lorcito-greeting" style="margin-bottom:14px;">
-                    <img src="lordcito.png" onerror="this.onerror=null;this.src='logo.png';" alt="Lordcito" />
+                    <img src="./lordcito.png" onerror="this.onerror=null;this.src='./logo.png';" alt="Lordcito" />
                     <div>
                         <strong style="color:var(--gold);font-size:13.5px;">Lordcito • Asistente de Comunidad Wampira
                             CW</strong>
@@ -727,11 +793,12 @@
                 <div class="profile-box">
                     <div class="avatar-column">
                         <div class="avatar-ring">
-                            <img id="userAvatar" src="lordcito.png" onerror="this.onerror=null;this.src='logo.png';"
+                            <img id="userAvatar" src="./lordcito.png" onerror="this.onerror=null;this.src='./logo.png';"
                                 alt="Foto de perfil" />
                         </div>
                         <span id="avatarVipRibbon" class="avatar-vip-ribbon">VIP</span>
-                        <label class="btn secondary" style="padding:5px 10px;font-size:11.5px;margin:0;cursor:pointer;">
+                        <label for="profilePhotoInput" class="btn secondary"
+                            style="padding:5px 10px;font-size:11.5px;margin:0;cursor:pointer;">
                             Subir foto
                             <input id="profilePhotoInput" type="file" accept="image/*" style="display:none;"
                                 onchange="handleProfilePhotoUpload(this)" />
@@ -740,9 +807,11 @@
                     <div style="flex:1;min-width:200px;">
                         <h2 id="userHandle">@lordnolik</h2>
                         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
-                            <input id="tiktokDisplayNameInput" type="text" placeholder="Nombre visible en TikTok"
+                            <input id="tiktokDisplayNameInput" type="text" aria-label="Nombre visible en TikTok"
+                                placeholder="Nombre visible en TikTok"
                                 style="margin:0;flex:1;min-width:165px;padding:7px 10px;font-size:12.5px;" />
-                            <button class="btn secondary" onclick="saveTikTokDisplayName(this)">Guardar nombre</button>
+                            <button type="button" class="btn secondary" onclick="saveTikTokDisplayName(this)">Guardar
+                                nombre</button>
                         </div>
                         <div class="pill-row">
                             <span id="userRoleBadge" class="pill owner">Dueño • VIP • PERSONA</span>
@@ -790,6 +859,12 @@
                 </div>
             </div>
 
+            <!-- =====================================================================
+               MÓDULO 2D — ENLACES, MOVIMIENTOS, META GLOBAL Y APROBACIONES
+               Qué hace: Expone los accesos a grupos de Telegram/TikTok, los
+               últimos 5 movimientos, la barra hacia 1,000 registrados y la cola
+               de notificaciones pendientes de aprobación.
+               ===================================================================== -->
             <div class="card">
                 <h3 style="margin-bottom:8px;">Grupos de la comunidad</h3>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -826,33 +901,42 @@
                 <div id="notificationsList" style="margin-top:8px;"></div>
             </div>
         </section>
-
-        <!-- SUBIR -->
-        <section id="sec-subir" class="section">
+        <!-- =====================================================================
+           MÓDULO 3A — SECCIÓN SUBIR (VIDEOS, SHOP/ML, SEGUIMIENTO, LIVE Y FEED)
+           Qué hace: Muestra las pestañas de publicación para aportar videos,
+           cupones/productos (TikTok Shop y Mercado Libre), seguimientos y LIVEs
+           de 1 hora, además del feed general de subidas de la comunidad.
+           ===================================================================== -->
+        <section id="sec-subir" class="section" aria-label="Subir contenido">
             <div class="card gold-frame">
                 <h2 style="margin-bottom:10px;">Subir a la comunidad</h2>
-                <div class="tabs">
-                    <button class="tab-btn active" onclick="setUploadTab('videos', this)">Videos</button>
-                    <button class="tab-btn" onclick="setUploadTab('ventas', this)">Cupones / Productos (Shop &
+                <div class="tabs" role="tablist">
+                    <button type="button" class="tab-btn active" role="tab"
+                        onclick="setUploadTab('videos', this)">Videos</button>
+                    <button type="button" class="tab-btn" role="tab" onclick="setUploadTab('ventas', this)">Cupones /
+                        Productos (Shop &amp;
                         ML)</button>
-                    <button class="tab-btn" onclick="setUploadTab('seguimiento', this)">Seguimiento</button>
-                    <button class="tab-btn" onclick="setUploadTab('live', this)">LIVE (1h)</button>
+                    <button type="button" class="tab-btn" role="tab"
+                        onclick="setUploadTab('seguimiento', this)">Seguimiento</button>
+                    <button type="button" class="tab-btn" role="tab" onclick="setUploadTab('live', this)">LIVE
+                        (1h)</button>
                 </div>
 
                 <div id="upload-videos" class="upload-pane">
-                    <label>Tipo de video</label>
+                    <label for="videoSubtype">Tipo de video</label>
                     <select id="videoSubtype">
                         <option value="normal">Video normal</option>
                         <option value="evento">Evento</option>
                         <option value="colaboracion">Colaboración</option>
                     </select>
-                    <label>Título del video</label>
+                    <label for="videoTitle">Título del video</label>
                     <input id="videoTitle" type="text" placeholder="Ej. Clip del en vivo / Reto / Evento" />
-                    <label>Descripción del video</label>
+                    <label for="videoDesc">Descripción del video</label>
                     <input id="videoDesc" type="text" placeholder="Describe brevemente de qué trata tu video" />
-                    <label>Enlace del video</label>
-                    <input id="videoUrl" type="url" placeholder="https://..." />
-                    <button class="btn" onclick="submitUpload('videos', this)">Publicar y guardar video</button>
+                    <label for="videoUrl">Enlace del video</label>
+                    <input id="videoUrl" type="url" inputmode="url" placeholder="https://..." />
+                    <button type="button" class="btn" onclick="submitUpload('videos', this)">Publicar y guardar
+                        video</button>
                 </div>
 
                 <div id="upload-ventas" class="upload-pane" style="display:none;">
@@ -861,43 +945,47 @@
                         <strong>título</strong>, <strong>descripción</strong> y <strong>enlace</strong>: se refleja en
                         <strong>TikTok Shop</strong>, <strong>Mercado Libre</strong> y en el grupo general de subidas.
                     </div>
-                    <label>Tipo de publicación</label>
+                    <label for="salesKindSelect">Tipo de publicación</label>
                     <select id="salesKindSelect">
                         <option value="cupon">Cupón / Cupones del día</option>
                         <option value="producto">Subir producto (TikTok Shop y Mercado Libre)</option>
                     </select>
-                    <label>Título</label>
+                    <label for="salesTitle">Título</label>
                     <input id="salesTitle" type="text" placeholder="Ej. Cupón relámpago / Bocina portátil" />
-                    <label>Descripción</label>
+                    <label for="salesDesc">Descripción</label>
                     <input id="salesDesc" type="text" placeholder="Detalles de la oferta, descuento o producto" />
-                    <label>Enlace (link)</label>
-                    <input id="salesUrl" type="url" placeholder="https://..." />
-                    <button class="btn" onclick="submitSalesOrCoupon(this)">Publicar en TikTok Shop, Mercado Libre y
+                    <label for="salesUrl">Enlace (link)</label>
+                    <input id="salesUrl" type="url" inputmode="url" placeholder="https://..." />
+                    <button type="button" class="btn" onclick="submitSalesOrCoupon(this)">Publicar en TikTok Shop,
+                        Mercado Libre y
                         Grupo</button>
                 </div>
 
                 <div id="upload-seguimiento" class="upload-pane" style="display:none;">
-                    <label>Enlace del perfil a seguir</label>
-                    <input id="followUrl" type="url" placeholder="https://www.tiktok.com/@..." />
-                    <label>Nota breve del perfil</label>
+                    <label for="followUrl">Enlace del perfil a seguir</label>
+                    <input id="followUrl" type="url" inputmode="url" placeholder="https://www.tiktok.com/@..." />
+                    <label for="followDesc">Nota breve del perfil</label>
                     <input id="followDesc" type="text" placeholder="Ej. Creador de contenido" />
-                    <button class="btn" onclick="submitUpload('seguimiento', this)">Guardar seguimiento</button>
+                    <button type="button" class="btn" onclick="submitUpload('seguimiento', this)">Guardar
+                        seguimiento</button>
                 </div>
 
                 <div id="upload-live" class="upload-pane" style="display:none;">
-                    <label>Enlace del LIVE en vivo</label>
-                    <input id="liveUrl" type="url" placeholder="https://..." />
-                    <label>Modalidad del LIVE</label>
+                    <label for="liveUrl">Enlace del LIVE en vivo</label>
+                    <input id="liveUrl" type="url" inputmode="url" placeholder="https://..." />
+                    <label for="liveModeSelect">Modalidad del LIVE</label>
                     <select id="liveModeSelect">
                         <option value="free_10lc">LIVE gratuito en Explorar (1 hora • 25 LC)</option>
                         <option value="vip_once">Aviso VIP para conectados (1 sola vez)</option>
                     </select>
-                    <label>ID del creador a notificar (opcional)</label>
-                    <input id="liveTargetId" type="text" placeholder="Ej. 890166032" />
-                    <button class="btn" onclick="submitUpload('live', this)">Activar y guardar LIVE</button>
+                    <label for="liveTargetId">ID del creador a notificar (opcional)</label>
+                    <input id="liveTargetId" type="text" inputmode="numeric" placeholder="Ej. 890166032" />
+                    <button type="button" class="btn" onclick="submitUpload('live', this)">Activar y guardar
+                        LIVE</button>
                 </div>
 
-                <div id="uploadChannelResult" class="diag-box" style="display:none;"></div>
+                <div id="uploadChannelResult" class="diag-box" style="display:none;" role="status" aria-live="polite">
+                </div>
             </div>
 
             <div class="card">
@@ -906,8 +994,13 @@
             </div>
         </section>
 
-        <!-- EXPLORAR (carrusel único sin pestañas) -->
-        <section id="sec-explorar" class="section">
+        <!-- =====================================================================
+           MÓDULO 3B — SECCIÓN EXPLORAR (CARRUSEL ÚNICO DE 25S Y ADSGRAM)
+           Qué hace: Presenta el carrusel de apoyo (videos, seguimientos y LIVEs),
+           controla el temporizador de 25 segundos antes de habilitar el reporte
+           y ejecuta el bloque de anuncios Adsgram (66186) con diagnóstico.
+           ===================================================================== -->
+        <section id="sec-explorar" class="section" aria-label="Explorar y apoyar">
             <div class="card gold-frame">
                 <h2>Explorar y apoyar (carrusel único)</h2>
                 <p style="font-size:12px;color:var(--muted);margin-top:4px;">
@@ -921,9 +1014,10 @@
                     <div>
                         <strong id="taskTitle">Selecciona una tarjeta del carrusel</strong>
                         <div id="taskUrlDisplay" style="font-size:12px;color:var(--gold);word-break:break-all;"></div>
-                        <div id="taskStatus" style="font-size:12px;color:var(--muted);">Estado: Listo</div>
+                        <div id="taskStatus" style="font-size:12px;color:var(--muted);" aria-live="polite">Estado: Listo
+                        </div>
                     </div>
-                    <button class="btn" onclick="startTaskTimer()">Entrar (25s)</button>
+                    <button type="button" class="btn" onclick="startTaskTimer()">Entrar (25s)</button>
                 </div>
 
                 <div id="reportActions" style="display:none;margin-top:12px;">
@@ -942,21 +1036,28 @@
                         </div>
                     </div>
                     <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                        <button class="btn secondary" onclick="prevAdgram()">◀</button>
-                        <button class="btn" onclick="claimAdgram(this)">Ver y cobrar (+5 LC)</button>
-                        <button class="btn secondary" onclick="runAdsgramDiagnostic(this)">Probar diagnóstico</button>
-                        <button class="btn secondary" onclick="nextAdgram()">▶</button>
+                        <button type="button" class="btn secondary" onclick="prevAdgram()"
+                            aria-label="Anuncio anterior">◀</button>
+                        <button type="button" class="btn" onclick="claimAdgram(this)">Ver y cobrar (+5 LC)</button>
+                        <button type="button" class="btn secondary" onclick="runAdsgramDiagnostic(this)">Probar
+                            diagnóstico</button>
+                        <button type="button" class="btn secondary" onclick="nextAdgram()"
+                            aria-label="Siguiente anuncio">▶</button>
                     </div>
                 </div>
-                <div id="adsgramDiagBox" class="diag-box">
+                <div id="adsgramDiagBox" class="diag-box" role="status" aria-live="polite">
                     Estado Adsgram 66186: Pendiente de prueba. Pulsa "Ver y cobrar" o "Probar diagnóstico" para ver si
                     arroja OK o error.
                 </div>
             </div>
         </section>
-
-        <!-- VIP -->
-        <section id="sec-vip" class="section">
+        <!-- =====================================================================
+           MÓDULO 4A — SECCIÓN VIP (BENEFICIOS, CHAT VIP, MONETIZACIÓN Y CUPONES)
+           Qué hace: Muestra los beneficios de membresía VIP, compra/canje con LC,
+           envío de comprobantes, chat VIP, bloque de monetización (Adsgram,
+           enlaces extra, vitrina y video), promos y canje de cupones ML.
+           ===================================================================== -->
+        <section id="sec-vip" class="section" aria-label="Membresía VIP y monetización">
             <div class="card gold-frame">
                 <h2>Membresía VIP y beneficios</h2>
                 <div class="notice-warn" style="margin-top:10px;">
@@ -971,88 +1072,106 @@
                 <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;">
                     <a href="https://vt.tiktok.com/ZS9a6NA4SJEAD-6AsR0/" target="_blank" rel="noopener noreferrer"
                         class="btn" style="text-decoration:none;">Comprar VIP (+300 LC)</a>
-                    <button class="btn secondary" onclick="claimFreeVipWithLc(this)">Canjear VIP (500 LC)</button>
+                    <button type="button" class="btn secondary" onclick="claimFreeVipWithLc(this)">Canjear VIP (500
+                        LC)</button>
                 </div>
-                <label style="margin-top:14px;">Subir captura de membresía (+300 LC al aprobar)</label>
+                <label for="vipProofFile" style="margin-top:14px;">Subir captura de membresía (+300 LC al
+                    aprobar)</label>
                 <input id="vipProofFile" type="file" accept="image/*" />
-                <button class="btn" onclick="submitVipProof(this)">Enviar comprobante VIP</button>
+                <button type="button" class="btn" onclick="submitVipProof(this)">Enviar comprobante VIP</button>
             </div>
 
             <div class="card">
                 <h3>Chat VIP (dudas, opiniones y contacto directo)</h3>
+                <label for="vipChatInput" style="position:absolute;left:-9999px;">Mensaje para el Chat VIP</label>
                 <input id="vipChatInput" type="text"
                     placeholder="Escribe tu duda u opinión para mejorar el sistema..." />
-                <button class="btn" onclick="sendVipChat(this)">Enviar al Chat VIP</button>
+                <button type="button" class="btn" onclick="sendVipChat(this)">Enviar al Chat VIP</button>
                 <div id="vipChatList" style="margin-top:10px;"></div>
             </div>
 
             <div class="card gold-frame">
                 <h3>Bloque de monetización (Adsgram, Enlace Extra, Catálogo y Video)</h3>
-                <label>Enlace de Adsgram (pega aquí el link que te arroje Adsgram)</label>
+                <label for="adgramLinkInput">Enlace de Adsgram (pega aquí el link que te arroje Adsgram)</label>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                    <input id="adgramLinkInput" type="url" placeholder="Pega aquí el enlace que te arroje Adsgram..."
+                    <input id="adgramLinkInput" type="url" inputmode="url"
+                        placeholder="Pega aquí el enlace que te arroje Adsgram..."
                         style="margin:0;flex:1;min-width:200px;" />
                     <a id="adgramOpenBtn" href="#" onclick="return openConfiguredAdgram(event)" class="btn secondary"
                         style="text-decoration:none;">Abrir Adsgram</a>
                 </div>
 
-                <label style="margin-top:12px;">Otro enlace de monetización (opcional)</label>
-                <input id="otherMonetLinkInput" type="url"
+                <label for="otherMonetLinkInput" style="margin-top:12px;">Otro enlace de monetización (opcional)</label>
+                <input id="otherMonetLinkInput" type="url" inputmode="url"
                     placeholder="Pega aquí otro enlace de monetización si usas otra página..." />
 
-                <label style="margin-top:12px;">Título de vitrina promocional (estilo catálogo / promos)</label>
+                <label for="catalogTitleInput" style="margin-top:12px;">Título de vitrina promocional (estilo catálogo /
+                    promos)</label>
                 <input id="catalogTitleInput" type="text" placeholder="Ej. Promociones y ofertas destacadas" />
-                <label>Productos o promos en vitrina (separados por •)</label>
+                <label for="catalogItemsInput">Productos o promos en vitrina (separados por •)</label>
                 <input id="catalogItemsInput" type="text"
                     placeholder="Ej. Audífonos TWS • Bocina Portátil • Cupón ML" />
                 <div id="catalogPreviewGrid" class="catalog-strip"></div>
 
-                <label style="margin-top:12px;">Enlace de video monetizable (opcional)</label>
-                <input id="monVideoUrlInput" type="url" placeholder="https://..." />
-                <button class="btn" onclick="saveMonetizationBlock(this)">Guardar bloque de monetización</button>
+                <label for="monVideoUrlInput" style="margin-top:12px;">Enlace de video monetizable (opcional)</label>
+                <input id="monVideoUrlInput" type="url" inputmode="url" placeholder="https://..." />
+                <button type="button" class="btn" onclick="saveMonetizationBlock(this)">Guardar bloque de
+                    monetización</button>
             </div>
 
             <div class="card">
                 <h3>Imagen o videíto corto promocional</h3>
                 <div class="promo-showcase">
                     <div class="promo-media-frame" id="promoMediaFrame">
-                        <img id="promoPreviewImg" src="lordcito.png" onerror="this.onerror=null;this.src='logo.png';"
-                            alt="Promo Lordcito" />
+                        <img id="promoPreviewImg" src="./lordcito.png"
+                            onerror="this.onerror=null;this.src='./logo.png';" alt="Promo Lordcito" />
                     </div>
                     <strong id="promoTitleLabel" style="color:var(--gold);font-size:14px;">Promo Lordcito • Comunidad
                         CW</strong>
                     <p id="promoCaptionLabel" style="font-size:12.5px;color:var(--muted);margin-top:4px;"></p>
                 </div>
-                <label style="margin-top:12px;">Título</label>
+                <label for="promoTitleInput" style="margin-top:12px;">Título</label>
                 <input id="promoTitleInput" type="text" placeholder="Título de promo o clip corto" />
-                <label>Tipo</label>
+                <label for="promoTypeSelect">Tipo</label>
                 <select id="promoTypeSelect">
                     <option value="image">Imagen promocional</option>
                     <option value="video">Videíto corto (.mp4 / enlace)</option>
                 </select>
-                <label>URL o archivo</label>
+                <label for="promoUrlInput">URL o archivo</label>
                 <input id="promoUrlInput" type="text" placeholder="lordcito.png o https://.../promo.mp4" />
-                <label>Texto promocional</label>
+                <label for="promoCaptionInput">Texto promocional</label>
                 <input id="promoCaptionInput" type="text" placeholder="Mensaje promocional" />
-                <button class="btn" onclick="savePromoAsset(this)">Actualizar imagen / videíto promocional</button>
+                <button type="button" class="btn" onclick="savePromoAsset(this)">Actualizar imagen / videíto
+                    promocional</button>
             </div>
 
             <div class="card">
                 <h3>Canje de cupones (Mercado Libre)</h3>
+                <label for="couponCodeInput" style="position:absolute;left:-9999px;">Código de cupón Mercado
+                    Libre</label>
                 <input id="couponCodeInput" type="text" placeholder="Código de cupón Mercado Libre" />
-                <button class="btn" onclick="redeemCoupon(this)">Canjear cupón</button>
+                <button type="button" class="btn" onclick="redeemCoupon(this)">Canjear cupón</button>
             </div>
         </section>
 
-        <!-- PANELES -->
-        <section id="sec-roles" class="section">
+        <!-- =====================================================================
+           MÓDULO 4B — SECCIÓN PANELES POR ROL (ESTADÍSTICAS, AGENCIA, ADMIN, DUEÑO)
+           Qué hace: Agrupa métricas y barras de LC, configuración de comisiones
+           y mensajes de agencia/referidos, consultas y acciones de Admin VIP y
+           herramientas del Dueño (enlaces TikTok, transferencias y respaldo JSON).
+           ===================================================================== -->
+        <section id="sec-roles" class="section" aria-label="Paneles por rol">
             <div class="card gold-frame">
                 <h2>Paneles por rol, tu agencia, referidos, enlace TikTok y estadísticas</h2>
-                <div class="tabs" style="margin-top:10px;">
-                    <button class="tab-btn active" onclick="setRoleTab('estadisticas', this)">Estadísticas</button>
-                    <button class="tab-btn" onclick="setRoleTab('agencia', this)">Agencia / Referidos / Familia</button>
-                    <button id="tabAdminBtn" class="tab-btn" onclick="setRoleTab('admin', this)">Admin VIP</button>
-                    <button id="tabOwnerBtn" class="tab-btn" onclick="setRoleTab('dueno', this)">Dueño (Lord
+                <div class="tabs" role="tablist" style="margin-top:10px;">
+                    <button type="button" class="tab-btn active" role="tab"
+                        onclick="setRoleTab('estadisticas', this)">Estadísticas</button>
+                    <button type="button" class="tab-btn" role="tab" onclick="setRoleTab('agencia', this)">Agencia /
+                        Referidos / Familia</button>
+                    <button type="button" id="tabAdminBtn" class="tab-btn" role="tab"
+                        onclick="setRoleTab('admin', this)">Admin VIP</button>
+                    <button type="button" id="tabOwnerBtn" class="tab-btn" role="tab"
+                        onclick="setRoleTab('dueno', this)">Dueño (Lord
                         Nolik)</button>
                 </div>
 
@@ -1121,28 +1240,31 @@
                         La comisión (10% normal o 25% VIP) se divide 50% para quien refiere/agencia y 50% para repartir
                         entre sus referidos (por rendimiento o partes iguales).
                     </p>
-                    <label style="margin-top:10px;">Modo de reparto del 50% para referidos</label>
+                    <label for="splitModeSelect" style="margin-top:10px;">Modo de reparto del 50% para referidos</label>
                     <select id="splitModeSelect" onchange="updateSplitMode()">
                         <option value="rendimiento">Por rendimiento (más quien más aportó)</option>
                         <option value="igual">Partes iguales entre referidos</option>
                     </select>
-                    <label>Enviar mensaje a tus referidos / familia / agencia</label>
+                    <label for="agencyMsgInput">Enviar mensaje a tus referidos / familia / agencia</label>
                     <input id="agencyMsgInput" type="text" placeholder="Escribe un mensaje..." />
-                    <button class="btn" onclick="sendAgencyMessage(this)">Enviar mensaje</button>
+                    <button type="button" class="btn" onclick="sendAgencyMessage(this)">Enviar mensaje</button>
                     <div id="refMessagesList" style="margin-top:10px;"></div>
                 </div>
 
                 <div id="role-admin" class="role-pane" style="display:none;">
-                    <label>Consultar por ID o @usuario de TikTok</label>
+                    <label for="lookupTikTokInput">Consultar por ID o @usuario de TikTok</label>
                     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
                         <input id="lookupTikTokInput" type="text" placeholder="Ej. @lordnolik o 890166032"
                             style="margin:0;flex:1;min-width:180px;" />
-                        <button class="btn secondary" onclick="lookupUserByHandle()">Buscar usuario</button>
+                        <button type="button" class="btn secondary" onclick="lookupUserByHandle()">Buscar
+                            usuario</button>
                     </div>
                     <div id="lookupUserResult" class="notice-warn" style="display:none;"></div>
 
-                    <label>Operación de Admin VIP / Agencia</label>
+                    <label for="admTargetInput">Operación de Admin VIP / Agencia</label>
                     <input id="admTargetInput" type="text" placeholder="ID Telegram / ID persona a mover o @usuario" />
+                    <label for="admOperationSelect" style="position:absolute;left:-9999px;">Tipo de operación
+                        administrativa</label>
                     <select id="admOperationSelect" onchange="toggleAgencyAssignField()">
                         <option value="dar_puntos">Dar / ajustar puntos faltantes (LC)</option>
                         <option value="cambiar_tiktok">Cambiar @usuario de TikTok</option>
@@ -1151,11 +1273,13 @@
                         <option value="proponer_vip">Proponer VIP (para aceptación del Dueño)</option>
                     </select>
                     <div id="admAgencyDestWrap" style="display:none;">
-                        <label>ID de la agencia / grupo destino</label>
+                        <label for="admAgencyTargetInput">ID de la agencia / grupo destino</label>
                         <input id="admAgencyTargetInput" type="text" placeholder="ID de la agencia a donde pasará" />
                     </div>
+                    <label for="admValueInput" style="position:absolute;left:-9999px;">Valor de la operación</label>
                     <input id="admValueInput" type="text" placeholder="Valor" />
-                    <button class="btn" onclick="executeAdminOperation(this)">Ejecutar acción de Admin VIP</button>
+                    <button type="button" class="btn" onclick="executeAdminOperation(this)">Ejecutar acción de Admin
+                        VIP</button>
                 </div>
 
                 <div id="role-dueno" class="role-pane" style="display:none;">
@@ -1169,1217 +1293,311 @@
                     <h4 style="margin-top:14px;">Generar enlace de TikTok por ID (para abrir en cualquier navegador)
                     </h4>
                     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
-                        <input id="tiktokNumericIdInput" type="text" placeholder="Pega el ID numérico de TikTok"
-                            style="margin:0;flex:1;min-width:200px;" oninput="updateTikTokBrowserLink()" />
-                        <button class="btn secondary" onclick="copyTikTokBrowserLink()">Copiar enlace</button>
+                        <label for="tiktokNumericIdInput" style="position:absolute;left:-9999px;">ID numérico de
+                            TikTok</label>
+                        <input id="tiktokNumericIdInput" type="text" inputmode="numeric"
+                            placeholder="Pega el ID numérico de TikTok" style="margin:0;flex:1;min-width:200px;"
+                            oninput="updateTikTokBrowserLink()" />
+                        <button type="button" class="btn secondary" onclick="copyTikTokBrowserLink()">Copiar
+                            enlace</button>
                     </div>
                     <p id="tiktokGeneratedLinkBox"
                         style="font-size:12.5px;color:var(--gold);margin-top:8px;word-break:break-all;"></p>
 
                     <h4 style="margin-top:14px;">Transferencia directa de LC y estado VIP del Dueño</h4>
+                    <label for="directUserId" style="position:absolute;left:-9999px;">ID o usuario destinatario</label>
                     <input id="directUserId" type="text" placeholder="ID o @usuario del destinatario" />
+                    <label for="directAmount" style="position:absolute;left:-9999px;">Cantidad de LC</label>
                     <input id="directAmount" type="number" placeholder="Cantidad de LC (+ para dar, - para quitar)" />
                     <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                        <button class="btn" onclick="transferDirectLc(this)">Aplicar transferencia directa</button>
-                        <button class="btn secondary" onclick="toggleMyVipBadge(this)">Alternar indicador VIP</button>
+                        <button type="button" class="btn" onclick="transferDirectLc(this)">Aplicar transferencia
+                            directa</button>
+                        <button type="button" class="btn secondary" onclick="toggleMyVipBadge(this)">Alternar indicador
+                            VIP</button>
                     </div>
 
                     <h4 style="margin-top:14px;">Respaldo y restauración de base de datos</h4>
-                    <button class="btn secondary" onclick="exportDbBackup(this)">Exportar respaldo JSON</button>
+                    <button type="button" class="btn secondary" onclick="exportDbBackup(this)">Exportar respaldo
+                        JSON</button>
+                    <label for="restoreDbInput" style="position:absolute;left:-9999px;">Respaldo JSON para
+                        restaurar</label>
                     <textarea id="restoreDbInput" rows="3" placeholder="Pega aquí el respaldo JSON..."></textarea>
-                    <button class="btn" onclick="restoreDbBackup(this)">Restaurar base de datos</button>
+                    <button type="button" class="btn" onclick="restoreDbBackup(this)">Restaurar base de datos</button>
                 </div>
             </div>
         </section>
     </div>
 
-    <nav class="bottom-nav">
-        <button class="nav-btn active" onclick="switchNav('sec-inicio', this)">🏠<span>Inicio</span></button>
-        <button class="nav-btn" onclick="switchNav('sec-subir', this)">⬆️<span>Subir</span></button>
-        <button class="nav-btn" onclick="switchNav('sec-explorar', this)">🧭<span>Explorar</span></button>
-        <button class="nav-btn" onclick="switchNav('sec-vip', this)">👑<span>VIP</span></button>
-        <button class="nav-btn" onclick="switchNav('sec-roles', this)">📊<span>Paneles</span></button>
+    <!-- =====================================================================
+         MÓDULO 4C — BARRA DE NAVEGACIÓN INFERIOR FIJA
+         Qué hace: Cambia entre las 5 secciones principales de la Mini Web App.
+         ===================================================================== -->
+    <nav class="bottom-nav" aria-label="Navegación principal">
+        <button type="button" class="nav-btn active"
+            onclick="switchNav('sec-inicio', this)">🏠<span>Inicio</span></button>
+        <button type="button" class="nav-btn" onclick="switchNav('sec-subir', this)">⬆️<span>Subir</span></button>
+        <button type="button" class="nav-btn" onclick="switchNav('sec-explorar', this)">🧭<span>Explorar</span></button>
+        <button type="button" class="nav-btn" onclick="switchNav('sec-vip', this)">👑<span>VIP</span></button>
+        <button type="button" class="nav-btn" onclick="switchNav('sec-roles', this)">📊<span>Paneles</span></button>
     </nav>
-
-    <script>
-        const OWNER_ID = "890166032";
-        const ADSGRAM_BLOCK_ID = "66186";
-        const urlParams = new URLSearchParams(window.location.search || "");
-        const tgWebApp = (window.Telegram && window.Telegram.WebApp) || null;
-        if (tgWebApp) {
-            try {
-                tgWebApp.ready();
-                tgWebApp.expand();
-            } catch (e) { }
-        }
-        const tgInitData = (tgWebApp && tgWebApp.initData) || "";
-        const tgUser = (tgWebApp && tgWebApp.initDataUnsafe && tgWebApp.initDataUnsafe.user) || null;
-        const activeTgId = String((tgUser && tgUser.id) || urlParams.get("uid") || OWNER_ID);
-        const ONBOARD_CACHE_KEY = "cw_onboarded_" + activeTgId;
-        const AVATAR_CACHE_KEY = "cw_avatar_" + activeTgId;
-        const TT_NAME_CACHE_KEY = "cw_tt_name_" + activeTgId;
-
-        const I18N = {
-            es: { subtitleSuffix: "Avisos, amistad, chismesito y memes", savedGreen: "✅ ¡Éxito! Tu registro quedó guardado. Bienvenido a Inicio con Lordcito." },
-            en: { subtitleSuffix: "Updates, friendship, gossip and memes", savedGreen: "✅ Success! Your profile is saved. Welcome to Home with Lordcito." },
-            pt: { subtitleSuffix: "Avisos, amizade, fofocas e memes", savedGreen: "✅ Sucesso! Seu cadastro foi salvo. Bem-vindo ao Início com o Lordcito." }
-        };
-
-        const safeStorageGet = (key) => { try { return localStorage.getItem(key) || ""; } catch (e) { return ""; } };
-        const safeStorageSet = (key, val) => { try { localStorage.setItem(key, val); } catch (e) { } };
-
-        const cachedAvatar = safeStorageGet(AVATAR_CACHE_KEY);
-        const cachedOnboarded = safeStorageGet(ONBOARD_CACHE_KEY) === "1";
-        const cachedTtName = safeStorageGet(TT_NAME_CACHE_KEY);
-
-        const state = {
-            lang: "es",
-            onboardingCompleted: cachedOnboarded,
-            handle: "@lordnolik",
-            tiktokDisplayName: cachedTtName,
-            officialId: "",
-            accountType: "persona",
-            agencyName: "Agencia Nolik / CW",
-            userId: activeTgId,
-            isOwner: false,
-            isAdmin: false,
-            isVip: false,
-            avatarUrl: cachedAvatar || "lordcito.png",
-            customAvatar: cachedAvatar || "",
-            groupImage: "",
-            dailyDone: 0,
-            dailyGoal: 10,
-            vipFreeGoalLc: 500,
-            vipPurchaseBonusLc: 300,
-            balanceMain: 0,
-            balanceRef: 0,
-            balanceAds: 0,
-            totalUsers: 0,
-            alertsCount: 0,
-            circulatingLc: 0,
-            salesUploadsUsed: 0,
-            salesUploadsFreeLimit: 3,
-            adsgramBlockId: ADSGRAM_BLOCK_ID,
-            adgramIndex: 0,
-            currentTaskType: "video",
-            currentTaskId: "video_101",
-            currentTaskOwnerId: "0",
-            currentTaskUrl: "https://www.tiktok.com/",
-            referralsCount: 0,
-            splitMode: "rendimiento",
-            referralMessages: [],
-            vipChat: [],
-            monetization: { adgram_url: "", other_monet_url: "", promo_catalog_title: "Ofertas Destacadas Estilo Catálogo", promo_catalog_items: "Audífonos TWS • Lámpara LED • Soporte Celular • Cupón ML", video_ad_url: "" },
-            promo: { title: "Promo Lordcito • Comunidad CW", media_type: "image", media_url: "lordcito.png", caption: "Únete a Comunidad Wampira CW." },
-            moves: [{ title: "Sesión iniciada", delta: "OK" }],
-            notifications: [],
-            uploads: [],
-            allUploads: [],
-            activeLives: [],
-            usersDirectory: []
-        };
-
-        const taskCatalog = {
-            video: { id: "video_101", title: "Tarea de apoyo: Video de la comunidad", ownerId: "0", url: "https://www.tiktok.com/" },
-            seguimiento: { id: "follow_101", title: "Tarea de apoyo: Seguir perfil de creador", ownerId: "0", url: "https://www.tiktok.com/" },
-            live: { id: "live_101", title: "Tarea de apoyo: Entrar y apoyar LIVE (1h)", ownerId: "0", url: "https://www.tiktok.com/live" }
-        };
-
-        let adsgramController = null;
-        let timerHandle = null;
-        let taskElapsedSec = 0;
-
-        async function withButtonLock(btnEl, fn) {
-            if (btnEl && btnEl.dataset.busy === "1") return;
-            if (btnEl) {
-                btnEl.dataset.busy = "1";
-                btnEl.disabled = true;
-            }
-            try {
-                return await fn();
-            } finally {
-                if (btnEl) {
-                    btnEl.dataset.busy = "0";
-                    btnEl.disabled = false;
-                }
-            }
-        }
-
-        function escapeHtml(val) {
-            return String(val ?? "")
-                .replace(/&/g, "&amp;")
-                .replace(/</g, "&lt;")
-                .replace(/>/g, "&gt;")
-                .replace(/"/g, "&quot;")
-                .replace(/'/g, "&#39;");
-        }
-
-        function sanitizeUrl(url, fallback = "") {
-            const clean = String(url || "").trim();
-            if (!clean) return fallback;
-            if (/^[a-zA-Z0-9._-]+\.(png|jpg|jpeg|webp|gif|mp4|webm)$/i.test(clean)) {
-                return clean;
-            }
-            try {
-                const parsed = new URL(clean, window.location.origin);
-                if (parsed.protocol === "https:" || parsed.protocol === "http:") {
-                    return parsed.href;
-                }
-            } catch (e) { }
-            return fallback;
-        }
-
-        async function apiFetch(path, options = {}) {
-            const headers = new Headers(options.headers || {});
-            if (tgInitData && !headers.has("X-Telegram-Init-Data")) {
-                headers.set("X-Telegram-Init-Data", tgInitData);
-            }
-            if (!(options.body instanceof FormData) && !headers.has("Content-Type")) {
-                headers.set("Content-Type", "application/json");
-            }
-            const res = await fetch(path, { ...options, headers });
-            let data = null;
-            try { data = await res.json(); } catch (e) { data = null; }
-            return { res, data };
-        }
-
-        function getActiveAdsgramBlockId() {
-            return String((state && state.adsgramBlockId) || ADSGRAM_BLOCK_ID).trim() || ADSGRAM_BLOCK_ID;
-        }
-
-        function getAdsgramController(blockId) {
-            const cleanId = String(blockId || getActiveAdsgramBlockId()).trim();
-            if (!window.Adsgram || typeof window.Adsgram.init !== "function") {
-                return null;
-            }
-            if (!adsgramController || adsgramController._blockId !== cleanId) {
-                adsgramController = window.Adsgram.init({ blockId: cleanId });
-                adsgramController._blockId = cleanId;
-            }
-            return adsgramController;
-        }
-
-        function getAdgramSlots() {
-            const blk = getActiveAdsgramBlockId();
-            return [
-                `Anuncio Adsgram #1 • Bloque ${blk}`,
-                `Anuncio Adsgram #2 • Patrocinio comunidad`,
-                `Anuncio Adsgram #3 • Impulso orgánico CW`
-            ];
-        }
-
-        const liveBannerCache = {};
-
-        function isOwnContentItem(item) {
-            if (!item) return false;
-            const myId = String(state.userId || "").trim();
-            const itemId = String(item.tg_id || "").trim();
-            if (myId && itemId && myId === itemId) return true;
-
-            const myHandle = String(state.handle || "").trim().toLowerCase();
-            const itemHandle = String(item.tiktok_handle || "").trim().toLowerCase();
-            if (myHandle && itemHandle && myHandle === itemHandle) return true;
-
-            const myOfficial = String(state.officialId || "").trim().toLowerCase();
-            const itemTarget = String(item.target_id || "").trim().toLowerCase();
-            if (myOfficial && itemTarget && myOfficial === itemTarget) return true;
-            if (myId && itemTarget && myId === itemTarget) return true;
-
-            return false;
-        }
-
-        function generateLiveNowImage(creatorLabel) {
-            const key = String(creatorLabel || "LIVE");
-            if (liveBannerCache[key]) return liveBannerCache[key];
-            const canvas = document.createElement("canvas");
-            canvas.width = 640;
-            canvas.height = 320;
-            const ctx = canvas.getContext("2d");
-            const grad = ctx.createLinearGradient(0, 0, 640, 320);
-            grad.addColorStop(0, "#271547");
-            grad.addColorStop(1, "#0b0714");
-            ctx.fillStyle = grad;
-            ctx.fillRect(0, 0, 640, 320);
-            ctx.fillStyle = "#dc2626";
-            ctx.fillRect(24, 24, 225, 48);
-            ctx.fillStyle = "#ffffff";
-            ctx.font = "bold 24px system-ui, sans-serif";
-            ctx.fillText("EN VIVO AHORA", 40, 56);
-            ctx.fillStyle = "#f5b731";
-            ctx.font = "bold 30px system-ui, sans-serif";
-            ctx.fillText(key.slice(0, 26), 24, 155);
-            ctx.fillStyle = "#f8f7fc";
-            ctx.font = "600 20px system-ui, sans-serif";
-            ctx.fillText("Comunidad Wampira CW • Apoyo 25s", 24, 210);
-            const dataUrl = canvas.toDataURL("image/png");
-            liveBannerCache[key] = dataUrl;
-            return dataUrl;
-        }
-
-        function applyAvatarEverywhere(url) {
-            const clean = sanitizeUrl(url, "lordcito.png") || "lordcito.png";
-            state.customAvatar = clean;
-            state.avatarUrl = clean;
-            const avatarEl = document.getElementById("userAvatar");
-            if (avatarEl) avatarEl.src = clean;
-            safeStorageSet(AVATAR_CACHE_KEY, clean);
-        }
-
-        function setOnboardingCardVisible(show) {
-            const card = document.getElementById("onboardingCard");
-            if (!card) return;
-            card.style.display = show ? "block" : "none";
-        }
-
-        function setAdsgramDiag(ok, text) {
-            const box = document.getElementById("adsgramDiagBox");
-            if (!box) return;
-            box.className = "diag-box " + (ok ? "ok" : "err");
-            box.textContent = (ok ? "✅ OK — " : "❌ ERROR — ") + text;
-        }
-
-        function setLanguage(langCode) {
-            state.lang = ["es", "en", "pt"].includes(langCode) ? langCode : "es";
-            const sel = document.getElementById("langSelect");
-            if (sel) sel.value = state.lang;
-            renderAll();
-        }
-
-        function showGreenBanner(msg) {
-            const errBanner = document.getElementById("globalErrorBanner");
-            if (errBanner) errBanner.style.display = "none";
-            const banner = document.getElementById("globalSuccessBanner");
-            if (!banner) return;
-            banner.textContent = msg;
-            banner.style.display = "block";
-            setTimeout(() => { banner.style.display = "none"; }, 6000);
-        }
-
-        function showErrorBanner(msg) {
-            const okBanner = document.getElementById("globalSuccessBanner");
-            if (okBanner) okBanner.style.display = "none";
-            const banner = document.getElementById("globalErrorBanner");
-            if (!banner) return;
-            banner.textContent = "⚠️ " + msg;
-            banner.style.display = "block";
-            setTimeout(() => { banner.style.display = "none"; }, 7000);
-        }
-
-        function openExternalUrl(url) {
-            const cleanUrl = sanitizeUrl(url, "");
-            if (!cleanUrl || cleanUrl === "#") return;
-            if (tgWebApp && typeof tgWebApp.openLink === "function") {
-                tgWebApp.openLink(cleanUrl);
-            } else {
-                window.open(cleanUrl, "_blank", "noopener,noreferrer");
-            }
-        }
-
-        function getNextTaskItemForType(typeKey) {
-            if (typeKey === "live") {
-                const lv = (state.activeLives || []).find(x => x.url && !isOwnContentItem(x));
-                if (lv) return { id: "live_" + (lv.id || Date.now()), title: `LIVE de ${lv.tiktok_handle || lv.tg_id}`, ownerId: String(lv.tg_id || "0"), url: lv.url };
-                return taskCatalog.live;
-            }
-            if (typeKey === "seguimiento") {
-                const seg = (state.uploads || []).find(u => u.kind === "seguimiento" && u.url && !isOwnContentItem(u));
-                if (seg) return { id: "seg_" + (seg.id || Date.now()), title: seg.title || seg.notes || `Seguir a ${seg.tiktok_handle || seg.tg_id}`, ownerId: String(seg.tg_id || "0"), url: seg.url };
-                return taskCatalog.seguimiento;
-            }
-            const vid = (state.uploads || []).find(u => u.kind !== "seguimiento" && u.url && !isOwnContentItem(u));
-            if (vid) return { id: "vid_" + (vid.id || Date.now()), title: vid.title || vid.notes || `Video de ${vid.tiktok_handle || vid.tg_id}`, ownerId: String(vid.tg_id || "0"), url: vid.url };
-            return taskCatalog.video;
-        }
-
-        function toggleOnboardingFields() {
-            const accType = document.getElementById("onboardAccountType").value;
-            const grpWrap = document.getElementById("onboardGroupNameWrap");
-            const grpLbl = document.getElementById("onboardGroupNameLabel");
-            if (accType === "persona") {
-                grpWrap.style.display = "none";
-            } else if (accType === "agencia") {
-                grpWrap.style.display = "block";
-                grpLbl.textContent = "Nombre de la Agencia";
-            } else if (accType === "comunidad") {
-                grpWrap.style.display = "block";
-                grpLbl.textContent = "Nombre de la Comunidad";
-            } else {
-                grpWrap.style.display = "block";
-                grpLbl.textContent = "Nombre de la Familia";
-            }
-        }
-
-        async function uploadImageFile(file) {
-            const fd = new FormData();
-            fd.append("file", file);
-            const { res, data } = await apiFetch("/api/upload/image", { method: "POST", body: fd });
-            if (!res.ok || !data || !data.ok || !data.url) {
-                throw new Error((data && data.error) || "No se pudo subir la imagen.");
-            }
-            return data.url;
-        }
-
-        async function handleProfilePhotoUpload(inputEl) {
-            const file = inputEl.files && inputEl.files[0];
-            if (!file) return;
-            try {
-                const uploadedUrl = await uploadImageFile(file);
-                const { res: saveRes, data: saveData } = await apiFetch("/api/profile/update", {
-                    method: "POST",
-                    body: JSON.stringify({ tg_id: Number(state.userId), image_url: uploadedUrl })
-                });
-                if (!saveRes.ok || !saveData || !saveData.ok) {
-                    showErrorBanner((saveData && saveData.error) || "No se pudo guardar la foto.");
-                    return;
-                }
-                applyAvatarEverywhere(saveData.avatar_url || uploadedUrl);
-                inputEl.value = "";
-                await syncFromServer();
-                showGreenBanner("✅ Foto de perfil actualizada.");
-            } catch (e) {
-                showErrorBanner(e.message || "Error de red al subir la foto.");
-            }
-        }
-
-        async function saveTikTokDisplayName(btnEl) {
-            await withButtonLock(btnEl, async () => {
-                const inp = document.getElementById("tiktokDisplayNameInput");
-                const val = ((inp && inp.value) || "").trim();
-                state.tiktokDisplayName = val;
-                safeStorageSet(TT_NAME_CACHE_KEY, val);
-                const { res, data } = await apiFetch("/api/profile/update", {
-                    method: "POST",
-                    body: JSON.stringify({ tg_id: Number(state.userId), display_name: val })
-                });
-                if (!res.ok || !data || !data.ok) {
-                    showErrorBanner((data && data.error) || "No se pudo guardar el nombre.");
-                    return;
-                }
-                renderAll();
-                showGreenBanner("✅ Nombre de TikTok guardado para tu perfil y notificaciones.");
-            });
-        }
-
-        async function submitOnboarding(btnEl) {
-            await withButtonLock(btnEl, async () => {
-                const account_type = document.getElementById("onboardAccountType").value;
-                const tiktok_official_id = document.getElementById("onboardOfficialId").value.trim();
-                const agency_name = document.getElementById("onboardGroupName").value.trim();
-                if (!tiktok_official_id) { showErrorBanner("Falta tu ID o @usuario oficial de TikTok."); return; }
-                const { res, data } = await apiFetch("/api/onboarding/save", {
-                    method: "POST",
-                    body: JSON.stringify({ tg_id: Number(state.userId), account_type, tiktok_official_id, agency_name })
-                });
-                if (!res.ok || !data || !data.ok) {
-                    showErrorBanner((data && data.error) || "No se pudo guardar el registro.");
-                    return;
-                }
-
-                state.onboardingCompleted = true;
-                safeStorageSet(ONBOARD_CACHE_KEY, "1");
-                setOnboardingCardVisible(false);
-
-                addMove("Registro guardado (" + account_type + ")", tiktok_official_id);
-                await syncFromServer();
-                switchNav("sec-inicio", document.querySelector(".nav-btn"));
-                showGreenBanner((I18N[state.lang] && I18N[state.lang].savedGreen) || ("✅ " + (data.message || "Registro guardado.")));
-            });
-        }
-
-        function switchNav(sectionId, btnEl) {
-            clearInterval(timerHandle);
-            timerHandle = null;
-            document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
-            document.getElementById(sectionId).classList.add("active");
-            document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
-            if (btnEl) btnEl.classList.add("active");
-        }
-
-        function openNotifications() {
-            switchNav("sec-inicio", document.querySelector(".nav-btn"));
-            document.getElementById("notificationsBox").scrollIntoView({ behavior: "smooth" });
-        }
-
-        function setUploadTab(tabName, btnEl) {
-            document.querySelectorAll(".upload-pane").forEach(p => p.style.display = "none");
-            document.getElementById("upload-" + tabName).style.display = "block";
-            document.querySelectorAll("#sec-subir .tab-btn").forEach(b => b.classList.remove("active"));
-            if (btnEl) btnEl.classList.add("active");
-        }
-
-        function setRoleTab(roleName, btnEl) {
-            document.querySelectorAll(".role-pane").forEach(p => p.style.display = "none");
-            document.getElementById("role-" + roleName).style.display = "block";
-            document.querySelectorAll("#sec-roles .tab-btn").forEach(b => b.classList.remove("active"));
-            if (btnEl) btnEl.classList.add("active");
-        }
-
-        function toggleAgencyAssignField() {
-            const op = document.getElementById("admOperationSelect").value;
-            const wrap = document.getElementById("admAgencyDestWrap");
-            if (wrap) wrap.style.display = op === "asignar_agencia" ? "block" : "none";
-        }
-
-        function addMove(title, deltaStr) {
-            state.moves.unshift({ title, delta: deltaStr });
-            state.moves = state.moves.slice(0, 5);
-        }
-
-        function updateTikTokBrowserLink() {
-            const rawId = document.getElementById("tiktokNumericIdInput").value.trim().replace(/\D/g, "");
-            const box = document.getElementById("tiktokGeneratedLinkBox");
-            if (!rawId) { box.textContent = ""; return ""; }
-            const generated = `https://www.tiktok.com/@user/video/${rawId}`;
-            box.textContent = "Enlace generado: " + generated;
-            return generated;
-        }
-
-        function copyTikTokBrowserLink() {
-            const generated = updateTikTokBrowserLink();
-            if (!generated) return;
-            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(generated);
-            showGreenBanner("Enlace copiado: " + generated);
-        }
-
-        function openConfiguredAdgram(ev) {
-            const url = sanitizeUrl(state.monetization && state.monetization.adgram_url, "");
-            if (!url) { if (ev) ev.preventDefault(); showErrorBanner("Primero pega y guarda tu enlace de Adsgram."); return false; }
-            return true;
-        }
-
-        async function saveMonetizationBlock(btnEl) {
-            await withButtonLock(btnEl, async () => {
-                const adgram_url = document.getElementById("adgramLinkInput").value.trim();
-                const other_monet_url = document.getElementById("otherMonetLinkInput").value.trim();
-                const promo_catalog_title = document.getElementById("catalogTitleInput").value.trim() || "Ofertas Destacadas Estilo Catálogo";
-                const promo_catalog_items = document.getElementById("catalogItemsInput").value.trim() || state.monetization.promo_catalog_items;
-                const video_ad_url = document.getElementById("monVideoUrlInput").value.trim();
-                const { res, data } = await apiFetch("/api/monetization/save", {
-                    method: "POST",
-                    body: JSON.stringify({ tg_id: Number(state.userId), adsgram_block_id: getActiveAdsgramBlockId(), adgram_url, other_monet_url, promo_catalog_title, promo_catalog_items, video_ad_url })
-                });
-                if (res.ok && data && data.ok) {
-                    await syncFromServer();
-                    showGreenBanner("Bloque de monetización guardado.");
-                } else {
-                    showErrorBanner((data && data.error) || "No se pudo guardar el bloque.");
-                }
-            });
-        }
-
-        async function savePromoAsset(btnEl) {
-            await withButtonLock(btnEl, async () => {
-                const title = document.getElementById("promoTitleInput").value.trim() || "Promo Lordcito • Comunidad CW";
-                const mediaType = document.getElementById("promoTypeSelect").value;
-                const mediaUrl = document.getElementById("promoUrlInput").value.trim() || "lordcito.png";
-                const caption = document.getElementById("promoCaptionInput").value.trim() || state.promo.caption;
-                const { res, data } = await apiFetch("/api/promo/update", {
-                    method: "POST",
-                    body: JSON.stringify({ tg_id: Number(state.userId), title, media_type: mediaType, media_url: mediaUrl, caption })
-                });
-                if (res.ok && data && data.ok) {
-                    await syncFromServer();
-                    showGreenBanner("Promoción actualizada.");
-                } else {
-                    showErrorBanner((data && data.error) || "No se pudo actualizar la promoción.");
-                }
-            });
-        }
-
-        async function claimFreeVipWithLc(btnEl) {
-            await withButtonLock(btnEl, async () => {
-                const { res, data } = await apiFetch("/api/vip/claim-free", {
-                    method: "POST",
-                    body: JSON.stringify({ tg_id: Number(state.userId) })
-                });
-                if (!res.ok || !data || !data.ok) {
-                    showErrorBanner((data && data.error) || "Aún no completas los LC requeridos.");
-                    return;
-                }
-                await syncFromServer();
-                showGreenBanner(data.message || "VIP canjeado.");
-            });
-        }
-
-        async function sendVipChat(btnEl) {
-            await withButtonLock(btnEl, async () => {
-                const msg = document.getElementById("vipChatInput").value.trim();
-                if (!msg) return;
-                const { res, data } = await apiFetch("/api/vip/chat/send", {
-                    method: "POST",
-                    body: JSON.stringify({ tg_id: Number(state.userId), message: msg })
-                });
-                if (!res.ok || !data || !data.ok) {
-                    showErrorBanner((data && data.error) || "No se pudo enviar al Chat VIP.");
-                    return;
-                }
-                document.getElementById("vipChatInput").value = "";
-                await syncFromServer();
-            });
-        }
-
-        function showUploadChannelResult(data) {
-            const box = document.getElementById("uploadChannelResult");
-            if (!box) return;
-            const chName = escapeHtml(data.target_channel_name || "el canal");
-            const chUrl = sanitizeUrl(data.channel_url, "");
-            box.className = "diag-box ok";
-            box.style.display = "block";
-            box.innerHTML = chUrl
-                ? `✅ Subido con éxito; puedes revisar en <strong>${chName}</strong>. <a href="${escapeHtml(chUrl)}" target="_blank" rel="noopener noreferrer" style="color:var(--gold);font-weight:700;margin-left:6px;">Abrir canal</a>`
-                : `✅ Subido con éxito; puedes revisar en <strong>${chName}</strong>.`;
-        }
-
-        async function submitSalesOrCoupon(btnEl) {
-            await withButtonLock(btnEl, async () => {
-                const kind = document.getElementById("salesKindSelect").value;
-                const title = document.getElementById("salesTitle").value.trim();
-                const description = document.getElementById("salesDesc").value.trim();
-                const url = document.getElementById("salesUrl").value.trim();
-                if (!title && !description && !url) { showErrorBanner("Ingresa título, descripción o enlace."); return; }
-                const { res, data } = await apiFetch("/api/uploads/create", {
-                    method: "POST",
-                    body: JSON.stringify({ tg_id: Number(state.userId), kind, subtype: "tiktok_shop_y_mercado_libre", title, description, url, notes: description || title })
-                });
-                if (!res.ok || !data || !data.ok) {
-                    showErrorBanner((data && data.error) || "No se pudo publicar.");
-                    return;
-                }
-                document.getElementById("salesTitle").value = "";
-                document.getElementById("salesDesc").value = "";
-                document.getElementById("salesUrl").value = "";
-                addMove("Publicado en Shop/ML y Grupo", kind.toUpperCase());
-                showUploadChannelResult(data);
-                await syncFromServer();
-                showGreenBanner(data.message || "Publicado con éxito.");
-            });
-        }
-
-        async function submitUpload(kind, btnEl) {
-            await withButtonLock(btnEl, async () => {
-                let url = "", subtype = "", title = "", description = "", targetId = "", notes = "", vipBroadcastOnce = false;
-                if (kind === "videos") {
-                    subtype = document.getElementById("videoSubtype").value;
-                    title = document.getElementById("videoTitle").value.trim();
-                    description = document.getElementById("videoDesc").value.trim();
-                    url = document.getElementById("videoUrl").value.trim();
-                    notes = description || title;
-                } else if (kind === "seguimiento") {
-                    url = document.getElementById("followUrl").value.trim();
-                    description = document.getElementById("followDesc").value.trim();
-                    notes = description;
-                } else if (kind === "live") {
-                    url = document.getElementById("liveUrl").value.trim();
-                    targetId = document.getElementById("liveTargetId").value.trim();
-                    const mode = document.getElementById("liveModeSelect").value;
-                    subtype = mode;
-                    vipBroadcastOnce = (mode === "vip_once");
-                }
-                const { res, data } = await apiFetch("/api/uploads/create", {
-                    method: "POST",
-                    body: JSON.stringify({ tg_id: Number(state.userId), kind, subtype, title, description, url, target_id: targetId, notes, vip_broadcast_once: vipBroadcastOnce })
-                });
-                if (!res.ok || !data || !data.ok) {
-                    showErrorBanner((data && data.error) || "No se pudo guardar.");
-                    return;
-                }
-                addMove("Guardado en " + kind.toUpperCase(), "OK");
-                showUploadChannelResult(data);
-                await syncFromServer();
-                showGreenBanner(data.message || "Publicación guardada con éxito.");
-            });
-        }
-
-        function pauseOrResetTaskIfLeft() {
-            if (!timerHandle) return;
-            clearInterval(timerHandle);
-            timerHandle = null;
-            taskElapsedSec = 0;
-            document.getElementById("reportActions").style.display = "none";
-            document.getElementById("taskStatus").textContent = "Saliste antes de los 25s: regresa y vuelve a pulsar Entrar para completar los 25s.";
-        }
-
-        document.addEventListener("visibilitychange", () => { if (document.hidden) pauseOrResetTaskIfLeft(); });
-        window.addEventListener("blur", pauseOrResetTaskIfLeft);
-
-        function renderTaskChoiceButtons() {
-            const box = document.getElementById("taskChoiceButtons");
-            if (state.currentTaskType === "seguimiento") {
-                box.innerHTML = `
-                    <button class="btn secondary" onclick="sendReport('solo_lo_vi', 2, false, this)">Solo lo vi (+2 LC)</button>
-                    <button class="btn" onclick="sendReport('la_segui', 5, true, this)">La seguí (+5 LC a revisión)</button>
-                `;
-            } else if (state.currentTaskType === "live") {
-                box.innerHTML = `
-                    <button class="btn secondary" onclick="sendReport('solo_vi_live', 2, false, this)">Solo lo vi (+2 LC)</button>
-                    <button class="btn" onclick="sendReport('di_quiereme', 8, true, this)">Le di el Quiéreme (+8 LC a revisión)</button>
-                    <button class="btn" onclick="sendReport('quiereme_y_comparti', 12, true, this)">Quiéreme y compartí (+12 LC a revisión)</button>
-                `;
-            } else {
-                box.innerHTML = `
-                    <button class="btn secondary" onclick="sendReport('solo_vi', 2, false, this)">Solo vi (+2 LC)</button>
-                    <button class="btn" onclick="sendReport('di_like', 4, true, this)">Le di like (+4 LC a revisión)</button>
-                    <button class="btn" onclick="sendReport('like_comparti_comente', 8, true, this)">Like, compartí y comenté (+8 LC a revisión)</button>
-                `;
-            }
-        }
-
-        function startTaskTimer(itemOwnerId = null, itemLabel = "", itemUrl = "", itemKind = "video") {
-            const ownerStr = String(itemOwnerId ?? state.currentTaskOwnerId ?? "0");
-            if (ownerStr && ownerStr !== "0" && ownerStr === String(state.userId)) {
-                showErrorBanner("No puedes entrar ni participar en tu propio contenido.");
-                return;
-            }
-            const fallback = getNextTaskItemForType(itemKind || state.currentTaskType);
-            state.currentTaskType = itemKind === "seguimiento" ? "seguimiento" : (itemKind === "live" ? "live" : "video");
-            state.currentTaskOwnerId = String(itemOwnerId !== null ? itemOwnerId : fallback.ownerId);
-            const targetUrl = sanitizeUrl(itemUrl || state.currentTaskUrl || fallback.url, "https://www.tiktok.com/");
-            state.currentTaskUrl = targetUrl;
-            const label = itemLabel || document.getElementById("taskTitle").textContent || fallback.title;
-            document.getElementById("taskTitle").textContent = label;
-            document.getElementById("taskUrlDisplay").textContent = targetUrl;
-            if (targetUrl) openExternalUrl(targetUrl);
-
-            taskElapsedSec = 0;
-            let left = 25;
-            const statusEl = document.getElementById("taskStatus");
-            const actionsEl = document.getElementById("reportActions");
-            actionsEl.style.display = "none";
-            renderTaskChoiceButtons();
-            clearInterval(timerHandle);
-            statusEl.textContent = "Contando 25s en pantalla...";
-            timerHandle = setInterval(() => {
-                if (document.hidden) { pauseOrResetTaskIfLeft(); return; }
-                left -= 1;
-                taskElapsedSec += 1;
-                if (left > 0) statusEl.textContent = "Faltan " + left + "s (no te salgas)...";
-                else {
-                    clearInterval(timerHandle);
-                    timerHandle = null;
-                    statusEl.textContent = "¡25s completos! Elige tu reporte:";
-                    actionsEl.style.display = "block";
-                }
-            }, 1000);
-        }
-
-        async function sendReport(actionKey, rewardLc, needsApproval, btnEl) {
-            await withButtonLock(btnEl, async () => {
-                if (taskElapsedSec < 25) { showErrorBanner("Debes completar los 25s sin salirte antes de reportar."); return; }
-                if (state.currentTaskOwnerId && state.currentTaskOwnerId !== "0" && String(state.currentTaskOwnerId) === String(state.userId)) {
-                    showErrorBanner("No puedes reclamar puntos por tu propio contenido.");
-                    return;
-                }
-                const displayName = state.tiktokDisplayName || state.officialId || state.handle;
-                const { res, data } = await apiFetch("/api/task/complete", {
-                    method: "POST",
-                    body: JSON.stringify({
-                        tg_id: Number(state.userId),
-                        task_id: state.currentTaskId + "_" + state.currentTaskType + "_" + Date.now(),
-                        owner_tg_id: Number(state.currentTaskOwnerId),
-                        reward_lc: rewardLc,
-                        require_approval: needsApproval,
-                        action_type: `${actionKey} • ${state.handle} (${displayName})`
-                    })
-                });
-                if (res.ok && data && data.ok) {
-                    document.getElementById("reportActions").style.display = "none";
-                    document.getElementById("taskStatus").textContent = data.message || `Acreditado: +${rewardLc} LC`;
-                    await syncFromServer();
-                } else {
-                    showErrorBanner((data && data.error) || "No se pudo registrar la tarea.");
-                }
-            });
-        }
-
-        function prevAdgram() {
-            const slots = getAdgramSlots();
-            state.adgramIndex = (state.adgramIndex - 1 + slots.length) % slots.length;
-            renderAll();
-        }
-
-        function nextAdgram() {
-            const slots = getAdgramSlots();
-            state.adgramIndex = (state.adgramIndex + 1) % slots.length;
-            renderAll();
-        }
-
-        async function runAdsgramDiagnostic(btnEl) {
-            await withButtonLock(btnEl, async () => {
-                const activeBlockId = getActiveAdsgramBlockId();
-                setAdsgramDiag(false, `Verificando /api/health y webhook /reward para bloque ${activeBlockId}...`);
-                try {
-                    const { res: hRes, data: hData } = await apiFetch("/api/health");
-                    const sdkPresent = Boolean(getAdsgramController(activeBlockId));
-                    const webhookReady = Boolean(hData && hData.adsgram && hData.adsgram.reward_webhook_ready);
-                    if (!hRes.ok || !webhookReady) { setAdsgramDiag(false, `Backend/webhook no respondió bien (HTTP ${hRes.status}).`); return; }
-                    const adUrl = (state.monetization && state.monetization.adgram_url || "").trim();
-                    const info = `Bloque ${activeBlockId} activo en backend • SDK JS en página: ${sdkPresent ? "SÍ" : "NO"} • Link configurado: ${adUrl ? "SÍ" : "NO"} • Webhook /reward: LISTO.`;
-                    setAdsgramDiag(true, info);
-                } catch (e) { setAdsgramDiag(false, "Falla de red al consultar /api/health."); }
-            });
-        }
-
-        async function claimAdgram(btnEl) {
-            await withButtonLock(btnEl, async () => {
-                const activeBlockId = getActiveAdsgramBlockId();
-                const controller = getAdsgramController(activeBlockId);
-                const adUrl = (state.monetization && state.monetization.adgram_url || "").trim();
-
-                if (!controller) {
-                    if (adUrl) openExternalUrl(adUrl);
-                    setAdsgramDiag(false, `SDK de Adsgram no cargado para bloque ${activeBlockId}. Revisa el script en <head>.`);
-                    showErrorBanner("SDK de Adsgram no disponible en esta vista.");
-                    return;
-                }
-
-                setAdsgramDiag(false, `Mostrando anuncio Adsgram en bloque ${activeBlockId}...`);
-                try {
-                    const result = await controller.show();
-                    if (result && result.done === false) {
-                        setAdsgramDiag(false, "Cerraste o no completaste el anuncio; no se acreditó LC.");
-                        return;
-                    }
-                    const prevAds = Number(state.balanceAds || 0);
-                    await syncFromServer();
-                    const deltaAds = Math.max(0, Number(state.balanceAds || 0) - prevAds);
-                    if (deltaAds > 0) {
-                        setAdsgramDiag(true, `Bloque ${activeBlockId} completado • +${deltaAds} LC acreditados por webhook /reward.`);
-                        showGreenBanner(`+${deltaAds} LC acreditados por Adsgram (${activeBlockId}).`);
-                    } else {
-                        setAdsgramDiag(true, `Anuncio completado en bloque ${activeBlockId}. Saldo sincronizado (si no subió, revisa el callback /reward).`);
-                        showGreenBanner("Anuncio completado. Saldo sincronizado.");
-                    }
-                } catch (err) {
-                    const msg = (err && (err.description || err.message)) || "Anuncio cerrado o cancelado.";
-                    setAdsgramDiag(false, `Bloque ${activeBlockId}: ${msg}`);
-                    showErrorBanner(msg);
-                }
-            });
-        }
-
-        async function submitVipProof(btnEl) {
-            await withButtonLock(btnEl, async () => {
-                const fileInput = document.getElementById("vipProofFile");
-                const file = fileInput && fileInput.files && fileInput.files[0];
-                let proofUrl = "";
-                if (file) {
-                    try {
-                        proofUrl = await uploadImageFile(file);
-                    } catch (e) {
-                        showErrorBanner(e.message || "No se pudo subir la captura del comprobante.");
-                        return;
-                    }
-                }
-                const payload = {
-                    text: "Comprobante VIP de " + state.handle + " (+300 LC al aceptar)" + (proofUrl ? " • Captura: " + proofUrl : ""),
-                    notif_type: "vip_proof",
-                    actor_tg_id: Number(state.userId),
-                    reward_lc: state.vipPurchaseBonusLc,
-                    proof_url: proofUrl
-                };
-                const { res, data } = await apiFetch("/api/notifications/create", {
-                    method: "POST",
-                    body: JSON.stringify(payload)
-                });
-                if (!res.ok || !data || !data.ok) { showErrorBanner((data && data.error) || "No se pudo enviar el comprobante."); return; }
-                if (fileInput) fileInput.value = "";
-                await syncFromServer();
-                showGreenBanner(proofUrl ? "Comprobante y captura enviados." : "Comprobante enviado.");
-            });
-        }
-
-        async function redeemCoupon(btnEl) {
-            await withButtonLock(btnEl, async () => {
-                const code = document.getElementById("couponCodeInput").value.trim();
-                if (!code) return;
-                const { res, data } = await apiFetch("/api/uploads/create", {
-                    method: "POST",
-                    body: JSON.stringify({ tg_id: Number(state.userId), kind: "cupon", subtype: "mercado_libre", notes: "Cupón ML: " + code })
-                });
-                if (!res.ok || !data || !data.ok) { showErrorBanner((data && data.error) || "No se pudo canjear el cupón."); return; }
-                document.getElementById("couponCodeInput").value = "";
-                await syncFromServer();
-                showGreenBanner("Cupón registrado.");
-            });
-        }
-
-        async function updateSplitMode() {
-            const mode = document.getElementById("splitModeSelect").value;
-            const { res, data } = await apiFetch("/api/referrals/config", { method: "POST", body: JSON.stringify({ tg_id: Number(state.userId), split_mode: mode }) });
-            if (!res.ok || !data || !data.ok) { showErrorBanner((data && data.error) || "No se pudo actualizar el reparto."); return; }
-            await syncFromServer();
-        }
-
-        async function sendAgencyMessage(btnEl) {
-            await withButtonLock(btnEl, async () => {
-                const txt = document.getElementById("agencyMsgInput").value.trim();
-                if (!txt) return;
-                const { res, data } = await apiFetch("/api/referrals/message", { method: "POST", body: JSON.stringify({ sender_tg_id: Number(state.userId), target_tg_id: 0, message: txt }) });
-                if (!res.ok || !data || !data.ok) { showErrorBanner((data && data.error) || "No se pudo enviar el mensaje."); return; }
-                document.getElementById("agencyMsgInput").value = "";
-                await syncFromServer();
-            });
-        }
-
-        function lookupUserByHandle() {
-            const q = document.getElementById("lookupTikTokInput").value.trim().toLowerCase();
-            const box = document.getElementById("lookupUserResult");
-            if (!q) return;
-            const found = state.usersDirectory.find(u => String(u.tg_id) === q || String(u.tiktok_handle || "").toLowerCase() === q || String(u.tiktok_official_id || "").toLowerCase() === q);
-            box.style.display = "block";
-            if (!found) { box.textContent = "No se encontró registro previo para: " + q; return; }
-            box.innerHTML = `<strong>ID:</strong> ${escapeHtml(found.tg_id)} • <strong>TikTok:</strong> ${escapeHtml(found.tiktok_handle || "Sin vincular")} • <strong>Rol:</strong> ${escapeHtml(found.role)} • <strong>Saldo:</strong> ${escapeHtml(found.balance_main)} LC`;
-        }
-
-        async function executeAdminOperation(btnEl) {
-            await withButtonLock(btnEl, async () => {
-                const target = document.getElementById("admTargetInput").value.trim();
-                const operation = document.getElementById("admOperationSelect").value;
-                const agencyTarget = ((document.getElementById("admAgencyTargetInput") || {}).value || "").trim();
-                const value = document.getElementById("admValueInput").value.trim();
-                if (!target) return;
-                const { res, data } = await apiFetch("/api/admin/manage", { method: "POST", body: JSON.stringify({ operator_tg_id: Number(state.userId), target, operation, agency_target: agencyTarget, value }) });
-                if (res.ok && data && data.ok) { await syncFromServer(); if (data.message) showGreenBanner(data.message); }
-                else { showErrorBanner((data && data.error) || "Operación rechazada."); }
-            });
-        }
-
-        async function transferDirectLc(btnEl) {
-            await withButtonLock(btnEl, async () => {
-                const target = document.getElementById("directUserId").value.trim();
-                const amt = Number(document.getElementById("directAmount").value || 0);
-                if (!target || !amt) return;
-                const { res, data } = await apiFetch("/api/admin/manage", { method: "POST", body: JSON.stringify({ operator_tg_id: Number(state.userId), target, operation: "dar_puntos", value: String(amt) }) });
-                if (!res.ok || !data || !data.ok) { showErrorBanner((data && data.error) || "No se pudo transferir."); return; }
-                document.getElementById("directAmount").value = "";
-                await syncFromServer();
-            });
-        }
-
-        async function toggleMyVipBadge(btnEl) {
-            await withButtonLock(btnEl, async () => {
-                const nextVip = state.isVip ? "0" : "1";
-                const { res, data } = await apiFetch("/api/admin/manage", { method: "POST", body: JSON.stringify({ operator_tg_id: Number(state.userId), target: state.userId, operation: "set_vip_direct", value: nextVip }) });
-                if (!res.ok || !data || !data.ok) { showErrorBanner((data && data.error) || "No se pudo cambiar el estado VIP."); return; }
-                await syncFromServer();
-            });
-        }
-
-        async function exportDbBackup(btnEl) {
-            await withButtonLock(btnEl, async () => {
-                const { res, data } = await apiFetch("/api/backup/export");
-                if (!res.ok || !data) { showErrorBanner("No se pudo exportar el respaldo."); return; }
-                const blob = new Blob([data.raw_json || "{}"], { type: "application/json" });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement("a");
-                a.href = url;
-                a.download = "respaldo_comunidad_cw.json";
-                a.click();
-                URL.revokeObjectURL(url);
-            });
-        }
-
-        async function restoreDbBackup(btnEl) {
-            await withButtonLock(btnEl, async () => {
-                const raw = document.getElementById("restoreDbInput").value.trim();
-                if (!raw) return;
-                let parsed;
-                try { parsed = JSON.parse(raw); } catch (e) { showErrorBanner("Respaldo JSON inválido."); return; }
-                if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-                    showErrorBanner("El respaldo debe ser un objeto JSON.");
-                    return;
-                }
-                if (!window.confirm("¿Restaurar la base de datos con este respaldo?")) return;
-                const bodyPayload = parsed.raw_json ? { ...parsed, tg_id: Number(state.userId) } : { raw_json: raw, tg_id: Number(state.userId) };
-                const { res, data } = await apiFetch("/api/backup/restore", { method: "POST", body: JSON.stringify(bodyPayload) });
-                if (res.ok && data && data.ok) {
-                    await syncFromServer();
-                    showGreenBanner("Respaldo restaurado.");
-                } else {
-                    showErrorBanner((data && data.error) || "No se pudo restaurar.");
-                }
-            });
-        }
-
-        async function resolveNotification(id, accepted, btnEl) {
-            await withButtonLock(btnEl, async () => {
-                const { res, data } = await apiFetch("/api/notifications/resolve", { method: "POST", body: JSON.stringify({ id, accepted, actor_tg_id: Number(state.userId) }) });
-                if (!res.ok || !data || !data.ok) { showErrorBanner((data && data.error) || "No se pudo resolver la notificación."); return; }
-                await syncFromServer();
-            });
-        }
-
-        async function syncFromServer() {
-            try {
-                const { res, data } = await apiFetch("/api/state/" + encodeURIComponent(state.userId));
-                if (!res.ok || !data || !data.ok) {
-                    showErrorBanner((data && data.error) || `Error al sincronizar (HTTP ${res.status}).`);
-                    renderAll();
-                    return;
-                }
-                state.totalUsers = data.total_users || 0;
-                state.alertsCount = data.alerts_count || 0;
-                state.notifications = data.notifications || [];
-                state.uploads = (data.uploads || []).filter(u => !isOwnContentItem(u));
-                state.allUploads = data.all_uploads || [];
-                state.activeLives = (data.active_lives || []).filter(lv => !isOwnContentItem(lv));
-                state.usersDirectory = data.users_directory || [];
-                state.salesUploadsUsed = data.sales_uploads_count || 0;
-                state.vipChat = data.vip_chat || [];
-                if (data.adsgram && data.adsgram.block_id) {
-                    state.adsgramBlockId = String(data.adsgram.block_id).trim() || ADSGRAM_BLOCK_ID;
-                }
-                if (data.economy) {
-                    state.circulatingLc = data.economy.circulating_lc || 0;
-                    state.vipFreeGoalLc = data.economy.vip_free_goal_lc || 500;
-                    state.vipPurchaseBonusLc = data.economy.vip_purchase_bonus_lc || 300;
-                }
-                if (data.referrals) {
-                    state.referralsCount = data.referrals.count || 0;
-                    state.splitMode = data.referrals.split_mode || "rendimiento";
-                    state.referralMessages = data.referrals.messages || [];
-                }
-                if (data.monetization && data.monetization.promo_catalog_items !== undefined) state.monetization = data.monetization;
-                if (data.promo && data.promo.media_url) {
-                    state.promo = data.promo;
-                    if (state.promo.media_url === "lorcito.png") state.promo.media_url = "lordcito.png";
-                }
-                if (data.user) {
-                    state.handle = data.user.tiktok_handle || state.handle;
-                    state.officialId = data.user.tiktok_official_id || "";
-                    state.accountType = data.user.account_type || "persona";
-                    state.agencyName = data.user.agency_name || "Agencia Nolik / CW";
-                    if (data.user.tiktok_display_name && !state.tiktokDisplayName) {
-                        state.tiktokDisplayName = data.user.tiktok_display_name;
-                    }
-                    state.balanceMain = data.user.balance_main || 0;
-                    state.balanceRef = data.user.balance_ref || 0;
-                    state.balanceAds = data.user.balance_ads || 0;
-                    state.dailyDone = data.user.daily_done || 0;
-                    state.customAvatar = data.user.custom_avatar || "";
-                    state.groupImage = data.user.group_image || "";
-                    const serverAvatar = data.user.custom_avatar || data.user.avatar_url || state.customAvatar || data.user.group_image || "lordcito.png";
-                    applyAvatarEverywhere(serverAvatar);
-
-                    const isRegistered = Boolean(data.onboarding_completed) || Boolean(state.officialId);
-                    state.onboardingCompleted = isRegistered;
-                    safeStorageSet(ONBOARD_CACHE_KEY, isRegistered ? "1" : "0");
-
-                    state.isOwner = Boolean(data.user.is_owner);
-                    state.isAdmin = Boolean(data.user.is_admin) || state.isOwner;
-                    state.isVip = Boolean(data.user.has_vip);
-                }
-                const nextTask = getNextTaskItemForType(state.currentTaskType);
-                state.currentTaskId = nextTask.id;
-                state.currentTaskOwnerId = nextTask.ownerId;
-                state.currentTaskUrl = nextTask.url;
-            } catch (e) {
-                showErrorBanner("Sin conexión con el servidor.");
-            }
-            renderAll();
-        }
-
-        function renderAll() {
-            const langPack = I18N[state.lang] || I18N.es;
-            document.getElementById("headerSubtitle").textContent = `${state.agencyName} • ${langPack.subtitleSuffix}`;
-
-            setOnboardingCardVisible(!state.onboardingCompleted);
-
-            const showVip = Boolean(state.isVip || state.isAdmin || state.isOwner);
-            const ring = document.querySelector("#profileCard .avatar-ring");
-            const ribbon = document.getElementById("avatarVipRibbon");
-            if (ring) ring.classList.toggle("vip-frame", showVip);
-            if (ribbon) ribbon.style.display = showVip ? "block" : "none";
-
-            const rankText = state.isOwner ? "Dueño • VIP" : (state.isAdmin ? "Administrador VIP" : (state.isVip ? "Usuario VIP" : "Usuario gratuito"));
-            const modeText = (state.accountType || "persona").toUpperCase();
-            document.getElementById("userHandle").textContent = state.tiktokDisplayName ? `${state.handle} • ${state.tiktokDisplayName}` : state.handle;
-            document.getElementById("userRoleBadge").textContent = `${rankText} • ${modeText}`;
-            document.getElementById("userVipStatusBadge").textContent = state.isVip ? "VIP: Activo" : "VIP: Inactivo";
-
-            const ttInp = document.getElementById("tiktokDisplayNameInput");
-            if (ttInp && document.activeElement !== ttInp) ttInp.value = state.tiktokDisplayName || "";
-
-            const tabAdminBtn = document.getElementById("tabAdminBtn");
-            const tabOwnerBtn = document.getElementById("tabOwnerBtn");
-            if (tabAdminBtn) tabAdminBtn.style.display = state.isAdmin ? "inline-block" : "none";
-            if (tabOwnerBtn) tabOwnerBtn.style.display = state.isOwner ? "inline-block" : "none";
-
-            const tipoTexto = state.accountType === "persona" ? "Tipo: Persona" : `Tipo: ${state.accountType.toUpperCase()} (${state.agencyName})`;
-            document.getElementById("userTypeBadge").textContent = tipoTexto;
-            document.getElementById("userIdLabel").textContent = `ID oficial TikTok: ${state.officialId || "Pendiente"}`;
-            document.getElementById("userAvatar").src = sanitizeUrl(state.customAvatar || state.avatarUrl, "lordcito.png");
-
-            document.getElementById("dailyProgressText").textContent = state.dailyDone + " / " + state.dailyGoal;
-            document.getElementById("dailyProgressBar").style.width = Math.min(100, (state.dailyDone / state.dailyGoal) * 100) + "%";
-
-            const myLcTotal = state.balanceMain + state.balanceAds;
-            document.getElementById("vipGoalText").textContent = myLcTotal + " / " + state.vipFreeGoalLc + " LC";
-            document.getElementById("vipGoalBar").style.width = Math.min(100, (myLcTotal / state.vipFreeGoalLc) * 100) + "%";
-
-            document.getElementById("balanceMain").textContent = state.balanceMain + " LC";
-            document.getElementById("balanceRef").textContent = state.balanceRef + " LC";
-            document.getElementById("balanceAds").textContent = state.balanceAds + " LC";
-
-            document.getElementById("goalText").textContent = state.totalUsers >= 1000 ? `🎉 ¡Ya llegamos a los 1,000 (${state.totalUsers} registrados)!` : `Registrados: ${state.totalUsers} / 1,000`;
-            document.getElementById("goalBar").style.width = Math.min(100, (state.totalUsers / 1000) * 100) + "%";
-
-            const adUrl = sanitizeUrl(state.monetization && state.monetization.adgram_url, "");
-            const openBtn = document.getElementById("adgramOpenBtn");
-            openBtn.href = adUrl || "#";
-            if (adUrl) { openBtn.setAttribute("target", "_blank"); openBtn.setAttribute("rel", "noopener noreferrer"); }
-            else { openBtn.removeAttribute("target"); openBtn.removeAttribute("rel"); }
-
-            const catalogItems = String(state.monetization.promo_catalog_items || "").split("•").map(s => s.trim()).filter(Boolean);
-            document.getElementById("catalogPreviewGrid").innerHTML = (catalogItems.length ? catalogItems : ["Oferta del día"]).map(it => `<div class="catalog-chip">🛍️ ${escapeHtml(it)}</div>`).join("");
-
-            const promoFrame = document.getElementById("promoMediaFrame");
-            const safePromoUrl = sanitizeUrl(state.promo.media_url, "lordcito.png");
-            if (state.promo.media_type === "video") promoFrame.innerHTML = `<video src="${escapeHtml(safePromoUrl)}" controls autoplay muted loop></video>`;
-            else promoFrame.innerHTML = `<img id="promoPreviewImg" src="${escapeHtml(safePromoUrl)}" onerror="this.onerror=null;this.src='logo.png';" alt="Promo" />`;
-            document.getElementById("promoTitleLabel").textContent = state.promo.title || "Promo Lordcito • Comunidad CW";
-            document.getElementById("promoCaptionLabel").textContent = state.promo.caption || "";
-
-            document.getElementById("vipChatList").innerHTML = !state.vipChat.length ? `<p style="font-size:13px;color:var(--muted);">Aún no hay mensajes en el Chat VIP.</p>` : state.vipChat.map(vc => `<div class="list-item"><span><strong>${escapeHtml(vc.sender_label)}:</strong> ${escapeHtml(vc.message)}</span></div>`).join("");
-            document.getElementById("lastMovesList").innerHTML = state.moves.map(m => `<div class="list-item"><span>${escapeHtml(m.title)}</span><strong style="color:var(--gold);">${escapeHtml(m.delta)}</strong></div>`).join("");
-            document.getElementById("taskUrlDisplay").textContent = state.currentTaskUrl || "";
-
-            const nowSec = Math.floor(Date.now() / 1000);
-            const liveItems = (state.activeLives || [])
-                .filter(lv => (!lv.expires_at || Number(lv.expires_at) > nowSec) && !isOwnContentItem(lv))
-                .map(lv => ({ ...lv, _kind: "live" }));
-            const uploadSource = (state.allUploads && state.allUploads.length) ? state.allUploads : (state.uploads || []);
-            const mergedCarousel = [
-                ...liveItems,
-                ...uploadSource
-                    .filter(u => !isOwnContentItem(u))
-                    .map(u => ({ ...u, _kind: u.kind === "seguimiento" ? "seguimiento" : "video" }))
-            ];
-
-            const carouselEl = document.getElementById("unifiedCarouselList");
-            carouselEl.innerHTML = "";
-            if (!mergedCarousel.length) {
-                carouselEl.innerHTML = `<p style="font-size:13px;color:var(--muted);">Sin publicaciones de otros usuarios en este momento (no ves tu propio contenido).</p>`;
-            } else {
-                mergedCarousel.forEach(u => {
-                    const creator = String(u.tiktok_handle || u.tg_id || "Creador");
-                    const titleText = String(u.title || u.notes || u.url || "Contenido");
-                    const safeUrl = sanitizeUrl(u.url, "https://www.tiktok.com/");
-                    const isLive = u._kind === "live";
-                    const imgSrc = isLive ? generateLiveNowImage(creator) : sanitizeUrl(u.thumbnail, "lordcito.png");
-                    const ownerAttr = Number(u.tg_id || 0);
-                    const kindAttr = String(u._kind || "video");
-
-                    const slide = document.createElement("div");
-                    slide.className = "carousel-slide";
-
-                    const topWrap = document.createElement("div");
-                    const badge = document.createElement("span");
-                    badge.className = isLive ? "live-badge-top" : "pill vip-on";
-                    badge.textContent = isLive ? "🔴 EN VIVO AHORA" : (kindAttr === "seguimiento" ? "SEGUIMIENTO" : "VIDEO");
-
-                    const img = document.createElement("img");
-                    img.className = "live-card-thumb";
-                    img.src = imgSrc;
-                    img.alt = titleText;
-                    img.onerror = () => { img.onerror = null; img.src = "lordcito.png"; };
-
-                    const titleEl = document.createElement("strong");
-                    titleEl.style.display = "block";
-                    titleEl.style.marginTop = "8px";
-                    titleEl.style.color = "var(--gold)";
-                    titleEl.textContent = titleText;
-
-                    const creatorEl = document.createElement("div");
-                    creatorEl.style.fontSize = "12px";
-                    creatorEl.style.color = "var(--muted)";
-                    creatorEl.style.marginTop = "4px";
-                    creatorEl.textContent = `De ${creator}`;
-
-                    topWrap.append(badge, img, titleEl, creatorEl);
-
-                    const btn = document.createElement("button");
-                    btn.className = "btn";
-                    btn.textContent = "Entrar";
-                    btn.addEventListener("click", () => startTaskTimer(ownerAttr, titleText, safeUrl, kindAttr));
-
-                    slide.append(topWrap, btn);
-                    carouselEl.appendChild(slide);
-                });
-            }
-
-            const ownUploads = (state.allUploads || []).filter(u => isOwnContentItem(u));
-            const feedItems = (state.allUploads || []).filter(u => !isOwnContentItem(u));
-            const ownSummary = ownUploads.length
-                ? `<div class="notice-warn" style="margin-bottom:10px;">Tus publicaciones (${ownUploads.length}) están ocultas de tu carrusel de Explorar para que solo las vean y apoyen los demás.</div>`
-                : "";
-            document.getElementById("communityUploadsList").innerHTML = ownSummary + (!feedItems.length
-                ? `<p style="font-size:13px;color:var(--muted);">Aún no hay publicaciones de otros usuarios en el feed.</p>`
-                : feedItems.map(u => `
-                    <div class="list-item">
-                        <div>
-                            <strong style="color:var(--gold);">${escapeHtml(String(u.kind || "").toUpperCase())}</strong> • ${escapeHtml(u.title || u.notes || u.url || "")}
-                            ${u.description ? `<div style="font-size:12px;color:var(--muted);">${escapeHtml(u.description)}</div>` : ""}
-                            ${u.url ? `<div style="font-size:12px;color:var(--gold);word-break:break-all;">${escapeHtml(u.url)}</div>` : ""}
-                        </div>
-                        <span class="pill vip-on">Reflejado</span>
-                    </div>
-                `).join(""));
-
-            document.getElementById("bellCount").textContent = state.notifications.length;
-            document.getElementById("notificationsList").innerHTML = !state.notifications.length
-                ? `<p style="font-size:13px;color:var(--muted);">Sin notificaciones pendientes.</p>`
-                : state.notifications.map(n => `
-                    <div class="list-item">
-                        <span style="font-size:13px;">${escapeHtml(n.text)}</span>
-                        <div style="display:flex;gap:6px;">
-                            <button class="btn approve" onclick="resolveNotification(${Number(n.id)}, true, this)">Aprobar</button>
-                            <button class="btn reject" onclick="resolveNotification(${Number(n.id)}, false, this)">No aprobar</button>
-                        </div>
-                    </div>
-                `).join("");
-
-            document.getElementById("agAgencyName").textContent = state.agencyName;
-            document.getElementById("agRefCount").textContent = state.referralsCount;
-            document.getElementById("agSplitMode").textContent = state.splitMode === "igual" ? "Partes iguales" : "Rendimiento";
-            document.getElementById("refMessagesList").innerHTML = (state.referralMessages || []).map(rm => `<div class="list-item"><span><strong>${escapeHtml(rm.sender_label)}:</strong> ${escapeHtml(rm.message)}</span></div>`).join("");
-
-            const adSlots = getAdgramSlots();
-            document.getElementById("adgramSlotTitle").textContent = adSlots[state.adgramIndex % adSlots.length];
-            document.getElementById("stFreeDaily").textContent = state.dailyDone + " / " + state.dailyGoal;
-            document.getElementById("stFreeLc").textContent = state.balanceMain + " LC";
-            document.getElementById("stFreeSales").textContent = state.salesUploadsUsed + " / " + state.salesUploadsFreeLimit;
-            document.getElementById("stVipRef").textContent = state.balanceRef + " LC";
-            document.getElementById("stEcoCirculating").textContent = state.circulatingLc + " LC";
-            document.getElementById("stGlobalUsersCombo").textContent = state.totalUsers + " / " + state.alertsCount;
-            document.getElementById("ownerTotalUsers").textContent = state.totalUsers;
-            document.getElementById("ownerTotalLc").textContent = state.circulatingLc;
-            document.getElementById("ownerAlertsCount").textContent = state.alertsCount;
-
-            const maxBal = Math.max(1, state.balanceMain, state.balanceRef, state.balanceAds);
-            const setBar = (id, lblId, val, text) => {
-                const b = document.getElementById(id);
-                const l = document.getElementById(lblId);
-                if (b) b.style.width = Math.min(100, (val / maxBal) * 100) + "%";
-                if (l) l.textContent = text;
-            };
-            setBar("barMain", "lblBarMain", state.balanceMain, state.balanceMain + " LC");
-            setBar("barRef", "lblBarRef", state.balanceRef, state.balanceRef + " LC");
-            setBar("barAds", "lblBarAds", state.balanceAds, state.balanceAds + " LC");
-            const bd = document.getElementById("barDaily");
-            if (bd) bd.style.width = Math.min(100, (state.dailyDone / state.dailyGoal) * 100) + "%";
-            const ld = document.getElementById("lblBarDaily");
-            if (ld) ld.textContent = `${state.dailyDone}/${state.dailyGoal}`;
-            const goalPct = Math.min(100, Math.round((state.totalUsers / 1000) * 100));
-            const bg = document.getElementById("barGoal");
-            if (bg) bg.style.width = goalPct + "%";
-            const lg = document.getElementById("lblBarGoal");
-            if (lg) lg.textContent = goalPct + "%";
-        }
-
-        toggleOnboardingFields();
-        renderAll();
-        syncFromServer();
+    <!-- =====================================================================
+           MÓDULO 6A — RENDERIZADO CENTRAL DE INTERFAZ (`renderAll`)
+           Qué hace: Sincroniza el DOM con `state`: perfil VIP, barras de LC,
+           vitrina/promos, Chat VIP, carrusel único sin contenido propio, feed
+           de subidas, notificaciones, paneles por rol y gráficas.
+           ===================================================================== -->
+    function renderAll() {
+    const langPack = I18N[state.lang] || I18N.es;
+    document.getElementById("headerSubtitle").textContent = `${state.agencyName} • ${langPack.subtitleSuffix}`;
+
+    setOnboardingCardVisible(!state.onboardingCompleted);
+
+    const showVip = Boolean(state.isVip || state.isAdmin || state.isOwner);
+    const ring = document.querySelector("#profileCard .avatar-ring");
+    const ribbon = document.getElementById("avatarVipRibbon");
+    if (ring) ring.classList.toggle("vip-frame", showVip);
+    if (ribbon) ribbon.style.display = showVip ? "block" : "none";
+
+    const rankText = state.isOwner ? "Dueño • VIP" : (state.isAdmin ? "Administrador VIP" : (state.isVip ? "Usuario VIP"
+    : "Usuario gratuito"));
+    const modeText = (state.accountType || "persona").toUpperCase();
+    document.getElementById("userHandle").textContent = state.tiktokDisplayName ? `${state.handle} •
+    ${state.tiktokDisplayName}` : state.handle;
+    document.getElementById("userRoleBadge").textContent = `${rankText} • ${modeText}`;
+    document.getElementById("userVipStatusBadge").textContent = state.isVip ? "VIP: Activo" : "VIP: Inactivo";
+
+    const ttInp = document.getElementById("tiktokDisplayNameInput");
+    if (ttInp && document.activeElement !== ttInp) ttInp.value = state.tiktokDisplayName || "";
+
+    const tabAdminBtn = document.getElementById("tabAdminBtn");
+    const tabOwnerBtn = document.getElementById("tabOwnerBtn");
+    if (tabAdminBtn) tabAdminBtn.style.display = state.isAdmin ? "inline-block" : "none";
+    if (tabOwnerBtn) tabOwnerBtn.style.display = state.isOwner ? "inline-block" : "none";
+
+    const tipoTexto = state.accountType === "persona" ? "Tipo: Persona" : `Tipo: ${state.accountType.toUpperCase()}
+    (${state.agencyName})`;
+    document.getElementById("userTypeBadge").textContent = tipoTexto;
+    document.getElementById("userIdLabel").textContent = `ID oficial TikTok: ${state.officialId || "Pendiente"}`;
+    document.getElementById("userAvatar").src = sanitizeUrl(state.customAvatar || state.avatarUrl, "./lordcito.png");
+
+    document.getElementById("dailyProgressText").textContent = state.dailyDone + " / " + state.dailyGoal;
+    document.getElementById("dailyProgressBar").style.width = Math.min(100, (state.dailyDone / state.dailyGoal) * 100) +
+    "%";
+
+    const myLcTotal = state.balanceMain + state.balanceAds;
+    document.getElementById("vipGoalText").textContent = myLcTotal + " / " + state.vipFreeGoalLc + " LC";
+    document.getElementById("vipGoalBar").style.width = Math.min(100, (myLcTotal / state.vipFreeGoalLc) * 100) + "%";
+
+    document.getElementById("balanceMain").textContent = state.balanceMain + " LC";
+    document.getElementById("balanceRef").textContent = state.balanceRef + " LC";
+    document.getElementById("balanceAds").textContent = state.balanceAds + " LC";
+
+    document.getElementById("goalText").textContent = state.totalUsers >= 1000 ? `🎉 ¡Ya llegamos a los 1,000
+    (${state.totalUsers} registrados)!` : `Registrados: ${state.totalUsers} / 1,000`;
+    document.getElementById("goalBar").style.width = Math.min(100, (state.totalUsers / 1000) * 100) + "%";
+
+    const monet = state.monetization || {};
+    const syncInputIfIdle = (id, val) => {
+    const el = document.getElementById(id);
+    if (el && document.activeElement !== el && !el.value) el.value = val || "";
+    };
+    syncInputIfIdle("adgramLinkInput", monet.adgram_url);
+    syncInputIfIdle("otherMonetLinkInput", monet.other_monet_url);
+    syncInputIfIdle("catalogTitleInput", monet.promo_catalog_title);
+    syncInputIfIdle("catalogItemsInput", monet.promo_catalog_items);
+    syncInputIfIdle("monVideoUrlInput", monet.video_ad_url);
+
+    const adUrl = sanitizeUrl(monet.adgram_url, "");
+    const openBtn = document.getElementById("adgramOpenBtn");
+    openBtn.href = adUrl || "#";
+    if (adUrl) { openBtn.setAttribute("target", "_blank"); openBtn.setAttribute("rel", "noopener noreferrer"); }
+    else { openBtn.removeAttribute("target"); openBtn.removeAttribute("rel"); }
+
+    const catalogItems = String(monet.promo_catalog_items || "").split("•").map(s => s.trim()).filter(Boolean);
+    document.getElementById("catalogPreviewGrid").innerHTML = (catalogItems.length ? catalogItems : ["Oferta del
+    día"]).map(it => `<div class="catalog-chip">🛍️ ${escapeHtml(it)}</div>`).join("");
+
+    const promoFrame = document.getElementById("promoMediaFrame");
+    const safePromoUrl = sanitizeUrl(state.promo.media_url, "./lordcito.png");
+    if (state.promo.media_type === "video") promoFrame.innerHTML = `<video src="${escapeHtml(safePromoUrl)}" controls
+        autoplay muted loop playsinline></video>`;
+    else promoFrame.innerHTML = `<img id="promoPreviewImg" src="${escapeHtml(safePromoUrl)}"
+        onerror="this.onerror=null;this.src='./logo.png';" alt="Promo" />`;
+    document.getElementById("promoTitleLabel").textContent = state.promo.title || "Promo Lordcito • Comunidad CW";
+    document.getElementById("promoCaptionLabel").textContent = state.promo.caption || "";
+
+    document.getElementById("vipChatList").innerHTML = !state.vipChat.length ? `<p
+        style="font-size:13px;color:var(--muted);">Aún no hay mensajes en el Chat VIP.</p>` : state.vipChat.map(vc => `
+    <div class="list-item"><span><strong>${escapeHtml(vc.sender_label)}:</strong> ${escapeHtml(vc.message)}</span></div>
+    `).join("");
+    document.getElementById("lastMovesList").innerHTML = state.moves.map(m => `<div class="list-item">
+        <span>${escapeHtml(m.title)}</span><strong style="color:var(--gold);">${escapeHtml(m.delta)}</strong></div>
+    `).join("");
+    document.getElementById("taskUrlDisplay").textContent = state.currentTaskUrl || "";
+
+    /* =====================================================================
+    MÓDULO 6B — CARRUSEL ÚNICO DE EXPLORAR (SIN CONTENIDO PROPIO)
+    Qué hace: Filtra LIVEs activos no vencidos y subidas de otros
+    usuarios para renderizar tarjetas deslizable con botón "Entrar".
+    ===================================================================== */
+    const nowSec = Math.floor(Date.now() / 1000);
+    const liveItems = (state.activeLives || [])
+    .filter(lv => (!lv.expires_at || Number(lv.expires_at) > nowSec) && !isOwnContentItem(lv))
+    .map(lv => ({ ...lv, _kind: "live" }));
+    const uploadSource = (state.allUploads && state.allUploads.length) ? state.allUploads : (state.uploads || []);
+    const mergedCarousel = [
+    ...liveItems,
+    ...uploadSource
+    .filter(u => !isOwnContentItem(u))
+    .map(u => ({ ...u, _kind: u.kind === "seguimiento" ? "seguimiento" : "video" }))
+    ];
+
+    const carouselEl = document.getElementById("unifiedCarouselList");
+    carouselEl.innerHTML = "";
+    if (!mergedCarousel.length) {
+    carouselEl.innerHTML = `<p style="font-size:13px;color:var(--muted);">Sin publicaciones de otros usuarios en este
+        momento (no ves tu propio contenido).</p>`;
+    } else {
+    mergedCarousel.forEach(u => {
+    const creator = String(u.tiktok_handle || u.tg_id || "Creador");
+    const titleText = String(u.title || u.notes || u.url || "Contenido");
+    const safeUrl = sanitizeUrl(u.url, "https://www.tiktok.com/");
+    const isLive = u._kind === "live";
+    const imgSrc = isLive ? generateLiveNowImage(creator) : sanitizeUrl(u.thumbnail, "./lordcito.png");
+    const ownerAttr = Number(u.tg_id || 0);
+    const kindAttr = String(u._kind || "video");
+
+    const slide = document.createElement("div");
+    slide.className = "carousel-slide";
+
+    const topWrap = document.createElement("div");
+    const badge = document.createElement("span");
+    badge.className = isLive ? "live-badge-top" : "pill vip-on";
+    badge.textContent = isLive ? "🔴 EN VIVO AHORA" : (kindAttr === "seguimiento" ? "SEGUIMIENTO" : "VIDEO");
+
+    const img = document.createElement("img");
+    img.className = "live-card-thumb";
+    img.src = imgSrc;
+    img.alt = titleText;
+    img.onerror = () => { img.onerror = null; img.src = "./lordcito.png"; };
+
+    const titleEl = document.createElement("strong");
+    titleEl.style.display = "block";
+    titleEl.style.marginTop = "8px";
+    titleEl.style.color = "var(--gold)";
+    titleEl.textContent = titleText;
+
+    const creatorEl = document.createElement("div");
+    creatorEl.style.fontSize = "12px";
+    creatorEl.style.color = "var(--muted)";
+    creatorEl.style.marginTop = "4px";
+    creatorEl.textContent = `De ${creator}`;
+
+    topWrap.append(badge, img, titleEl, creatorEl);
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn";
+    btn.textContent = "Entrar";
+    btn.addEventListener("click", () => startTaskTimer(ownerAttr, titleText, safeUrl, kindAttr));
+
+    slide.append(topWrap, btn);
+    carouselEl.appendChild(slide);
+    });
+    }
+
+    /* =====================================================================
+    MÓDULO 6C — FEED DE SUBIDAS, NOTIFICACIONES, AGENCIA Y GRÁFICAS
+    Qué hace: Actualiza el feed general, la cola de aprobaciones, los
+    datos de agencia/referidos, las métricas de rol y barras de LC.
+    ===================================================================== */
+    const ownUploads = (state.allUploads || []).filter(u => isOwnContentItem(u));
+    const feedItems = (state.allUploads || []).filter(u => !isOwnContentItem(u));
+    const ownSummary = ownUploads.length
+    ? `<div class="notice-warn" style="margin-bottom:10px;">Tus publicaciones (${ownUploads.length}) están ocultas de tu
+        carrusel de Explorar para que solo las vean y apoyen los demás.</div>`
+    : "";
+    document.getElementById("communityUploadsList").innerHTML = ownSummary + (!feedItems.length
+    ? `<p style="font-size:13px;color:var(--muted);">Aún no hay publicaciones de otros usuarios en el feed.</p>`
+    : feedItems.map(u => `
+    <div class="list-item">
+        <div>
+            <strong style="color:var(--gold);">${escapeHtml(String(u.kind || "").toUpperCase())}</strong> •
+            ${escapeHtml(u.title || u.notes || u.url || "")}
+            ${u.description ? `<div style="font-size:12px;color:var(--muted);">${escapeHtml(u.description)}</div>` : ""}
+            ${u.url ? `<div style="font-size:12px;color:var(--gold);word-break:break-all;">${escapeHtml(u.url)}</div>` :
+            ""}
+        </div>
+        <span class="pill vip-on">Reflejado</span>
+    </div>
+    `).join(""));
+
+    document.getElementById("bellCount").textContent = state.notifications.length;
+    document.getElementById("notificationsList").innerHTML = !state.notifications.length
+    ? `<p style="font-size:13px;color:var(--muted);">Sin notificaciones pendientes.</p>`
+    : state.notifications.map(n => `
+    <div class="list-item">
+        <span style="font-size:13px;">${escapeHtml(n.text)}</span>
+        <div style="display:flex;gap:6px;">
+            <button type="button" class="btn approve"
+                onclick="resolveNotification(${Number(n.id)}, true, this)">Aprobar</button>
+            <button type="button" class="btn reject" onclick="resolveNotification(${Number(n.id)}, false, this)">No
+                aprobar</button>
+        </div>
+    </div>
+    `).join("");
+
+    document.getElementById("agAgencyName").textContent = state.agencyName;
+    document.getElementById("agRefCount").textContent = state.referralsCount;
+    document.getElementById("agSplitMode").textContent = state.splitMode === "igual" ? "Partes iguales" : "Rendimiento";
+    document.getElementById("refMessagesList").innerHTML = (state.referralMessages || []).map(rm => `<div
+        class="list-item"><span><strong>${escapeHtml(rm.sender_label)}:</strong> ${escapeHtml(rm.message)}</span></div>
+    `).join("");
+
+    const adSlots = getAdgramSlots();
+    document.getElementById("adgramSlotTitle").textContent = adSlots[state.adgramIndex % adSlots.length];
+    document.getElementById("stFreeDaily").textContent = state.dailyDone + " / " + state.dailyGoal;
+    document.getElementById("stFreeLc").textContent = state.balanceMain + " LC";
+    document.getElementById("stFreeSales").textContent = state.salesUploadsUsed + " / " + state.salesUploadsFreeLimit;
+    document.getElementById("stVipRef").textContent = state.balanceRef + " LC";
+    document.getElementById("stEcoCirculating").textContent = state.circulatingLc + " LC";
+    document.getElementById("stGlobalUsersCombo").textContent = state.totalUsers + " / " + state.alertsCount;
+    document.getElementById("ownerTotalUsers").textContent = state.totalUsers;
+    document.getElementById("ownerTotalLc").textContent = state.circulatingLc;
+    document.getElementById("ownerAlertsCount").textContent = state.alertsCount;
+
+    const maxBal = Math.max(1, state.balanceMain, state.balanceRef, state.balanceAds);
+    const setBar = (id, lblId, val, text) => {
+    const b = document.getElementById(id);
+    const l = document.getElementById(lblId);
+    if (b) b.style.width = Math.min(100, (val / maxBal) * 100) + "%";
+    if (l) l.textContent = text;
+    };
+    setBar("barMain", "lblBarMain", state.balanceMain, state.balanceMain + " LC");
+    setBar("barRef", "lblBarRef", state.balanceRef, state.balanceRef + " LC");
+    setBar("barAds", "lblBarAds", state.balanceAds, state.balanceAds + " LC");
+    const bd = document.getElementById("barDaily");
+    if (bd) bd.style.width = Math.min(100, (state.dailyDone / state.dailyGoal) * 100) + "%";
+    const ld = document.getElementById("lblBarDaily");
+    if (ld) ld.textContent = `${state.dailyDone}/${state.dailyGoal}`;
+    const goalPct = Math.min(100, Math.round((state.totalUsers / 1000) * 100));
+    const bg = document.getElementById("barGoal");
+    if (bg) bg.style.width = goalPct + "%";
+    const lg = document.getElementById("lblBarGoal");
+    if (lg) lg.textContent = goalPct + "%";
+    }
+
+    /* =====================================================================
+    MÓDULO 6D — ARRANQUE INICIAL Y SINCRONIZACIÓN PERIÓDICA
+    Qué hace: Prepara campos de onboarding, pinta el estado inicial,
+    sincroniza con el backend y refresca cada 60s si la pestaña está activa.
+    ===================================================================== */
+    toggleOnboardingFields();
+    renderAll();
+    syncFromServer();
+    setInterval(() => {
+    if (!document.hidden && !timerHandle) syncFromServer();
+    }, 60000);
     </script>
 </body>
 
