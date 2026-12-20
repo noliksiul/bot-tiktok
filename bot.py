@@ -711,15 +711,27 @@ def init_db(force: bool = False) -> None:
             conn.commit()
         _DB_INITIALIZED = True
 
-
 # ==============================================================================
 # PARTE 2/3  — BLOQUES 3, 4,
 # ==============================================================================
+
 
 flask_app = Flask(__name__)
 
 _WEB_SERVER_LOCK = threading.Lock()
 _WEB_SERVER_STARTED = False
+WEBAPP_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "webapp")
+
+
+def _row_get(row: Any, key: str, default: Any = None) -> Any:
+    if row is None:
+        return default
+    if isinstance(row, dict):
+        return row.get(key, default)
+    try:
+        return row[key]
+    except (KeyError, IndexError, TypeError):
+        return default
 
 
 def log_activity(
@@ -814,17 +826,18 @@ def clean_tiktok_official_id(raw_text: str) -> str:
 
 
 def _is_own_upload(user_row: Any, upload_row: Dict[str, Any]) -> bool:
-    uid = int(user_row["tg_id"] or 0)
+    uid = int(_row_get(user_row, "tg_id", 0) or 0)
     up_uid = int(upload_row.get("tg_id") or 0)
     if uid and up_uid and uid == up_uid:
         return True
 
-    user_handle = _strip_handle(user_row["tiktok_handle"] or "")
+    user_handle = _strip_handle(_row_get(user_row, "tiktok_handle", "") or "")
     up_handle = _strip_handle(upload_row.get("tiktok_handle") or "")
     if user_handle and up_handle and user_handle == up_handle:
         return True
 
-    user_official = _strip_handle(user_row["tiktok_official_id"] or "")
+    user_official = _strip_handle(
+        _row_get(user_row, "tiktok_official_id", "") or "")
     up_target = _strip_handle(str(upload_row.get("target_id") or ""))
     if user_official and up_target and user_official == up_target:
         return True
@@ -1109,8 +1122,8 @@ def credit_adsgram_reward(userid_raw: str, tx_id: str = "") -> Tuple[bool, str, 
         ).fetchone():
             return True, f"Recompensa ya acreditada para tx {clean_tx} (+{reward} LC).", 0
 
-        win_start = int(user["hour_window_start"] or now)
-        lc_hour = int(user["lc_last_hour"] or 0)
+        win_start = int(_row_get(user, "hour_window_start", now) or now)
+        lc_hour = int(_row_get(user, "lc_last_hour", 0) or 0)
         if now - win_start >= 3600:
             win_start = now
             lc_hour = 0
@@ -1133,7 +1146,7 @@ def credit_adsgram_reward(userid_raw: str, tx_id: str = "") -> Tuple[bool, str, 
             (reward, lc_hour, win_start, now, tg_id),
         )
         _apply_referral_commission_split(conn, tg_id, reward, now)
-        handle = user["tiktok_handle"] or f"ID:{tg_id}"
+        handle = _row_get(user, "tiktok_handle", "") or f"ID:{tg_id}"
         log_activity(conn, tg_id, handle, "adsgram_reward",
                      f"Anuncio Adsgram (Block {block_id}) completado (+{reward} LC)", reward, now)
         conn.execute(
@@ -1154,9 +1167,13 @@ def web_create_no_telegram_user():
     data = request.get_json(silent=True) or {}
     raw_op = data.get("operator_tg_id")
     try:
-        operator_id = int(raw_op) if raw_op is not None and str(
-            raw_op).strip().isdigit() else (resolve_request_actor_id(data) or 0)
-    except ValueError:
+        if raw_op is not None and str(raw_op).strip().isdigit():
+            operator_id = int(str(raw_op).strip())
+        else:
+            actor = resolve_request_actor_id(data)
+            operator_id = int(actor) if actor is not None and str(
+                actor).strip().isdigit() else 0
+    except (ValueError, TypeError):
         operator_id = 0
     op = ensure_user(operator_id)
     if not is_owner_or_admin(op):
@@ -1195,7 +1212,7 @@ def web_create_no_telegram_user():
             conn.execute(
                 """
                 UPDATE users
-                SET manual_uid = CASE WHEN manual_uid = '' THEN ? ELSE manual_uid END,
+                SET manual_uid = CASE WHEN COALESCE(manual_uid, '') = '' THEN ? ELSE manual_uid END,
                     no_telegram = 1, access_code = ?, tiktok_official_id = ?, account_type = ?,
                     agency_name = ?, updated_at = ?
                 WHERE tg_id = ?
@@ -1330,15 +1347,18 @@ def web_state(tg_id: int):
     user_dict["is_admin"] = is_owner_or_admin(user)
     user_dict["has_vip"] = has_vip_active(user)
     user_dict["avatar_url"] = resolve_user_avatar_url(user)
-    user_dict["tiktok_display_name"] = user["agency_name"] or ""
-    onboarding_completed = bool((user["tiktok_official_id"] or "").strip())
+    agency_val = str(_row_get(user, "agency_name", "") or "").strip()
+    official_id_val = str(
+        _row_get(user, "tiktok_official_id", "") or "").strip()
+    user_dict["tiktok_display_name"] = agency_val
+    onboarding_completed = bool(official_id_val)
     mon_dict = dict(mon_row) if mon_row else {}
     active_block_id = str(mon_dict.get("adsgram_block_id")
                           or ADSGRAM_BLOCK_ID).strip() or ADSGRAM_BLOCK_ID
 
-    main_lc = int(user["balance_main"] or 0)
-    ads_lc = int(user["balance_ads"] or 0)
-    ref_lc = int(user["balance_ref"] or 0)
+    main_lc = int(_row_get(user, "balance_main", 0) or 0)
+    ads_lc = int(_row_get(user, "balance_ads", 0) or 0)
+    ref_lc = int(_row_get(user, "balance_ref", 0) or 0)
 
     free_pct = COMMISSION_FREE_RATE * 100.0
     vip_pct = COMMISSION_VIP_RATE * 100.0
@@ -1398,7 +1418,7 @@ def web_state(tg_id: int):
                 "cost_assign_agency_free_lc": COST_ASSIGN_AGENCY_FREE_LC,
                 "cost_assign_agency_vip_lc": COST_ASSIGN_AGENCY_VIP_LC,
             },
-            "referrals": {"list": my_referrals, "count": len(my_referrals), "messages": ref_messages, "split_mode": user["split_mode"] or "rendimiento"},
+            "referrals": {"list": my_referrals, "count": len(my_referrals), "messages": ref_messages, "split_mode": _row_get(user, "split_mode", "rendimiento") or "rendimiento"},
             "vip_chat": vip_chat,
             "monetization": mon_dict,
             "promo": dict(promo_row) if promo_row else {},
@@ -1419,6 +1439,30 @@ def web_state(tg_id: int):
 # ==============================================================================
 # BLOQUE 4B — ENLACE WEB / ADSGRAM / FUNCIONES AUXILIARES DEL BOT
 # ==============================================================================
+
+@flask_app.route("/", methods=["GET", "HEAD"])
+def web_index():
+    init_db()
+    index_path = os.path.join(WEBAPP_DIR, "index.html")
+    if os.path.exists(index_path):
+        return send_from_directory(WEBAPP_DIR, "index.html")
+    return send_from_directory(".", "index.html")
+
+
+@flask_app.route("/webapp/<path:filename>")
+def web_assets(filename: str):
+    return send_from_directory(WEBAPP_DIR, filename)
+
+
+@flask_app.route("/favicon.ico")
+def web_favicon():
+    logo_path = os.path.join(WEBAPP_DIR, "logo.png")
+    if os.path.exists(logo_path):
+        return send_from_directory(WEBAPP_DIR, "logo.png")
+    if os.path.exists("logo.png"):
+        return send_from_directory(".", "logo.png")
+    return ("", 204)
+
 
 @flask_app.route("/health")
 def web_health():
@@ -1520,7 +1564,12 @@ def restore_database_json(raw_json: str) -> Tuple[bool, str]:
     now = int(time.time())
     with get_conn() as conn:
         for u in tables.get("users") or []:
-            tg_id = int(u.get("tg_id") or 0)
+            if not isinstance(u, dict):
+                continue
+            try:
+                tg_id = int(u.get("tg_id") or 0)
+            except (ValueError, TypeError):
+                continue
             if not tg_id:
                 continue
             handle = u.get("tiktok_handle") or None
@@ -1589,9 +1638,9 @@ async def cmd_start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
             ref_id = int(raw_ref)
     user = ensure_user(
         uid, update.effective_user.username or "", referrer_id=ref_id)
-    if user["is_banned"] and not is_owner(uid):
+    if _row_get(user, "is_banned", 0) and not is_owner(uid):
         return
-    handle = user["tiktok_handle"] or ""
+    handle = _row_get(user, "tiktok_handle", "") or ""
     await update.message.reply_text(
         "🦇 Bienvenido a <b>Comunidad Wampira CW</b>.\n"
         "Verifica los canales obligatorios o abre la Mini Web App:",
@@ -1640,7 +1689,6 @@ def start_web_server_thread() -> None:
 
         threading.Thread(target=_run_flask, daemon=True).start()
         _WEB_SERVER_STARTED = True
-
 
 # ==============================================================================
 # BLOQUE 5: COMANDOS DEL BOT Y MENSAJES
@@ -1829,7 +1877,9 @@ async def on_text_message(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
         return
 
     text = update.message.text.strip()
-    if text.startswith("@") and not user["tiktok_handle"]:
+    current_handle = user["tiktok_handle"] if "tiktok_handle" in user.keys(
+    ) else ""
+    if text.startswith("@") and not current_handle:
         handle = normalize_tiktok_handle(text)
         if handle:
             ok, msg = bind_tiktok_handle(uid, handle, official_id=handle)
