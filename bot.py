@@ -16,7 +16,7 @@ import uuid
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import parse_qsl
 
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, request, send_from_directory
 from telegram import (
     Bot,
     InlineKeyboardButton,
@@ -41,15 +41,6 @@ logging.basicConfig(
 )
 logger = logging.getLogger("ComunidadWampiraCW")
 
-
-def _env_int(name: str, default: int) -> int:
-    raw = (os.getenv(name) or "").strip()
-    try:
-        return int(raw) if raw else default
-    except ValueError:
-        return default
-
-
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 WEBAPP_DIR = os.path.join(BASE_DIR, "webapp")
 UPLOADS_DIR = os.path.join(WEBAPP_DIR, "uploads")
@@ -61,7 +52,8 @@ DATABASE_URL = (os.getenv("DATABASE_URL") or "").strip()
 BOT_TOKEN: str = (os.getenv("BOT_TOKEN") or os.getenv("TOKEN") or "").strip()
 WEBAPP_URL: str = (
     os.getenv("WEBAPP_URL", "https://bot-tiktok-8d3y.onrender.com")).strip()
-OWNER_TELEGRAM_ID: int = _env_int("OWNER_TELEGRAM_ID", 890166032)
+OWNER_TELEGRAM_ID: int = int(
+    os.getenv("OWNER_TELEGRAM_ID", "890166032") or "890166032")
 ALLOW_INSECURE_DEV_AUTH: bool = (
     os.getenv("ALLOW_INSECURE_DEV_AUTH", "0").strip() == "1")
 
@@ -73,10 +65,11 @@ ADSGRAM_PLATFORM_ID: str = (
     os.getenv("ADSGRAM_PLATFORM_ID", "61534") or "61534").strip()
 ADSGRAM_BLOCK_ID: str = (
     os.getenv("ADSGRAM_BLOCK_ID", "66186") or "66186").strip()
-ADSGRAM_REWARD_LC: int = _env_int("ADSGRAM_REWARD_LC", 5)
+ADSGRAM_REWARD_LC: int = int(os.getenv("ADSGRAM_REWARD_LC", "5") or "5")
 
-VIP_FREE_GOAL_LC: int = _env_int("VIP_FREE_GOAL_LC", 500)
-VIP_PURCHASE_BONUS_LC: int = _env_int("VIP_PURCHASE_BONUS_LC", 300)
+VIP_FREE_GOAL_LC: int = int(os.getenv("VIP_FREE_GOAL_LC", "500") or "500")
+VIP_PURCHASE_BONUS_LC: int = int(
+    os.getenv("VIP_PURCHASE_BONUS_LC", "300") or "300")
 
 COST_VIDEO_FREE_LC: int = 12
 COST_VIDEO_VIP_LC: int = 9
@@ -149,9 +142,6 @@ VIP_MEMBERSHIP_URL: str = os.getenv(
 LORDCOIN_PACKS: List[Dict[str, Any]] = []
 HOURLY_ALERT_THRESHOLD: int = 1000
 REPORT_ALERT_THRESHOLD: int = 3
-
-_INIT_DB_LOCK = threading.Lock()
-_DB_INITIALIZED = False
 
 
 def is_owner(tg_id: int) -> bool:
@@ -292,47 +282,22 @@ RETURNING_TABLES = {
     "activity_logs",
 }
 
-_ALLOWED_PRAGMA_TABLES = frozenset({
-    "users",
-    "completed_tasks",
-    "uploads",
-    "activity_logs",
-    "promo_assets",
-    "mon_config",
-    "referral_messages",
-    "vip_chat_messages",
-    "admin_requests",
-    "notifications",
-    "alerts",
-})
-
 
 class UnifiedDBWrapper:
     def __init__(self) -> None:
         self.use_pg = bool(DATABASE_URL and psycopg2 is not None)
-        self.conn = None
-        try:
-            if self.use_pg:
-                pg_url = DATABASE_URL
-                if pg_url.startswith("postgres://"):
-                    pg_url = "postgresql://" + pg_url[len("postgres://"):]
-                if "sslmode=" not in pg_url and "localhost" not in pg_url and "127.0.0.1" not in pg_url:
-                    sep = "&" if "?" in pg_url else "?"
-                    pg_url = f"{pg_url}{sep}sslmode=require"
-                self.conn = psycopg2.connect(
-                    pg_url, cursor_factory=RealDictCursor)
-                self.conn.autocommit = False
-            else:
-                self.conn = sqlite3.connect(DB_PATH, check_same_thread=False)
-                self.conn.row_factory = sqlite3.Row
-        except Exception:
-            if self.conn is not None:
-                try:
-                    self.conn.close()
-                except Exception:
-                    pass
-                self.conn = None
-            raise
+        if self.use_pg:
+            pg_url = DATABASE_URL
+            if pg_url.startswith("postgres://"):
+                pg_url = "postgresql://" + pg_url[len("postgres://"):]
+            if "sslmode=" not in pg_url and "localhost" not in pg_url and "127.0.0.1" not in pg_url:
+                sep = "&" if "?" in pg_url else "?"
+                pg_url = f"{pg_url}{sep}sslmode=require"
+            self.conn = psycopg2.connect(pg_url, cursor_factory=RealDictCursor)
+            self.conn.autocommit = False
+        else:
+            self.conn = sqlite3.connect(DB_PATH, check_same_thread=False)
+            self.conn.row_factory = sqlite3.Row
 
     def _adapt_sql(self, sql: str) -> str:
         if not self.use_pg:
@@ -369,22 +334,16 @@ class UnifiedDBWrapper:
         self.conn.commit()
 
     def close(self) -> None:
-        if self.conn is not None:
-            self.conn.close()
-            self.conn = None
+        self.conn.close()
 
     def __enter__(self) -> "UnifiedDBWrapper":
         return self
 
     def __exit__(self, exc_type, exc_val, exc_tb) -> None:
-        if self.conn is not None:
-            if exc_type:
-                try:
-                    self.conn.rollback()
-                except Exception:
-                    pass
-            else:
-                self.conn.commit()
+        if exc_type:
+            self.conn.rollback()
+        else:
+            self.conn.commit()
         self.close()
 
 
@@ -405,8 +364,6 @@ def _column_exists(conn: UnifiedDBWrapper, table: str, col: str) -> bool:
             (table, col),
         )
         return cur.fetchone() is not None
-    if table not in _ALLOWED_PRAGMA_TABLES:
-        return False
     cols = [r[1]
             for r in conn.execute(f"PRAGMA table_info({table})").fetchall()]
     return col in cols
@@ -435,281 +392,274 @@ def _ensure_pg_users_tg_id(conn: UnifiedDBWrapper) -> None:
                 "No se pudo crear índice único en users.tg_id: %s", exc)
 
 
-def init_db(force: bool = False) -> None:
-    global _DB_INITIALIZED
-    with _INIT_DB_LOCK:
-        if _DB_INITIALIZED and not force:
-            return
-        with get_conn() as conn:
-            conn.execute(
-                """
-                CREATE TABLE IF NOT EXISTS users (
-                    tg_id BIGINT PRIMARY KEY,
-                    manual_uid TEXT DEFAULT '',
-                    tg_username TEXT DEFAULT '',
-                    tiktok_handle TEXT UNIQUE,
-                    tiktok_official_id TEXT DEFAULT '',
-                    account_type TEXT DEFAULT 'persona',
-                    role TEXT DEFAULT 'gratis',
-                    vip_active INTEGER DEFAULT 0,
-                    agency_name TEXT DEFAULT 'Comunidad CW',
-                    group_image TEXT DEFAULT '',
-                    custom_avatar TEXT DEFAULT '',
-                    referred_by BIGINT DEFAULT 0,
-                    split_mode TEXT DEFAULT 'rendimiento',
-                    balance_main INTEGER DEFAULT 0,
-                    balance_ref INTEGER DEFAULT 0,
-                    balance_ads INTEGER DEFAULT 0,
-                    daily_done INTEGER DEFAULT 0,
-                    reports_against INTEGER DEFAULT 0,
-                    disapprovals_count INTEGER DEFAULT 0,
-                    capture_required_left INTEGER DEFAULT 0,
-                    lc_last_hour INTEGER DEFAULT 0,
-                    hour_window_start BIGINT DEFAULT 0,
-                    is_banned INTEGER DEFAULT 0,
-                    no_telegram INTEGER DEFAULT 0,
-                    access_code TEXT DEFAULT '',
-                    updated_at BIGINT DEFAULT 0
-                )
-                """
+def init_db() -> None:
+    with get_conn() as conn:
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS users (
+                tg_id BIGINT PRIMARY KEY,
+                manual_uid TEXT DEFAULT '',
+                tg_username TEXT DEFAULT '',
+                tiktok_handle TEXT UNIQUE,
+                tiktok_official_id TEXT DEFAULT '',
+                account_type TEXT DEFAULT 'persona',
+                role TEXT DEFAULT 'gratis',
+                vip_active INTEGER DEFAULT 0,
+                agency_name TEXT DEFAULT 'Comunidad CW',
+                group_image TEXT DEFAULT '',
+                custom_avatar TEXT DEFAULT '',
+                referred_by BIGINT DEFAULT 0,
+                split_mode TEXT DEFAULT 'rendimiento',
+                balance_main INTEGER DEFAULT 0,
+                balance_ref INTEGER DEFAULT 0,
+                balance_ads INTEGER DEFAULT 0,
+                daily_done INTEGER DEFAULT 0,
+                reports_against INTEGER DEFAULT 0,
+                disapprovals_count INTEGER DEFAULT 0,
+                capture_required_left INTEGER DEFAULT 0,
+                lc_last_hour INTEGER DEFAULT 0,
+                hour_window_start BIGINT DEFAULT 0,
+                is_banned INTEGER DEFAULT 0,
+                no_telegram INTEGER DEFAULT 0,
+                access_code TEXT DEFAULT '',
+                updated_at BIGINT DEFAULT 0
             )
-            _ensure_pg_users_tg_id(conn)
-            for col_name, col_sql in [
-                ("manual_uid", "ALTER TABLE users ADD COLUMN manual_uid TEXT DEFAULT ''"),
-                ("tg_username", "ALTER TABLE users ADD COLUMN tg_username TEXT DEFAULT ''"),
-                ("tiktok_handle", "ALTER TABLE users ADD COLUMN tiktok_handle TEXT"),
-                ("tiktok_official_id",
-                 "ALTER TABLE users ADD COLUMN tiktok_official_id TEXT DEFAULT ''"),
-                ("account_type", "ALTER TABLE users ADD COLUMN account_type TEXT DEFAULT 'persona'"),
-                ("role", "ALTER TABLE users ADD COLUMN role TEXT DEFAULT 'gratis'"),
-                ("vip_active", "ALTER TABLE users ADD COLUMN vip_active INTEGER DEFAULT 0"),
-                ("agency_name", "ALTER TABLE users ADD COLUMN agency_name TEXT DEFAULT 'Comunidad CW'"),
-                ("group_image", "ALTER TABLE users ADD COLUMN group_image TEXT DEFAULT ''"),
-                ("custom_avatar",
-                 "ALTER TABLE users ADD COLUMN custom_avatar TEXT DEFAULT ''"),
-                ("referred_by", "ALTER TABLE users ADD COLUMN referred_by BIGINT DEFAULT 0"),
-                ("split_mode", "ALTER TABLE users ADD COLUMN split_mode TEXT DEFAULT 'rendimiento'"),
-                ("balance_main", "ALTER TABLE users ADD COLUMN balance_main INTEGER DEFAULT 0"),
-                ("balance_ref", "ALTER TABLE users ADD COLUMN balance_ref INTEGER DEFAULT 0"),
-                ("balance_ads", "ALTER TABLE users ADD COLUMN balance_ads INTEGER DEFAULT 0"),
-                ("daily_done", "ALTER TABLE users ADD COLUMN daily_done INTEGER DEFAULT 0"),
-                ("reports_against",
-                 "ALTER TABLE users ADD COLUMN reports_against INTEGER DEFAULT 0"),
-                ("disapprovals_count",
-                 "ALTER TABLE users ADD COLUMN disapprovals_count INTEGER DEFAULT 0"),
-                ("capture_required_left",
-                 "ALTER TABLE users ADD COLUMN capture_required_left INTEGER DEFAULT 0"),
-                ("lc_last_hour", "ALTER TABLE users ADD COLUMN lc_last_hour INTEGER DEFAULT 0"),
-                ("hour_window_start",
-                 "ALTER TABLE users ADD COLUMN hour_window_start BIGINT DEFAULT 0"),
-                ("is_banned", "ALTER TABLE users ADD COLUMN is_banned INTEGER DEFAULT 0"),
-                ("no_telegram", "ALTER TABLE users ADD COLUMN no_telegram INTEGER DEFAULT 0"),
-                ("access_code", "ALTER TABLE users ADD COLUMN access_code TEXT DEFAULT ''"),
-                ("updated_at", "ALTER TABLE users ADD COLUMN updated_at BIGINT DEFAULT 0"),
-            ]:
-                if not _column_exists(conn, "users", col_name):
-                    conn.execute(col_sql)
+            """
+        )
+        _ensure_pg_users_tg_id(conn)
+        for col_name, col_sql in [
+            ("manual_uid", "ALTER TABLE users ADD COLUMN manual_uid TEXT DEFAULT ''"),
+            ("tg_username", "ALTER TABLE users ADD COLUMN tg_username TEXT DEFAULT ''"),
+            ("tiktok_handle", "ALTER TABLE users ADD COLUMN tiktok_handle TEXT"),
+            ("tiktok_official_id",
+             "ALTER TABLE users ADD COLUMN tiktok_official_id TEXT DEFAULT ''"),
+            ("account_type", "ALTER TABLE users ADD COLUMN account_type TEXT DEFAULT 'persona'"),
+            ("role", "ALTER TABLE users ADD COLUMN role TEXT DEFAULT 'gratis'"),
+            ("vip_active", "ALTER TABLE users ADD COLUMN vip_active INTEGER DEFAULT 0"),
+            ("agency_name", "ALTER TABLE users ADD COLUMN agency_name TEXT DEFAULT 'Comunidad CW'"),
+            ("group_image", "ALTER TABLE users ADD COLUMN group_image TEXT DEFAULT ''"),
+            ("custom_avatar", "ALTER TABLE users ADD COLUMN custom_avatar TEXT DEFAULT ''"),
+            ("referred_by", "ALTER TABLE users ADD COLUMN referred_by BIGINT DEFAULT 0"),
+            ("split_mode", "ALTER TABLE users ADD COLUMN split_mode TEXT DEFAULT 'rendimiento'"),
+            ("balance_main", "ALTER TABLE users ADD COLUMN balance_main INTEGER DEFAULT 0"),
+            ("balance_ref", "ALTER TABLE users ADD COLUMN balance_ref INTEGER DEFAULT 0"),
+            ("balance_ads", "ALTER TABLE users ADD COLUMN balance_ads INTEGER DEFAULT 0"),
+            ("daily_done", "ALTER TABLE users ADD COLUMN daily_done INTEGER DEFAULT 0"),
+            ("reports_against",
+             "ALTER TABLE users ADD COLUMN reports_against INTEGER DEFAULT 0"),
+            ("disapprovals_count",
+             "ALTER TABLE users ADD COLUMN disapprovals_count INTEGER DEFAULT 0"),
+            ("capture_required_left",
+             "ALTER TABLE users ADD COLUMN capture_required_left INTEGER DEFAULT 0"),
+            ("lc_last_hour", "ALTER TABLE users ADD COLUMN lc_last_hour INTEGER DEFAULT 0"),
+            ("hour_window_start",
+             "ALTER TABLE users ADD COLUMN hour_window_start BIGINT DEFAULT 0"),
+            ("is_banned", "ALTER TABLE users ADD COLUMN is_banned INTEGER DEFAULT 0"),
+            ("no_telegram", "ALTER TABLE users ADD COLUMN no_telegram INTEGER DEFAULT 0"),
+            ("access_code", "ALTER TABLE users ADD COLUMN access_code TEXT DEFAULT ''"),
+            ("updated_at", "ALTER TABLE users ADD COLUMN updated_at BIGINT DEFAULT 0"),
+        ]:
+            if not _column_exists(conn, "users", col_name):
+                conn.execute(col_sql)
 
-            conn.execute(
-                """
-                CREATE TABLE IF NOT EXISTS completed_tasks (
-                    tg_id BIGINT,
-                    task_id TEXT,
-                    completed_at BIGINT,
-                    PRIMARY KEY (tg_id, task_id)
-                )
-                """
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS completed_tasks (
+                tg_id BIGINT,
+                task_id TEXT,
+                completed_at BIGINT,
+                PRIMARY KEY (tg_id, task_id)
             )
-            conn.execute(
-                """
-                CREATE TABLE IF NOT EXISTS uploads (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    tg_id BIGINT,
-                    tiktok_handle TEXT,
-                    kind TEXT,
-                    subtype TEXT,
-                    title TEXT DEFAULT '',
-                    description TEXT DEFAULT '',
-                    url TEXT,
-                    target_id TEXT,
-                    notes TEXT,
-                    expires_at BIGINT DEFAULT 0,
-                    vip_announced INTEGER DEFAULT 0,
-                    channel_sent INTEGER DEFAULT 0,
-                    target_channel_name TEXT DEFAULT '',
-                    cost_lc INTEGER DEFAULT 0,
-                    created_at BIGINT
-                )
-                """
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS uploads (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                tg_id BIGINT,
+                tiktok_handle TEXT,
+                kind TEXT,
+                subtype TEXT,
+                title TEXT DEFAULT '',
+                description TEXT DEFAULT '',
+                url TEXT,
+                target_id TEXT,
+                notes TEXT,
+                expires_at BIGINT DEFAULT 0,
+                vip_announced INTEGER DEFAULT 0,
+                channel_sent INTEGER DEFAULT 0,
+                target_channel_name TEXT DEFAULT '',
+                cost_lc INTEGER DEFAULT 0,
+                created_at BIGINT
             )
-            for up_col, up_sql in [
-                ("title", "ALTER TABLE uploads ADD COLUMN title TEXT DEFAULT ''"),
-                ("description", "ALTER TABLE uploads ADD COLUMN description TEXT DEFAULT ''"),
-                ("expires_at", "ALTER TABLE uploads ADD COLUMN expires_at BIGINT DEFAULT 0"),
-                ("vip_announced",
-                 "ALTER TABLE uploads ADD COLUMN vip_announced INTEGER DEFAULT 0"),
-                ("target_channel_name",
-                 "ALTER TABLE uploads ADD COLUMN target_channel_name TEXT DEFAULT ''"),
-                ("cost_lc", "ALTER TABLE uploads ADD COLUMN cost_lc INTEGER DEFAULT 0"),
-            ]:
-                if not _column_exists(conn, "uploads", up_col):
-                    conn.execute(up_sql)
+            """
+        )
+        for up_col, up_sql in [
+            ("title", "ALTER TABLE uploads ADD COLUMN title TEXT DEFAULT ''"),
+            ("description", "ALTER TABLE uploads ADD COLUMN description TEXT DEFAULT ''"),
+            ("expires_at", "ALTER TABLE uploads ADD COLUMN expires_at BIGINT DEFAULT 0"),
+            ("vip_announced",
+             "ALTER TABLE uploads ADD COLUMN vip_announced INTEGER DEFAULT 0"),
+            ("target_channel_name",
+             "ALTER TABLE uploads ADD COLUMN target_channel_name TEXT DEFAULT ''"),
+            ("cost_lc", "ALTER TABLE uploads ADD COLUMN cost_lc INTEGER DEFAULT 0"),
+        ]:
+            if not _column_exists(conn, "uploads", up_col):
+                conn.execute(up_sql)
 
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS activity_logs (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                tg_id BIGINT,
+                actor_label TEXT DEFAULT '',
+                action_type TEXT DEFAULT '',
+                detail TEXT DEFAULT '',
+                lc_delta INTEGER DEFAULT 0,
+                created_at BIGINT
+            )
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS promo_assets (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                title TEXT DEFAULT 'Promo Comunidad Wampira CW',
+                media_type TEXT DEFAULT 'image',
+                media_url TEXT DEFAULT '/lordcito.png',
+                caption TEXT DEFAULT '',
+                updated_at BIGINT DEFAULT 0
+            )
+            """
+        )
+        if conn.execute("SELECT COUNT(*) AS c FROM promo_assets").fetchone()["c"] == 0:
             conn.execute(
                 """
-                CREATE TABLE IF NOT EXISTS activity_logs (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    tg_id BIGINT,
-                    actor_label TEXT DEFAULT '',
-                    action_type TEXT DEFAULT '',
-                    detail TEXT DEFAULT '',
-                    lc_delta INTEGER DEFAULT 0,
-                    created_at BIGINT
-                )
-                """
+                INSERT INTO promo_assets (title, media_type, media_url, caption, updated_at)
+                VALUES (?, 'image', '/lordcito.png', ?, ?)
+                """,
+                (
+                    "Promo Lordcito • Comunidad CW",
+                    "Únete a Comunidad Wampira CW: avisos, amistad y amor, chismesito, memes y VIP.",
+                    int(time.time()),
+                ),
             )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS mon_config (
+                id INTEGER PRIMARY KEY,
+                adsgram_enabled INTEGER DEFAULT 0,
+                adsgram_block_id TEXT DEFAULT '66186',
+                adgram_url TEXT DEFAULT '',
+                other_monet_url TEXT DEFAULT '',
+                promo_catalog_title TEXT DEFAULT 'Ofertas Destacadas Estilo Catálogo',
+                promo_catalog_items TEXT DEFAULT 'Audífonos TWS • Lámpara LED • Soporte Celular • Cupón ML',
+                video_ad_url TEXT DEFAULT '',
+                active_theme TEXT DEFAULT 'navidad',
+                theme_mode TEXT DEFAULT 'auto',
+                updated_at BIGINT DEFAULT 0
+            )
+            """
+        )
+        for m_col, m_sql in [
+            ("adsgram_enabled",
+             f"ALTER TABLE mon_config ADD COLUMN adsgram_enabled INTEGER DEFAULT {1 if ADSGRAM_ENABLED else 0}"),
+            ("adsgram_block_id",
+             f"ALTER TABLE mon_config ADD COLUMN adsgram_block_id TEXT DEFAULT '{ADSGRAM_BLOCK_ID}'"),
+            ("other_monet_url",
+             "ALTER TABLE mon_config ADD COLUMN other_monet_url TEXT DEFAULT ''"),
+            ("active_theme",
+             "ALTER TABLE mon_config ADD COLUMN active_theme TEXT DEFAULT 'navidad'"),
+            ("theme_mode",
+             "ALTER TABLE mon_config ADD COLUMN theme_mode TEXT DEFAULT 'auto'"),
+        ]:
+            if not _column_exists(conn, "mon_config", m_col):
+                conn.execute(m_sql)
+        if conn.execute("SELECT COUNT(*) AS c FROM mon_config WHERE id = 1").fetchone()["c"] == 0:
             conn.execute(
                 """
-                CREATE TABLE IF NOT EXISTS promo_assets (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    title TEXT DEFAULT 'Promo Comunidad Wampira CW',
-                    media_type TEXT DEFAULT 'image',
-                    media_url TEXT DEFAULT '/lordcito.png',
-                    caption TEXT DEFAULT '',
-                    updated_at BIGINT DEFAULT 0
-                )
-                """
+                INSERT INTO mon_config (id, adsgram_enabled, adsgram_block_id, adgram_url, other_monet_url, promo_catalog_title, promo_catalog_items, video_ad_url, active_theme, theme_mode, updated_at)
+                VALUES (1, ?, ?, '', '', 'Ofertas Destacadas Estilo Catálogo', 'Audífonos TWS • Lámpara LED • Soporte Celular • Cupón ML', '', 'navidad', 'auto', ?)
+                """,
+                (1 if ADSGRAM_ENABLED else 0, ADSGRAM_BLOCK_ID, int(time.time())),
             )
-            if conn.execute("SELECT COUNT(*) AS c FROM promo_assets").fetchone()["c"] == 0:
-                conn.execute(
-                    """
-                    INSERT INTO promo_assets (title, media_type, media_url, caption, updated_at)
-                    VALUES (?, 'image', '/lordcito.png', ?, ?)
-                    """,
-                    (
-                        "Promo Lordcito • Comunidad CW",
-                        "Únete a Comunidad Wampira CW: avisos, amistad y amor, chismesito, memes y VIP.",
-                        int(time.time()),
-                    ),
-                )
-            conn.execute(
-                """
-                CREATE TABLE IF NOT EXISTS mon_config (
-                    id INTEGER PRIMARY KEY,
-                    adsgram_enabled INTEGER DEFAULT 0,
-                    adsgram_block_id TEXT DEFAULT '66186',
-                    adgram_url TEXT DEFAULT '',
-                    other_monet_url TEXT DEFAULT '',
-                    promo_catalog_title TEXT DEFAULT 'Ofertas Destacadas Estilo Catálogo',
-                    promo_catalog_items TEXT DEFAULT 'Audífonos TWS • Lámpara LED • Soporte Celular • Cupón ML',
-                    video_ad_url TEXT DEFAULT '',
-                    active_theme TEXT DEFAULT 'navidad',
-                    theme_mode TEXT DEFAULT 'auto',
-                    updated_at BIGINT DEFAULT 0
-                )
-                """
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS referral_messages (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                sender_tg_id BIGINT,
+                target_tg_id BIGINT DEFAULT 0,
+                sender_label TEXT,
+                message TEXT,
+                created_at BIGINT
             )
-            for m_col, m_sql in [
-                ("adsgram_enabled",
-                 f"ALTER TABLE mon_config ADD COLUMN adsgram_enabled INTEGER DEFAULT {1 if ADSGRAM_ENABLED else 0}"),
-                ("adsgram_block_id",
-                 f"ALTER TABLE mon_config ADD COLUMN adsgram_block_id TEXT DEFAULT '{ADSGRAM_BLOCK_ID}'"),
-                ("other_monet_url",
-                 "ALTER TABLE mon_config ADD COLUMN other_monet_url TEXT DEFAULT ''"),
-                ("active_theme",
-                 "ALTER TABLE mon_config ADD COLUMN active_theme TEXT DEFAULT 'navidad'"),
-                ("theme_mode",
-                 "ALTER TABLE mon_config ADD COLUMN theme_mode TEXT DEFAULT 'auto'"),
-            ]:
-                if not _column_exists(conn, "mon_config", m_col):
-                    conn.execute(m_sql)
-            if conn.execute("SELECT COUNT(*) AS c FROM mon_config WHERE id = 1").fetchone()["c"] == 0:
-                conn.execute(
-                    """
-                    INSERT INTO mon_config (id, adsgram_enabled, adsgram_block_id, adgram_url, other_monet_url, promo_catalog_title, promo_catalog_items, video_ad_url, active_theme, theme_mode, updated_at)
-                    VALUES (1, ?, ?, '', '', 'Ofertas Destacadas Estilo Catálogo', 'Audífonos TWS • Lámpara LED • Soporte Celular • Cupón ML', '', 'navidad', 'auto', ?)
-                    """,
-                    (1 if ADSGRAM_ENABLED else 0,
-                     ADSGRAM_BLOCK_ID, int(time.time())),
-                )
-            conn.execute(
-                """
-                CREATE TABLE IF NOT EXISTS referral_messages (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    sender_tg_id BIGINT,
-                    target_tg_id BIGINT DEFAULT 0,
-                    sender_label TEXT,
-                    message TEXT,
-                    created_at BIGINT
-                )
-                """
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS vip_chat_messages (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                sender_tg_id BIGINT,
+                sender_label TEXT,
+                message TEXT,
+                created_at BIGINT
             )
-            conn.execute(
-                """
-                CREATE TABLE IF NOT EXISTS vip_chat_messages (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    sender_tg_id BIGINT,
-                    sender_label TEXT,
-                    message TEXT,
-                    created_at BIGINT
-                )
-                """
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS admin_requests (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                admin_tg_id BIGINT,
+                admin_tiktok TEXT,
+                target_user TEXT,
+                action_type TEXT,
+                credits_delta INTEGER DEFAULT 0,
+                reason TEXT,
+                status TEXT DEFAULT 'pending',
+                created_at BIGINT
             )
-            conn.execute(
-                """
-                CREATE TABLE IF NOT EXISTS admin_requests (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    admin_tg_id BIGINT,
-                    admin_tiktok TEXT,
-                    target_user TEXT,
-                    action_type TEXT,
-                    credits_delta INTEGER DEFAULT 0,
-                    reason TEXT,
-                    status TEXT DEFAULT 'pending',
-                    created_at BIGINT
-                )
-                """
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS notifications (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                target_tg_id BIGINT DEFAULT 0,
+                actor_tg_id BIGINT DEFAULT 0,
+                text TEXT,
+                notif_type TEXT,
+                reward_lc INTEGER DEFAULT 0,
+                proof_url TEXT DEFAULT '',
+                proof_status TEXT DEFAULT 'none',
+                expires_at BIGINT DEFAULT 0,
+                status TEXT DEFAULT 'pending',
+                created_at BIGINT
             )
-            conn.execute(
-                """
-                CREATE TABLE IF NOT EXISTS notifications (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    target_tg_id BIGINT DEFAULT 0,
-                    actor_tg_id BIGINT DEFAULT 0,
-                    text TEXT,
-                    notif_type TEXT,
-                    reward_lc INTEGER DEFAULT 0,
-                    proof_url TEXT DEFAULT '',
-                    proof_status TEXT DEFAULT 'none',
-                    expires_at BIGINT DEFAULT 0,
-                    status TEXT DEFAULT 'pending',
-                    created_at BIGINT
-                )
-                """
+            """
+        )
+        for n_col, n_sql in [
+            ("target_tg_id", "ALTER TABLE notifications ADD COLUMN target_tg_id BIGINT DEFAULT 0"),
+            ("actor_tg_id", "ALTER TABLE notifications ADD COLUMN actor_tg_id BIGINT DEFAULT 0"),
+            ("reward_lc", "ALTER TABLE notifications ADD COLUMN reward_lc INTEGER DEFAULT 0"),
+            ("proof_url", "ALTER TABLE notifications ADD COLUMN proof_url TEXT DEFAULT ''"),
+            ("proof_status", "ALTER TABLE notifications ADD COLUMN proof_status TEXT DEFAULT 'none'"),
+            ("expires_at", "ALTER TABLE notifications ADD COLUMN expires_at BIGINT DEFAULT 0"),
+        ]:
+            if not _column_exists(conn, "notifications", n_col):
+                conn.execute(n_sql)
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS alerts (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                tg_id BIGINT,
+                alert_type TEXT,
+                detail TEXT,
+                created_at BIGINT
             )
-            for n_col, n_sql in [
-                ("target_tg_id", "ALTER TABLE notifications ADD COLUMN target_tg_id BIGINT DEFAULT 0"),
-                ("actor_tg_id", "ALTER TABLE notifications ADD COLUMN actor_tg_id BIGINT DEFAULT 0"),
-                ("reward_lc", "ALTER TABLE notifications ADD COLUMN reward_lc INTEGER DEFAULT 0"),
-                ("proof_url", "ALTER TABLE notifications ADD COLUMN proof_url TEXT DEFAULT ''"),
-                ("proof_status", "ALTER TABLE notifications ADD COLUMN proof_status TEXT DEFAULT 'none'"),
-                ("expires_at", "ALTER TABLE notifications ADD COLUMN expires_at BIGINT DEFAULT 0"),
-            ]:
-                if not _column_exists(conn, "notifications", n_col):
-                    conn.execute(n_sql)
-            conn.execute(
-                """
-                CREATE TABLE IF NOT EXISTS alerts (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    tg_id BIGINT,
-                    alert_type TEXT,
-                    detail TEXT,
-                    created_at BIGINT
-                )
-                """
-            )
-            conn.commit()
-        _DB_INITIALIZED = True
+            """
+        )
+        conn.commit()
 
 
 # ==============================================================================
@@ -1092,7 +1042,7 @@ def credit_adsgram_reward(userid_raw: str, tx_id: str = "") -> Tuple[bool, str, 
     tg_id = int(clean_uid)
     user = ensure_user(tg_id)
     now = int(time.time())
-    reward = int(ADSGRAM_REWARD_LC)
+    reward = ADSGRAM_REWARD_LC
 
     with get_conn() as conn:
         block_id = get_active_adsgram_block_id(conn)
@@ -1147,12 +1097,8 @@ def credit_adsgram_reward(userid_raw: str, tx_id: str = "") -> Tuple[bool, str, 
 def web_create_no_telegram_user():
     init_db()
     data = request.get_json(silent=True) or {}
-    raw_op = data.get("operator_tg_id")
-    try:
-        operator_id = int(raw_op) if raw_op is not None and str(
-            raw_op).strip().isdigit() else (resolve_request_actor_id(data) or 0)
-    except ValueError:
-        operator_id = 0
+    operator_id = int(data.get("operator_tg_id")
+                      or resolve_request_actor_id(data) or 0)
     op = ensure_user(operator_id)
     if not is_owner_or_admin(op):
         return jsonify({"ok": False, "error": "Solo el dueño o admin puede generar códigos Sin Telegram."}), 403
@@ -1168,12 +1114,8 @@ def web_create_no_telegram_user():
         return jsonify({"ok": False, "error": "Ingresa el ID de usuario de TikTok."}), 400
 
     digits_only = re.sub(r"\D", "", tiktok_uid_raw)
-    if digits_only:
-        synthetic_id = int(digits_only[-12:])
-    else:
-        digest_int = int(hashlib.sha256(
-            tiktok_uid_raw.encode("utf-8")).hexdigest(), 16)
-        synthetic_id = (digest_int % 899999999) + 100000000
+    synthetic_id = int(digits_only[-12:]) if digits_only else (
+        abs(hash(tiktok_uid_raw)) % 899999999 + 100000000)
     if synthetic_id == OWNER_TELEGRAM_ID:
         synthetic_id += 77
 
