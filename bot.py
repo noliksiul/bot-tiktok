@@ -58,9 +58,6 @@ ALLOW_INSECURE_DEV_AUTH: bool = (
     os.getenv("ALLOW_INSECURE_DEV_AUTH", "0").strip() == "1")
 
 # Adsgram Configuración Oficial (PlatformID 61534 / BlockID base 66186)
-# En pausa/revisión por defecto hasta cerrar cláusula 5; se reactiva con ADSGRAM_ENABLED=1
-ADSGRAM_ENABLED: bool = (
-    os.getenv("ADSGRAM_ENABLED", "0").strip() == "1")
 ADSGRAM_PLATFORM_ID: str = (
     os.getenv("ADSGRAM_PLATFORM_ID", "61534") or "61534").strip()
 ADSGRAM_BLOCK_ID: str = (
@@ -79,23 +76,13 @@ COST_LIVE_LC: int = 25
 COST_ASSIGN_AGENCY_FREE_LC: int = 25
 COST_ASSIGN_AGENCY_VIP_LC: int = 0
 
-COMMISSION_FREE_RATE: float = 0.15
+COMMISSION_FREE_RATE: float = 0.10
 COMMISSION_VIP_RATE: float = 0.25
 AUTO_APPROVE_SECONDS: int = 24 * 3600
 DISAPPROVAL_WARN_THRESHOLD: int = 10
 CAPTURE_PENALTY_TASKS: int = 5
 
 VALID_ACCOUNT_TYPES = ("persona", "agencia", "comunidad", "familia")
-ALLOWED_THEMES = (
-    "normal",
-    "navidad",
-    "reyes",
-    "san_valentin",
-    "abril_cumple",
-    "patrio",
-    "dia_muertos",
-    "buen_fin",
-)
 ALLOWED_IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
 MAX_IMAGE_BYTES = 5 * 1024 * 1024  # 5 MB
 
@@ -182,8 +169,6 @@ def build_role_modules(row: Any) -> Dict[str, Any]:
         "agency_tools": agency_flag or admin_flag or owner_flag,
         "admin_panel": admin_flag,
         "owner_panel": owner_flag,
-        "can_view_revenue": owner_flag,
-        "can_view_milestone_1000": admin_flag,
     }
 
 
@@ -398,7 +383,6 @@ def init_db() -> None:
             """
             CREATE TABLE IF NOT EXISTS users (
                 tg_id BIGINT PRIMARY KEY,
-                manual_uid TEXT DEFAULT '',
                 tg_username TEXT DEFAULT '',
                 tiktok_handle TEXT UNIQUE,
                 tiktok_official_id TEXT DEFAULT '',
@@ -428,7 +412,6 @@ def init_db() -> None:
         )
         _ensure_pg_users_tg_id(conn)
         for col_name, col_sql in [
-            ("manual_uid", "ALTER TABLE users ADD COLUMN manual_uid TEXT DEFAULT ''"),
             ("tg_username", "ALTER TABLE users ADD COLUMN tg_username TEXT DEFAULT ''"),
             ("tiktok_handle", "ALTER TABLE users ADD COLUMN tiktok_handle TEXT"),
             ("tiktok_official_id",
@@ -548,40 +531,31 @@ def init_db() -> None:
             """
             CREATE TABLE IF NOT EXISTS mon_config (
                 id INTEGER PRIMARY KEY,
-                adsgram_enabled INTEGER DEFAULT 0,
                 adsgram_block_id TEXT DEFAULT '66186',
                 adgram_url TEXT DEFAULT '',
                 other_monet_url TEXT DEFAULT '',
                 promo_catalog_title TEXT DEFAULT 'Ofertas Destacadas Estilo Catálogo',
                 promo_catalog_items TEXT DEFAULT 'Audífonos TWS • Lámpara LED • Soporte Celular • Cupón ML',
                 video_ad_url TEXT DEFAULT '',
-                active_theme TEXT DEFAULT 'navidad',
-                theme_mode TEXT DEFAULT 'auto',
                 updated_at BIGINT DEFAULT 0
             )
             """
         )
         for m_col, m_sql in [
-            ("adsgram_enabled",
-             f"ALTER TABLE mon_config ADD COLUMN adsgram_enabled INTEGER DEFAULT {1 if ADSGRAM_ENABLED else 0}"),
             ("adsgram_block_id",
              f"ALTER TABLE mon_config ADD COLUMN adsgram_block_id TEXT DEFAULT '{ADSGRAM_BLOCK_ID}'"),
             ("other_monet_url",
              "ALTER TABLE mon_config ADD COLUMN other_monet_url TEXT DEFAULT ''"),
-            ("active_theme",
-             "ALTER TABLE mon_config ADD COLUMN active_theme TEXT DEFAULT 'navidad'"),
-            ("theme_mode",
-             "ALTER TABLE mon_config ADD COLUMN theme_mode TEXT DEFAULT 'auto'"),
         ]:
             if not _column_exists(conn, "mon_config", m_col):
                 conn.execute(m_sql)
         if conn.execute("SELECT COUNT(*) AS c FROM mon_config WHERE id = 1").fetchone()["c"] == 0:
             conn.execute(
                 """
-                INSERT INTO mon_config (id, adsgram_enabled, adsgram_block_id, adgram_url, other_monet_url, promo_catalog_title, promo_catalog_items, video_ad_url, active_theme, theme_mode, updated_at)
-                VALUES (1, ?, ?, '', '', 'Ofertas Destacadas Estilo Catálogo', 'Audífonos TWS • Lámpara LED • Soporte Celular • Cupón ML', '', 'navidad', 'auto', ?)
+                INSERT INTO mon_config (id, adsgram_block_id, adgram_url, other_monet_url, promo_catalog_title, promo_catalog_items, video_ad_url, updated_at)
+                VALUES (1, ?, '', '', 'Ofertas Destacadas Estilo Catálogo', 'Audífonos TWS • Lámpara LED • Soporte Celular • Cupón ML', '', ?)
                 """,
-                (1 if ADSGRAM_ENABLED else 0, ADSGRAM_BLOCK_ID, int(time.time())),
+                (ADSGRAM_BLOCK_ID, int(time.time())),
             )
         conn.execute(
             """
@@ -630,9 +604,6 @@ def init_db() -> None:
                 text TEXT,
                 notif_type TEXT,
                 reward_lc INTEGER DEFAULT 0,
-                proof_url TEXT DEFAULT '',
-                proof_status TEXT DEFAULT 'none',
-                expires_at BIGINT DEFAULT 0,
                 status TEXT DEFAULT 'pending',
                 created_at BIGINT
             )
@@ -642,9 +613,6 @@ def init_db() -> None:
             ("target_tg_id", "ALTER TABLE notifications ADD COLUMN target_tg_id BIGINT DEFAULT 0"),
             ("actor_tg_id", "ALTER TABLE notifications ADD COLUMN actor_tg_id BIGINT DEFAULT 0"),
             ("reward_lc", "ALTER TABLE notifications ADD COLUMN reward_lc INTEGER DEFAULT 0"),
-            ("proof_url", "ALTER TABLE notifications ADD COLUMN proof_url TEXT DEFAULT ''"),
-            ("proof_status", "ALTER TABLE notifications ADD COLUMN proof_status TEXT DEFAULT 'none'"),
-            ("expires_at", "ALTER TABLE notifications ADD COLUMN expires_at BIGINT DEFAULT 0"),
         ]:
             if not _column_exists(conn, "notifications", n_col):
                 conn.execute(n_sql)
@@ -660,7 +628,7 @@ def init_db() -> None:
             """
         )
         conn.commit()
-# ==============================================================================
+        # ==============================================================================
 # PARTE 2/3 — BLOQUE 3: REGLAS DE NEGOCIO, SERVIDOR FLASK Y API DE LA MINI APP
 # ==============================================================================
 
