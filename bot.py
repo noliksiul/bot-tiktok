@@ -16,7 +16,7 @@ import uuid
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import parse_qsl
 
-from flask import Flask, jsonify, request, send_from_directory
+from flask import Flask, jsonify, request
 from telegram import (
     Bot,
     InlineKeyboardButton,
@@ -41,6 +41,15 @@ logging.basicConfig(
 )
 logger = logging.getLogger("ComunidadWampiraCW")
 
+
+def _env_int(name: str, default: int) -> int:
+    raw = (os.getenv(name) or "").strip()
+    try:
+        return int(raw) if raw else default
+    except ValueError:
+        return default
+
+
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 WEBAPP_DIR = os.path.join(BASE_DIR, "webapp")
 UPLOADS_DIR = os.path.join(WEBAPP_DIR, "uploads")
@@ -52,21 +61,22 @@ DATABASE_URL = (os.getenv("DATABASE_URL") or "").strip()
 BOT_TOKEN: str = (os.getenv("BOT_TOKEN") or os.getenv("TOKEN") or "").strip()
 WEBAPP_URL: str = (
     os.getenv("WEBAPP_URL", "https://bot-tiktok-8d3y.onrender.com")).strip()
-OWNER_TELEGRAM_ID: int = int(
-    os.getenv("OWNER_TELEGRAM_ID", "890166032") or "890166032")
+OWNER_TELEGRAM_ID: int = _env_int("OWNER_TELEGRAM_ID", 890166032)
 ALLOW_INSECURE_DEV_AUTH: bool = (
     os.getenv("ALLOW_INSECURE_DEV_AUTH", "0").strip() == "1")
 
 # Adsgram Configuración Oficial (PlatformID 61534 / BlockID base 66186)
+# En pausa/revisión por defecto hasta cerrar cláusula 5; se reactiva con ADSGRAM_ENABLED=1
+ADSGRAM_ENABLED: bool = (
+    os.getenv("ADSGRAM_ENABLED", "0").strip() == "1")
 ADSGRAM_PLATFORM_ID: str = (
     os.getenv("ADSGRAM_PLATFORM_ID", "61534") or "61534").strip()
 ADSGRAM_BLOCK_ID: str = (
     os.getenv("ADSGRAM_BLOCK_ID", "66186") or "66186").strip()
-ADSGRAM_REWARD_LC: int = int(os.getenv("ADSGRAM_REWARD_LC", "5") or "5")
+ADSGRAM_REWARD_LC: int = _env_int("ADSGRAM_REWARD_LC", 5)
 
-VIP_FREE_GOAL_LC: int = int(os.getenv("VIP_FREE_GOAL_LC", "500") or "500")
-VIP_PURCHASE_BONUS_LC: int = int(
-    os.getenv("VIP_PURCHASE_BONUS_LC", "300") or "300")
+VIP_FREE_GOAL_LC: int = _env_int("VIP_FREE_GOAL_LC", 500)
+VIP_PURCHASE_BONUS_LC: int = _env_int("VIP_PURCHASE_BONUS_LC", 300)
 
 COST_VIDEO_FREE_LC: int = 12
 COST_VIDEO_VIP_LC: int = 9
@@ -76,13 +86,23 @@ COST_LIVE_LC: int = 25
 COST_ASSIGN_AGENCY_FREE_LC: int = 25
 COST_ASSIGN_AGENCY_VIP_LC: int = 0
 
-COMMISSION_FREE_RATE: float = 0.10
+COMMISSION_FREE_RATE: float = 0.15
 COMMISSION_VIP_RATE: float = 0.25
 AUTO_APPROVE_SECONDS: int = 24 * 3600
 DISAPPROVAL_WARN_THRESHOLD: int = 10
 CAPTURE_PENALTY_TASKS: int = 5
 
 VALID_ACCOUNT_TYPES = ("persona", "agencia", "comunidad", "familia")
+ALLOWED_THEMES = (
+    "normal",
+    "navidad",
+    "reyes",
+    "san_valentin",
+    "abril_cumple",
+    "patrio",
+    "dia_muertos",
+    "buen_fin",
+)
 ALLOWED_IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
 MAX_IMAGE_BYTES = 5 * 1024 * 1024  # 5 MB
 
@@ -130,6 +150,9 @@ LORDCOIN_PACKS: List[Dict[str, Any]] = []
 HOURLY_ALERT_THRESHOLD: int = 1000
 REPORT_ALERT_THRESHOLD: int = 3
 
+_INIT_DB_LOCK = threading.Lock()
+_DB_INITIALIZED = False
+
 
 def is_owner(tg_id: int) -> bool:
     return int(tg_id) == OWNER_TELEGRAM_ID
@@ -169,6 +192,8 @@ def build_role_modules(row: Any) -> Dict[str, Any]:
         "agency_tools": agency_flag or admin_flag or owner_flag,
         "admin_panel": admin_flag,
         "owner_panel": owner_flag,
+        "can_view_revenue": owner_flag,
+        "can_view_milestone_1000": admin_flag,
     }
 
 
@@ -267,22 +292,47 @@ RETURNING_TABLES = {
     "activity_logs",
 }
 
+_ALLOWED_PRAGMA_TABLES = frozenset({
+    "users",
+    "completed_tasks",
+    "uploads",
+    "activity_logs",
+    "promo_assets",
+    "mon_config",
+    "referral_messages",
+    "vip_chat_messages",
+    "admin_requests",
+    "notifications",
+    "alerts",
+})
+
 
 class UnifiedDBWrapper:
     def __init__(self) -> None:
         self.use_pg = bool(DATABASE_URL and psycopg2 is not None)
-        if self.use_pg:
-            pg_url = DATABASE_URL
-            if pg_url.startswith("postgres://"):
-                pg_url = "postgresql://" + pg_url[len("postgres://"):]
-            if "sslmode=" not in pg_url and "localhost" not in pg_url and "127.0.0.1" not in pg_url:
-                sep = "&" if "?" in pg_url else "?"
-                pg_url = f"{pg_url}{sep}sslmode=require"
-            self.conn = psycopg2.connect(pg_url, cursor_factory=RealDictCursor)
-            self.conn.autocommit = False
-        else:
-            self.conn = sqlite3.connect(DB_PATH, check_same_thread=False)
-            self.conn.row_factory = sqlite3.Row
+        self.conn = None
+        try:
+            if self.use_pg:
+                pg_url = DATABASE_URL
+                if pg_url.startswith("postgres://"):
+                    pg_url = "postgresql://" + pg_url[len("postgres://"):]
+                if "sslmode=" not in pg_url and "localhost" not in pg_url and "127.0.0.1" not in pg_url:
+                    sep = "&" if "?" in pg_url else "?"
+                    pg_url = f"{pg_url}{sep}sslmode=require"
+                self.conn = psycopg2.connect(
+                    pg_url, cursor_factory=RealDictCursor)
+                self.conn.autocommit = False
+            else:
+                self.conn = sqlite3.connect(DB_PATH, check_same_thread=False)
+                self.conn.row_factory = sqlite3.Row
+        except Exception:
+            if self.conn is not None:
+                try:
+                    self.conn.close()
+                except Exception:
+                    pass
+                self.conn = None
+            raise
 
     def _adapt_sql(self, sql: str) -> str:
         if not self.use_pg:
@@ -319,16 +369,22 @@ class UnifiedDBWrapper:
         self.conn.commit()
 
     def close(self) -> None:
-        self.conn.close()
+        if self.conn is not None:
+            self.conn.close()
+            self.conn = None
 
     def __enter__(self) -> "UnifiedDBWrapper":
         return self
 
     def __exit__(self, exc_type, exc_val, exc_tb) -> None:
-        if exc_type:
-            self.conn.rollback()
-        else:
-            self.conn.commit()
+        if self.conn is not None:
+            if exc_type:
+                try:
+                    self.conn.rollback()
+                except Exception:
+                    pass
+            else:
+                self.conn.commit()
         self.close()
 
 
@@ -349,6 +405,8 @@ def _column_exists(conn: UnifiedDBWrapper, table: str, col: str) -> bool:
             (table, col),
         )
         return cur.fetchone() is not None
+    if table not in _ALLOWED_PRAGMA_TABLES:
+        return False
     cols = [r[1]
             for r in conn.execute(f"PRAGMA table_info({table})").fetchall()]
     return col in cols
@@ -377,259 +435,285 @@ def _ensure_pg_users_tg_id(conn: UnifiedDBWrapper) -> None:
                 "No se pudo crear índice único en users.tg_id: %s", exc)
 
 
-def init_db() -> None:
-    with get_conn() as conn:
-        conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS users (
-                tg_id BIGINT PRIMARY KEY,
-                tg_username TEXT DEFAULT '',
-                tiktok_handle TEXT UNIQUE,
-                tiktok_official_id TEXT DEFAULT '',
-                account_type TEXT DEFAULT 'persona',
-                role TEXT DEFAULT 'gratis',
-                vip_active INTEGER DEFAULT 0,
-                agency_name TEXT DEFAULT 'Comunidad CW',
-                group_image TEXT DEFAULT '',
-                custom_avatar TEXT DEFAULT '',
-                referred_by BIGINT DEFAULT 0,
-                split_mode TEXT DEFAULT 'rendimiento',
-                balance_main INTEGER DEFAULT 0,
-                balance_ref INTEGER DEFAULT 0,
-                balance_ads INTEGER DEFAULT 0,
-                daily_done INTEGER DEFAULT 0,
-                reports_against INTEGER DEFAULT 0,
-                disapprovals_count INTEGER DEFAULT 0,
-                capture_required_left INTEGER DEFAULT 0,
-                lc_last_hour INTEGER DEFAULT 0,
-                hour_window_start BIGINT DEFAULT 0,
-                is_banned INTEGER DEFAULT 0,
-                no_telegram INTEGER DEFAULT 0,
-                access_code TEXT DEFAULT '',
-                updated_at BIGINT DEFAULT 0
-            )
-            """
-        )
-        _ensure_pg_users_tg_id(conn)
-        for col_name, col_sql in [
-            ("tg_username", "ALTER TABLE users ADD COLUMN tg_username TEXT DEFAULT ''"),
-            ("tiktok_handle", "ALTER TABLE users ADD COLUMN tiktok_handle TEXT"),
-            ("tiktok_official_id",
-             "ALTER TABLE users ADD COLUMN tiktok_official_id TEXT DEFAULT ''"),
-            ("account_type", "ALTER TABLE users ADD COLUMN account_type TEXT DEFAULT 'persona'"),
-            ("role", "ALTER TABLE users ADD COLUMN role TEXT DEFAULT 'gratis'"),
-            ("vip_active", "ALTER TABLE users ADD COLUMN vip_active INTEGER DEFAULT 0"),
-            ("agency_name", "ALTER TABLE users ADD COLUMN agency_name TEXT DEFAULT 'Comunidad CW'"),
-            ("group_image", "ALTER TABLE users ADD COLUMN group_image TEXT DEFAULT ''"),
-            ("custom_avatar", "ALTER TABLE users ADD COLUMN custom_avatar TEXT DEFAULT ''"),
-            ("referred_by", "ALTER TABLE users ADD COLUMN referred_by BIGINT DEFAULT 0"),
-            ("split_mode", "ALTER TABLE users ADD COLUMN split_mode TEXT DEFAULT 'rendimiento'"),
-            ("balance_main", "ALTER TABLE users ADD COLUMN balance_main INTEGER DEFAULT 0"),
-            ("balance_ref", "ALTER TABLE users ADD COLUMN balance_ref INTEGER DEFAULT 0"),
-            ("balance_ads", "ALTER TABLE users ADD COLUMN balance_ads INTEGER DEFAULT 0"),
-            ("daily_done", "ALTER TABLE users ADD COLUMN daily_done INTEGER DEFAULT 0"),
-            ("reports_against",
-             "ALTER TABLE users ADD COLUMN reports_against INTEGER DEFAULT 0"),
-            ("disapprovals_count",
-             "ALTER TABLE users ADD COLUMN disapprovals_count INTEGER DEFAULT 0"),
-            ("capture_required_left",
-             "ALTER TABLE users ADD COLUMN capture_required_left INTEGER DEFAULT 0"),
-            ("lc_last_hour", "ALTER TABLE users ADD COLUMN lc_last_hour INTEGER DEFAULT 0"),
-            ("hour_window_start",
-             "ALTER TABLE users ADD COLUMN hour_window_start BIGINT DEFAULT 0"),
-            ("is_banned", "ALTER TABLE users ADD COLUMN is_banned INTEGER DEFAULT 0"),
-            ("no_telegram", "ALTER TABLE users ADD COLUMN no_telegram INTEGER DEFAULT 0"),
-            ("access_code", "ALTER TABLE users ADD COLUMN access_code TEXT DEFAULT ''"),
-            ("updated_at", "ALTER TABLE users ADD COLUMN updated_at BIGINT DEFAULT 0"),
-        ]:
-            if not _column_exists(conn, "users", col_name):
-                conn.execute(col_sql)
-
-        conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS completed_tasks (
-                tg_id BIGINT,
-                task_id TEXT,
-                completed_at BIGINT,
-                PRIMARY KEY (tg_id, task_id)
-            )
-            """
-        )
-        conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS uploads (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                tg_id BIGINT,
-                tiktok_handle TEXT,
-                kind TEXT,
-                subtype TEXT,
-                title TEXT DEFAULT '',
-                description TEXT DEFAULT '',
-                url TEXT,
-                target_id TEXT,
-                notes TEXT,
-                expires_at BIGINT DEFAULT 0,
-                vip_announced INTEGER DEFAULT 0,
-                channel_sent INTEGER DEFAULT 0,
-                target_channel_name TEXT DEFAULT '',
-                cost_lc INTEGER DEFAULT 0,
-                created_at BIGINT
-            )
-            """
-        )
-        for up_col, up_sql in [
-            ("title", "ALTER TABLE uploads ADD COLUMN title TEXT DEFAULT ''"),
-            ("description", "ALTER TABLE uploads ADD COLUMN description TEXT DEFAULT ''"),
-            ("expires_at", "ALTER TABLE uploads ADD COLUMN expires_at BIGINT DEFAULT 0"),
-            ("vip_announced",
-             "ALTER TABLE uploads ADD COLUMN vip_announced INTEGER DEFAULT 0"),
-            ("target_channel_name",
-             "ALTER TABLE uploads ADD COLUMN target_channel_name TEXT DEFAULT ''"),
-            ("cost_lc", "ALTER TABLE uploads ADD COLUMN cost_lc INTEGER DEFAULT 0"),
-        ]:
-            if not _column_exists(conn, "uploads", up_col):
-                conn.execute(up_sql)
-
-        conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS activity_logs (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                tg_id BIGINT,
-                actor_label TEXT DEFAULT '',
-                action_type TEXT DEFAULT '',
-                detail TEXT DEFAULT '',
-                lc_delta INTEGER DEFAULT 0,
-                created_at BIGINT
-            )
-            """
-        )
-        conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS promo_assets (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                title TEXT DEFAULT 'Promo Comunidad Wampira CW',
-                media_type TEXT DEFAULT 'image',
-                media_url TEXT DEFAULT '/lordcito.png',
-                caption TEXT DEFAULT '',
-                updated_at BIGINT DEFAULT 0
-            )
-            """
-        )
-        if conn.execute("SELECT COUNT(*) AS c FROM promo_assets").fetchone()["c"] == 0:
+def init_db(force: bool = False) -> None:
+    global _DB_INITIALIZED
+    with _INIT_DB_LOCK:
+        if _DB_INITIALIZED and not force:
+            return
+        with get_conn() as conn:
             conn.execute(
                 """
-                INSERT INTO promo_assets (title, media_type, media_url, caption, updated_at)
-                VALUES (?, 'image', '/lordcito.png', ?, ?)
-                """,
-                (
-                    "Promo Lordcito • Comunidad CW",
-                    "Únete a Comunidad Wampira CW: avisos, amistad y amor, chismesito, memes y VIP.",
-                    int(time.time()),
-                ),
+                CREATE TABLE IF NOT EXISTS users (
+                    tg_id BIGINT PRIMARY KEY,
+                    manual_uid TEXT DEFAULT '',
+                    tg_username TEXT DEFAULT '',
+                    tiktok_handle TEXT UNIQUE,
+                    tiktok_official_id TEXT DEFAULT '',
+                    account_type TEXT DEFAULT 'persona',
+                    role TEXT DEFAULT 'gratis',
+                    vip_active INTEGER DEFAULT 0,
+                    agency_name TEXT DEFAULT 'Comunidad CW',
+                    group_image TEXT DEFAULT '',
+                    custom_avatar TEXT DEFAULT '',
+                    referred_by BIGINT DEFAULT 0,
+                    split_mode TEXT DEFAULT 'rendimiento',
+                    balance_main INTEGER DEFAULT 0,
+                    balance_ref INTEGER DEFAULT 0,
+                    balance_ads INTEGER DEFAULT 0,
+                    daily_done INTEGER DEFAULT 0,
+                    reports_against INTEGER DEFAULT 0,
+                    disapprovals_count INTEGER DEFAULT 0,
+                    capture_required_left INTEGER DEFAULT 0,
+                    lc_last_hour INTEGER DEFAULT 0,
+                    hour_window_start BIGINT DEFAULT 0,
+                    is_banned INTEGER DEFAULT 0,
+                    no_telegram INTEGER DEFAULT 0,
+                    access_code TEXT DEFAULT '',
+                    updated_at BIGINT DEFAULT 0
+                )
+                """
             )
-        conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS mon_config (
-                id INTEGER PRIMARY KEY,
-                adsgram_block_id TEXT DEFAULT '66186',
-                adgram_url TEXT DEFAULT '',
-                other_monet_url TEXT DEFAULT '',
-                promo_catalog_title TEXT DEFAULT 'Ofertas Destacadas Estilo Catálogo',
-                promo_catalog_items TEXT DEFAULT 'Audífonos TWS • Lámpara LED • Soporte Celular • Cupón ML',
-                video_ad_url TEXT DEFAULT '',
-                updated_at BIGINT DEFAULT 0
-            )
-            """
-        )
-        for m_col, m_sql in [
-            ("adsgram_block_id",
-             f"ALTER TABLE mon_config ADD COLUMN adsgram_block_id TEXT DEFAULT '{ADSGRAM_BLOCK_ID}'"),
-            ("other_monet_url",
-             "ALTER TABLE mon_config ADD COLUMN other_monet_url TEXT DEFAULT ''"),
-        ]:
-            if not _column_exists(conn, "mon_config", m_col):
-                conn.execute(m_sql)
-        if conn.execute("SELECT COUNT(*) AS c FROM mon_config WHERE id = 1").fetchone()["c"] == 0:
+            _ensure_pg_users_tg_id(conn)
+            for col_name, col_sql in [
+                ("manual_uid", "ALTER TABLE users ADD COLUMN manual_uid TEXT DEFAULT ''"),
+                ("tg_username", "ALTER TABLE users ADD COLUMN tg_username TEXT DEFAULT ''"),
+                ("tiktok_handle", "ALTER TABLE users ADD COLUMN tiktok_handle TEXT"),
+                ("tiktok_official_id",
+                 "ALTER TABLE users ADD COLUMN tiktok_official_id TEXT DEFAULT ''"),
+                ("account_type", "ALTER TABLE users ADD COLUMN account_type TEXT DEFAULT 'persona'"),
+                ("role", "ALTER TABLE users ADD COLUMN role TEXT DEFAULT 'gratis'"),
+                ("vip_active", "ALTER TABLE users ADD COLUMN vip_active INTEGER DEFAULT 0"),
+                ("agency_name", "ALTER TABLE users ADD COLUMN agency_name TEXT DEFAULT 'Comunidad CW'"),
+                ("group_image", "ALTER TABLE users ADD COLUMN group_image TEXT DEFAULT ''"),
+                ("custom_avatar",
+                 "ALTER TABLE users ADD COLUMN custom_avatar TEXT DEFAULT ''"),
+                ("referred_by", "ALTER TABLE users ADD COLUMN referred_by BIGINT DEFAULT 0"),
+                ("split_mode", "ALTER TABLE users ADD COLUMN split_mode TEXT DEFAULT 'rendimiento'"),
+                ("balance_main", "ALTER TABLE users ADD COLUMN balance_main INTEGER DEFAULT 0"),
+                ("balance_ref", "ALTER TABLE users ADD COLUMN balance_ref INTEGER DEFAULT 0"),
+                ("balance_ads", "ALTER TABLE users ADD COLUMN balance_ads INTEGER DEFAULT 0"),
+                ("daily_done", "ALTER TABLE users ADD COLUMN daily_done INTEGER DEFAULT 0"),
+                ("reports_against",
+                 "ALTER TABLE users ADD COLUMN reports_against INTEGER DEFAULT 0"),
+                ("disapprovals_count",
+                 "ALTER TABLE users ADD COLUMN disapprovals_count INTEGER DEFAULT 0"),
+                ("capture_required_left",
+                 "ALTER TABLE users ADD COLUMN capture_required_left INTEGER DEFAULT 0"),
+                ("lc_last_hour", "ALTER TABLE users ADD COLUMN lc_last_hour INTEGER DEFAULT 0"),
+                ("hour_window_start",
+                 "ALTER TABLE users ADD COLUMN hour_window_start BIGINT DEFAULT 0"),
+                ("is_banned", "ALTER TABLE users ADD COLUMN is_banned INTEGER DEFAULT 0"),
+                ("no_telegram", "ALTER TABLE users ADD COLUMN no_telegram INTEGER DEFAULT 0"),
+                ("access_code", "ALTER TABLE users ADD COLUMN access_code TEXT DEFAULT ''"),
+                ("updated_at", "ALTER TABLE users ADD COLUMN updated_at BIGINT DEFAULT 0"),
+            ]:
+                if not _column_exists(conn, "users", col_name):
+                    conn.execute(col_sql)
+
             conn.execute(
                 """
-                INSERT INTO mon_config (id, adsgram_block_id, adgram_url, other_monet_url, promo_catalog_title, promo_catalog_items, video_ad_url, updated_at)
-                VALUES (1, ?, '', '', 'Ofertas Destacadas Estilo Catálogo', 'Audífonos TWS • Lámpara LED • Soporte Celular • Cupón ML', '', ?)
-                """,
-                (ADSGRAM_BLOCK_ID, int(time.time())),
+                CREATE TABLE IF NOT EXISTS completed_tasks (
+                    tg_id BIGINT,
+                    task_id TEXT,
+                    completed_at BIGINT,
+                    PRIMARY KEY (tg_id, task_id)
+                )
+                """
             )
-        conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS referral_messages (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                sender_tg_id BIGINT,
-                target_tg_id BIGINT DEFAULT 0,
-                sender_label TEXT,
-                message TEXT,
-                created_at BIGINT
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS uploads (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    tg_id BIGINT,
+                    tiktok_handle TEXT,
+                    kind TEXT,
+                    subtype TEXT,
+                    title TEXT DEFAULT '',
+                    description TEXT DEFAULT '',
+                    url TEXT,
+                    target_id TEXT,
+                    notes TEXT,
+                    expires_at BIGINT DEFAULT 0,
+                    vip_announced INTEGER DEFAULT 0,
+                    channel_sent INTEGER DEFAULT 0,
+                    target_channel_name TEXT DEFAULT '',
+                    cost_lc INTEGER DEFAULT 0,
+                    created_at BIGINT
+                )
+                """
             )
-            """
-        )
-        conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS vip_chat_messages (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                sender_tg_id BIGINT,
-                sender_label TEXT,
-                message TEXT,
-                created_at BIGINT
+            for up_col, up_sql in [
+                ("title", "ALTER TABLE uploads ADD COLUMN title TEXT DEFAULT ''"),
+                ("description", "ALTER TABLE uploads ADD COLUMN description TEXT DEFAULT ''"),
+                ("expires_at", "ALTER TABLE uploads ADD COLUMN expires_at BIGINT DEFAULT 0"),
+                ("vip_announced",
+                 "ALTER TABLE uploads ADD COLUMN vip_announced INTEGER DEFAULT 0"),
+                ("target_channel_name",
+                 "ALTER TABLE uploads ADD COLUMN target_channel_name TEXT DEFAULT ''"),
+                ("cost_lc", "ALTER TABLE uploads ADD COLUMN cost_lc INTEGER DEFAULT 0"),
+            ]:
+                if not _column_exists(conn, "uploads", up_col):
+                    conn.execute(up_sql)
+
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS activity_logs (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    tg_id BIGINT,
+                    actor_label TEXT DEFAULT '',
+                    action_type TEXT DEFAULT '',
+                    detail TEXT DEFAULT '',
+                    lc_delta INTEGER DEFAULT 0,
+                    created_at BIGINT
+                )
+                """
             )
-            """
-        )
-        conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS admin_requests (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                admin_tg_id BIGINT,
-                admin_tiktok TEXT,
-                target_user TEXT,
-                action_type TEXT,
-                credits_delta INTEGER DEFAULT 0,
-                reason TEXT,
-                status TEXT DEFAULT 'pending',
-                created_at BIGINT
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS promo_assets (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    title TEXT DEFAULT 'Promo Comunidad Wampira CW',
+                    media_type TEXT DEFAULT 'image',
+                    media_url TEXT DEFAULT '/lordcito.png',
+                    caption TEXT DEFAULT '',
+                    updated_at BIGINT DEFAULT 0
+                )
+                """
             )
-            """
-        )
-        conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS notifications (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                target_tg_id BIGINT DEFAULT 0,
-                actor_tg_id BIGINT DEFAULT 0,
-                text TEXT,
-                notif_type TEXT,
-                reward_lc INTEGER DEFAULT 0,
-                status TEXT DEFAULT 'pending',
-                created_at BIGINT
+            if conn.execute("SELECT COUNT(*) AS c FROM promo_assets").fetchone()["c"] == 0:
+                conn.execute(
+                    """
+                    INSERT INTO promo_assets (title, media_type, media_url, caption, updated_at)
+                    VALUES (?, 'image', '/lordcito.png', ?, ?)
+                    """,
+                    (
+                        "Promo Lordcito • Comunidad CW",
+                        "Únete a Comunidad Wampira CW: avisos, amistad y amor, chismesito, memes y VIP.",
+                        int(time.time()),
+                    ),
+                )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS mon_config (
+                    id INTEGER PRIMARY KEY,
+                    adsgram_enabled INTEGER DEFAULT 0,
+                    adsgram_block_id TEXT DEFAULT '66186',
+                    adgram_url TEXT DEFAULT '',
+                    other_monet_url TEXT DEFAULT '',
+                    promo_catalog_title TEXT DEFAULT 'Ofertas Destacadas Estilo Catálogo',
+                    promo_catalog_items TEXT DEFAULT 'Audífonos TWS • Lámpara LED • Soporte Celular • Cupón ML',
+                    video_ad_url TEXT DEFAULT '',
+                    active_theme TEXT DEFAULT 'navidad',
+                    theme_mode TEXT DEFAULT 'auto',
+                    updated_at BIGINT DEFAULT 0
+                )
+                """
             )
-            """
-        )
-        for n_col, n_sql in [
-            ("target_tg_id", "ALTER TABLE notifications ADD COLUMN target_tg_id BIGINT DEFAULT 0"),
-            ("actor_tg_id", "ALTER TABLE notifications ADD COLUMN actor_tg_id BIGINT DEFAULT 0"),
-            ("reward_lc", "ALTER TABLE notifications ADD COLUMN reward_lc INTEGER DEFAULT 0"),
-        ]:
-            if not _column_exists(conn, "notifications", n_col):
-                conn.execute(n_sql)
-        conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS alerts (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                tg_id BIGINT,
-                alert_type TEXT,
-                detail TEXT,
-                created_at BIGINT
+            for m_col, m_sql in [
+                ("adsgram_enabled",
+                 f"ALTER TABLE mon_config ADD COLUMN adsgram_enabled INTEGER DEFAULT {1 if ADSGRAM_ENABLED else 0}"),
+                ("adsgram_block_id",
+                 f"ALTER TABLE mon_config ADD COLUMN adsgram_block_id TEXT DEFAULT '{ADSGRAM_BLOCK_ID}'"),
+                ("other_monet_url",
+                 "ALTER TABLE mon_config ADD COLUMN other_monet_url TEXT DEFAULT ''"),
+                ("active_theme",
+                 "ALTER TABLE mon_config ADD COLUMN active_theme TEXT DEFAULT 'navidad'"),
+                ("theme_mode",
+                 "ALTER TABLE mon_config ADD COLUMN theme_mode TEXT DEFAULT 'auto'"),
+            ]:
+                if not _column_exists(conn, "mon_config", m_col):
+                    conn.execute(m_sql)
+            if conn.execute("SELECT COUNT(*) AS c FROM mon_config WHERE id = 1").fetchone()["c"] == 0:
+                conn.execute(
+                    """
+                    INSERT INTO mon_config (id, adsgram_enabled, adsgram_block_id, adgram_url, other_monet_url, promo_catalog_title, promo_catalog_items, video_ad_url, active_theme, theme_mode, updated_at)
+                    VALUES (1, ?, ?, '', '', 'Ofertas Destacadas Estilo Catálogo', 'Audífonos TWS • Lámpara LED • Soporte Celular • Cupón ML', '', 'navidad', 'auto', ?)
+                    """,
+                    (1 if ADSGRAM_ENABLED else 0,
+                     ADSGRAM_BLOCK_ID, int(time.time())),
+                )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS referral_messages (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    sender_tg_id BIGINT,
+                    target_tg_id BIGINT DEFAULT 0,
+                    sender_label TEXT,
+                    message TEXT,
+                    created_at BIGINT
+                )
+                """
             )
-            """
-        )
-        conn.commit()
-        # ==============================================================================
-# PARTE 2/3 — BLOQUE 3: REGLAS DE NEGOCIO, SERVIDOR FLASK Y API DE LA MINI APP
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS vip_chat_messages (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    sender_tg_id BIGINT,
+                    sender_label TEXT,
+                    message TEXT,
+                    created_at BIGINT
+                )
+                """
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS admin_requests (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    admin_tg_id BIGINT,
+                    admin_tiktok TEXT,
+                    target_user TEXT,
+                    action_type TEXT,
+                    credits_delta INTEGER DEFAULT 0,
+                    reason TEXT,
+                    status TEXT DEFAULT 'pending',
+                    created_at BIGINT
+                )
+                """
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS notifications (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    target_tg_id BIGINT DEFAULT 0,
+                    actor_tg_id BIGINT DEFAULT 0,
+                    text TEXT,
+                    notif_type TEXT,
+                    reward_lc INTEGER DEFAULT 0,
+                    proof_url TEXT DEFAULT '',
+                    proof_status TEXT DEFAULT 'none',
+                    expires_at BIGINT DEFAULT 0,
+                    status TEXT DEFAULT 'pending',
+                    created_at BIGINT
+                )
+                """
+            )
+            for n_col, n_sql in [
+                ("target_tg_id", "ALTER TABLE notifications ADD COLUMN target_tg_id BIGINT DEFAULT 0"),
+                ("actor_tg_id", "ALTER TABLE notifications ADD COLUMN actor_tg_id BIGINT DEFAULT 0"),
+                ("reward_lc", "ALTER TABLE notifications ADD COLUMN reward_lc INTEGER DEFAULT 0"),
+                ("proof_url", "ALTER TABLE notifications ADD COLUMN proof_url TEXT DEFAULT ''"),
+                ("proof_status", "ALTER TABLE notifications ADD COLUMN proof_status TEXT DEFAULT 'none'"),
+                ("expires_at", "ALTER TABLE notifications ADD COLUMN expires_at BIGINT DEFAULT 0"),
+            ]:
+                if not _column_exists(conn, "notifications", n_col):
+                    conn.execute(n_sql)
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS alerts (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    tg_id BIGINT,
+                    alert_type TEXT,
+                    detail TEXT,
+                    created_at BIGINT
+                )
+                """
+            )
+            conn.commit()
+        _DB_INITIALIZED = True
+
+
+# ==============================================================================
+# PARTE 2/3  — BLOQUES 3, 4,
 # ==============================================================================
 
 
@@ -661,6 +745,9 @@ def _insert_notification_dedup(
     reward_lc: int,
     now: int,
     window_sec: int = 45,
+    proof_url: str = "",
+    proof_status: str = "none",
+    expires_at: Optional[int] = None,
 ) -> Tuple[Optional[int], bool]:
     existing = conn.execute(
         """
@@ -677,12 +764,27 @@ def _insert_notification_dedup(
     ).fetchone()
     if existing:
         return int(existing["id"]), True
+    exp_ts = expires_at if expires_at is not None else (
+        now + AUTO_APPROVE_SECONDS)
     cur = conn.execute(
         """
-        INSERT INTO notifications (target_tg_id, actor_tg_id, text, notif_type, reward_lc, status, created_at)
-        VALUES (?, ?, ?, ?, ?, 'pending', ?)
+        INSERT INTO notifications (
+            target_tg_id, actor_tg_id, text, notif_type, reward_lc,
+            proof_url, proof_status, expires_at, status, created_at
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)
         """,
-        (target_tg_id, actor_tg_id, text, notif_type, reward_lc, now),
+        (
+            target_tg_id,
+            actor_tg_id,
+            text,
+            notif_type,
+            reward_lc,
+            proof_url or "",
+            proof_status or "none",
+            exp_ts,
+            now,
+        ),
     )
     nid = getattr(cur, "_inserted_id", None) or getattr(cur, "lastrowid", None)
     return (int(nid) if nid is not None else None), False
@@ -966,6 +1068,23 @@ def get_active_adsgram_block_id(conn: Optional[UnifiedDBWrapper] = None) -> str:
     return ADSGRAM_BLOCK_ID
 
 
+def is_adsgram_enabled(conn: Optional[UnifiedDBWrapper] = None) -> bool:
+    try:
+        row = None
+        if conn is not None:
+            row = conn.execute(
+                "SELECT adsgram_enabled FROM mon_config WHERE id = 1").fetchone()
+        else:
+            with get_conn() as c:
+                row = c.execute(
+                    "SELECT adsgram_enabled FROM mon_config WHERE id = 1").fetchone()
+        if row and row["adsgram_enabled"] is not None:
+            return bool(int(row["adsgram_enabled"]))
+    except Exception:
+        pass
+    return ADSGRAM_ENABLED
+
+
 def credit_adsgram_reward(userid_raw: str, tx_id: str = "") -> Tuple[bool, str, int]:
     clean_uid = re.sub(r"[^0-9]", "", str(userid_raw or "").strip())
     if not clean_uid:
@@ -973,7 +1092,7 @@ def credit_adsgram_reward(userid_raw: str, tx_id: str = "") -> Tuple[bool, str, 
     tg_id = int(clean_uid)
     user = ensure_user(tg_id)
     now = int(time.time())
-    reward = ADSGRAM_REWARD_LC
+    reward = int(ADSGRAM_REWARD_LC)
 
     with get_conn() as conn:
         block_id = get_active_adsgram_block_id(conn)
@@ -1024,516 +1143,16 @@ def credit_adsgram_reward(userid_raw: str, tx_id: str = "") -> Tuple[bool, str, 
     return True, f"+{reward} LC acreditados correctamente por Adsgram.", reward
 
 
-def bind_tiktok_handle(tg_id: int, handle: str, official_id: str = "") -> Tuple[bool, str]:
-    with get_conn() as conn:
-        existing = conn.execute(
-            "SELECT tg_id FROM users WHERE tiktok_handle = ? AND tg_id != ?",
-            (handle, tg_id),
-        ).fetchone()
-        if existing:
-            return False, f"El usuario {handle} ya está vinculado a otra cuenta de Telegram."
-        final_id = clean_tiktok_official_id(official_id) or handle
-        conn.execute(
-            "UPDATE users SET tiktok_handle = ?, tiktok_official_id = ?, updated_at = ? WHERE tg_id = ?",
-            (handle, final_id, int(time.time()), tg_id),
-        )
-        conn.commit()
-    return True, f"Perfil {handle} (ID oficial: {final_id}) vinculado correctamente."
-
-
-def save_account_onboarding(
-    tg_id: int,
-    account_type: str,
-    tiktok_official_id: str,
-    tiktok_handle: str = "",
-    agency_name: str = "",
-    image_url: str = "",
-) -> Tuple[bool, str]:
-    acc_type = (account_type or "persona").strip().lower()
-    if acc_type not in VALID_ACCOUNT_TYPES:
-        acc_type = "persona"
-
-    clean_id = clean_tiktok_official_id(tiktok_official_id)
-    if not clean_id:
-        return False, "Debes indicar tu ID o @usuario oficial de TikTok."
-
-    handle_norm = normalize_tiktok_handle(
-        tiktok_handle) if tiktok_handle else None
-    if not handle_norm and clean_id.startswith("@"):
-        handle_norm = normalize_tiktok_handle(clean_id)
-    if not handle_norm:
-        handle_norm = f"@id_{re.sub(r'[^a-zA-Z0-9]', '', clean_id)[:18].lower()}"
-
-    now = int(time.time())
-    with get_conn() as conn:
-        existing = conn.execute(
-            "SELECT tg_id FROM users WHERE tiktok_handle = ? AND tg_id != ?",
-            (handle_norm, tg_id),
-        ).fetchone()
-        if existing:
-            return False, f"El @usuario {handle_norm} ya está vinculado a otra cuenta."
-
-        clean_agency = (agency_name or "").strip() or (
-            "Agencia Nolik / CW"
-            if is_owner(tg_id)
-            else ("Comunidad CW" if acc_type == "persona" else f"Mi {acc_type.capitalize()}")
-        )
-        img_clean = (image_url or "").strip()
-        avatar_val = img_clean if acc_type == "persona" else ""
-        group_img_val = img_clean if acc_type in (
-            "agencia", "comunidad", "familia") else ""
-
-        conn.execute(
-            """
-            UPDATE users
-            SET account_type = ?,
-                tiktok_official_id = ?,
-                tiktok_handle = ?,
-                agency_name = ?,
-                custom_avatar = CASE WHEN ? != '' THEN ? ELSE custom_avatar END,
-                group_image = CASE WHEN ? != '' THEN ? ELSE group_image END,
-                updated_at = ?
-            WHERE tg_id = ?
-            """,
-            (acc_type, clean_id, handle_norm, clean_agency, avatar_val,
-             avatar_val, group_img_val, group_img_val, now, tg_id),
-        )
-        log_activity(conn, tg_id, handle_norm, "perfil_actualizado",
-                     f"Registro {acc_type}: {clean_agency} ({clean_id})", 0, now)
-        conn.commit()
-    return True, f"Se subió con éxito tu registro de {acc_type} (ID oficial: {clean_id})."
-
-
-def export_database_json() -> str:
-    with get_conn() as conn:
-        users = [dict(r) for r in conn.execute(
-            "SELECT * FROM users").fetchall()]
-        uploads = [dict(r) for r in conn.execute(
-            "SELECT * FROM uploads").fetchall()]
-        promos = [dict(r) for r in conn.execute(
-            "SELECT * FROM promo_assets").fetchall()]
-        reqs = [dict(r) for r in conn.execute(
-            "SELECT * FROM admin_requests").fetchall()]
-        notifs = [dict(r) for r in conn.execute(
-            "SELECT * FROM notifications").fetchall()]
-        alerts = [dict(r) for r in conn.execute(
-            "SELECT * FROM alerts").fetchall()]
-    return json.dumps(
-        {
-            "exported_at": int(time.time()),
-            "users": users,
-            "uploads": uploads,
-            "promo_assets": promos,
-            "admin_requests": reqs,
-            "notifications": notifs,
-            "alerts": alerts,
-        },
-        indent=2,
-        ensure_ascii=False,
-    )
-
-
-def restore_database_json(raw_json: str) -> Tuple[bool, str]:
-    try:
-        payload = json.loads(raw_json)
-        if not isinstance(payload, dict):
-            return False, "Estructura JSON inválida para restaurar."
-        users = payload.get("users", [])
-        uploads = payload.get("uploads", [])
-        reqs = payload.get("admin_requests", [])
-        notifs = payload.get("notifications", [])
-        alerts = payload.get("alerts", [])
-        if not all(isinstance(x, list) for x in (users, uploads, reqs, notifs, alerts)):
-            return False, "Estructura JSON inválida para restaurar."
-        with get_conn() as conn:
-            conn.execute("DELETE FROM users")
-            conn.execute("DELETE FROM uploads")
-            conn.execute("DELETE FROM admin_requests")
-            conn.execute("DELETE FROM notifications")
-            conn.execute("DELETE FROM alerts")
-            for u in users:
-                conn.execute(
-                    """
-                    INSERT INTO users (
-                        tg_id, tg_username, tiktok_handle, tiktok_official_id, account_type,
-                        role, vip_active, agency_name, group_image, custom_avatar,
-                        referred_by, split_mode, balance_main, balance_ref, balance_ads,
-                        daily_done, reports_against, disapprovals_count, capture_required_left,
-                        lc_last_hour, hour_window_start, is_banned, no_telegram, access_code, updated_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    """,
-                    (
-                        int(u["tg_id"]),
-                        str(u.get("tg_username", "")),
-                        u.get("tiktok_handle"),
-                        str(u.get("tiktok_official_id", "")),
-                        str(u.get("account_type", "persona")),
-                        str(u.get("role", "gratis")),
-                        int(u.get("vip_active", 0)),
-                        str(u.get("agency_name", "Comunidad CW")),
-                        str(u.get("group_image", "")),
-                        str(u.get("custom_avatar", "")),
-                        int(u.get("referred_by", 0)),
-                        str(u.get("split_mode", "rendimiento")),
-                        int(u.get("balance_main", 0)),
-                        int(u.get("balance_ref", 0)),
-                        int(u.get("balance_ads", 0)),
-                        int(u.get("daily_done", 0)),
-                        int(u.get("reports_against", 0)),
-                        int(u.get("disapprovals_count", 0)),
-                        int(u.get("capture_required_left", 0)),
-                        int(u.get("lc_last_hour", 0)),
-                        int(u.get("hour_window_start", int(time.time()))),
-                        int(u.get("is_banned", 0)),
-                        int(u.get("no_telegram", 0)),
-                        str(u.get("access_code", "")),
-                        int(u.get("updated_at", int(time.time()))),
-                    ),
-                )
-            for up in uploads:
-                conn.execute(
-                    """
-                    INSERT INTO uploads (
-                        tg_id, tiktok_handle, kind, subtype, title, description,
-                        url, target_id, notes, expires_at, vip_announced, channel_sent,
-                        target_channel_name, cost_lc, created_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    """,
-                    (
-                        int(up.get("tg_id", 0)),
-                        str(up.get("tiktok_handle", "")),
-                        str(up.get("kind", "videos")),
-                        str(up.get("subtype", "")),
-                        str(up.get("title", "")),
-                        str(up.get("description", "")),
-                        str(up.get("url", "")),
-                        str(up.get("target_id", "")),
-                        str(up.get("notes", "")),
-                        int(up.get("expires_at", 0)),
-                        int(up.get("vip_announced", 0)),
-                        int(up.get("channel_sent", 0)),
-                        str(up.get("target_channel_name", "")),
-                        int(up.get("cost_lc", 0)),
-                        int(up.get("created_at", int(time.time()))),
-                    ),
-                )
-            promos = payload.get("promo_assets")
-            if isinstance(promos, list) and promos:
-                conn.execute("DELETE FROM promo_assets")
-                for p in promos:
-                    conn.execute(
-                        """
-                        INSERT INTO promo_assets (title, media_type, media_url, caption, updated_at)
-                        VALUES (?, ?, ?, ?, ?)
-                        """,
-                        (
-                            str(p.get("title", "Promo Comunidad Wampira CW")),
-                            str(p.get("media_type", "image")),
-                            str(p.get("media_url", "/lordcito.png")),
-                            str(p.get("caption", "")),
-                            int(p.get("updated_at", int(time.time()))),
-                        ),
-                    )
-            conn.commit()
-        return True, f"Base de datos restaurada ({len(users)} usuarios)."
-    except Exception as exc:
-        logger.exception("Error al restaurar base de datos")
-        return False, f"No se pudo restaurar el respaldo: {exc}"
-
-
-flask_app = Flask(__name__, static_folder=WEBAPP_DIR, static_url_path="")
-
-
-@flask_app.after_request
-def add_cors_and_cache_headers(response):
-    allowed_origin = WEBAPP_URL if WEBAPP_URL.startswith("http") else "*"
-    response.headers["Access-Control-Allow-Origin"] = allowed_origin
-    response.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
-    response.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization, X-Telegram-Init-Data"
-    if request.path.startswith("/api/") or request.path.startswith("/uploads/") or request.path in ("/health", "/reward"):
-        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
-    return response
-
-
-@flask_app.before_request
-def handle_options_preflight():
-    if request.method == "OPTIONS":
-        return ("", 204)
-
-
-def _find_static_file(filename: str) -> Optional[Tuple[str, str]]:
-    clean = os.path.basename(filename.lstrip("/"))
-    candidates = [
-        (WEBAPP_DIR, clean),
-        (UPLOADS_DIR, clean),
-        (os.path.join(WEBAPP_DIR, "assets"), clean),
-        (BASE_DIR, clean),
-        (os.path.join(BASE_DIR, "assets"), clean),
-    ]
-    for folder, rel_name in candidates:
-        full_path = os.path.join(folder, rel_name)
-        if os.path.isfile(full_path):
-            return folder, rel_name
-    return None
-
-
-@flask_app.route("/", methods=["GET", "HEAD"])
-def web_index():
-    if request.method == "HEAD":
-        return ("", 200)
-    found = _find_static_file("index.html")
-    if found:
-        return send_from_directory(found[0], found[1])
-    return jsonify({"ok": True, "message": "Comunidad Wampira CW activa"})
-
-
-@flask_app.route("/health", methods=["GET", "HEAD"])
-def root_health():
-    if request.method == "HEAD":
-        return ("", 200)
-    return jsonify({
-        "ok": True,
-        "status": "awake",
-        "timestamp": int(time.time()),
-        "adsgram_block_id": get_active_adsgram_block_id(),
-    }), 200
-
-
-@flask_app.route("/<path:filename>")
-def web_static(filename: str):
-    found = _find_static_file(filename)
-    if found:
-        return send_from_directory(found[0], found[1])
-    return jsonify({"ok": False, "error": "No encontrado"}), 404
-
-
-_DB_READY = False
-_DB_READY_LOCK = threading.Lock()
-
-
-def ensure_db_ready() -> None:
-    global _DB_READY
-    if _DB_READY:
-        return
-    with _DB_READY_LOCK:
-        if not _DB_READY:
-            init_db()
-            _DB_READY = True
-
-
-@flask_app.route("/reward", methods=["GET", "POST"])
-def adsgram_reward_webhook():
-    ensure_db_ready()
-    body = request.get_json(silent=True) or {}
-    userid = (
-        request.args.get("userid")
-        or request.args.get("userId")
-        or body.get("userid")
-        or body.get("userId")
-        or ""
-    )
-    tx_id = str(request.args.get("tx") or body.get("tx") or "").strip()
-    block_id = get_active_adsgram_block_id()
-    ok, msg, reward_lc = credit_adsgram_reward(str(userid), tx_id=tx_id)
-    if not ok:
-        return jsonify({
-            "ok": False,
-            "stage": "webhook_validation",
-            "platform_id": ADSGRAM_PLATFORM_ID,
-            "block_id": block_id,
-            "error": msg,
-        }), 400
-    return jsonify({
-        "ok": True,
-        "stage": "reward_credited",
-        "platform_id": ADSGRAM_PLATFORM_ID,
-        "block_id": block_id,
-        "userid": str(userid),
-        "reward_lc": reward_lc,
-        "message": msg,
-    }), 200
-
-
-@flask_app.route("/api/health")
-def web_health():
-    db_ok = True
-    try:
-        with get_conn() as conn:
-            conn.execute("SELECT 1").fetchone()
-    except Exception:
-        db_ok = False
-    block_id = get_active_adsgram_block_id()
-    return jsonify(
-        {
-            "ok": db_ok,
-            "db_ok": db_ok,
-            "timestamp": int(time.time()),
-            "db_engine": "postgresql" if (DATABASE_URL and psycopg2 is not None) else "sqlite",
-            "adsgram": {
-                "platform_id": ADSGRAM_PLATFORM_ID,
-                "block_id": block_id,
-                "reward_lc": ADSGRAM_REWARD_LC,
-                "reward_webhook_ready": True,
-                "reward_url_template": f"{WEBAPP_URL}/reward?userid=[userId]",
-            },
-            "channels": CHAT_IDS,
-            "channel_urls": CHANNEL_URLS,
-            "owner_id": OWNER_TELEGRAM_ID,
-        }
-    ), (200 if db_ok else 503)
-
-
-@flask_app.route("/api/upload/image", methods=["POST"])
-def web_upload_image():
-    file = request.files.get("file") or request.files.get("image")
-    if not file or not file.filename:
-        return jsonify({"ok": False, "error": "No se seleccionó ninguna imagen."}), 400
-
-    ext = os.path.splitext(file.filename)[1].lower()
-    if ext not in ALLOWED_IMAGE_EXTS:
-        return jsonify({"ok": False, "error": "Formato no permitido. Usa PNG, JPG, JPEG, WEBP o GIF."}), 400
-
-    data = file.read()
-    if not data:
-        return jsonify({"ok": False, "error": "El archivo de imagen está vacío."}), 400
-    if len(data) > MAX_IMAGE_BYTES:
-        return jsonify({"ok": False, "error": "La imagen supera el límite de 5 MB."}), 400
-
-    safe_name = f"{uuid.uuid4().hex[:12]}{ext}"
-    out_path = os.path.join(UPLOADS_DIR, safe_name)
-    try:
-        with open(out_path, "wb") as fh:
-            fh.write(data)
-    except Exception as exc:
-        logger.warning("Error guardando imagen: %s", exc)
-        return jsonify({"ok": False, "error": f"Error al guardar la imagen: {exc}"}), 500
-
-    ver = int(time.time())
-    return jsonify({
-        "ok": True,
-        "url": f"/uploads/{safe_name}",
-        "versioned_url": f"/uploads/{safe_name}?v={ver}",
-        "message": "Se subió con éxito la imagen.",
-    }), 200
-
-
-@flask_app.route("/api/onboarding/save", methods=["POST"])
-def web_onboarding_save():
-    init_db()
-    data = request.get_json(silent=True) or {}
-    tg_id = int(data.get("tg_id") or resolve_request_actor_id(data) or 0)
-    if not tg_id:
-        return jsonify({"ok": False, "error": "Falta tg_id del usuario"}), 400
-    ensure_user(tg_id)
-    acc_type = str(data.get("account_type") or "persona").strip().lower()
-    if acc_type not in VALID_ACCOUNT_TYPES:
-        return jsonify({"ok": False, "error": "Tipo de cuenta inválido."}), 400
-
-    display_name = str(data.get("display_name")
-                       or data.get("agency_name") or "").strip()
-    ok, msg = save_account_onboarding(
-        tg_id=tg_id,
-        account_type=acc_type,
-        tiktok_official_id=str(data.get("tiktok_official_id") or "").strip(),
-        tiktok_handle=str(data.get("tiktok_handle") or "").strip(),
-        agency_name=display_name,
-        image_url=str(data.get("image_url") or "").strip(),
-    )
-    if not ok:
-        return jsonify({"ok": False, "error": msg}), 400
-    updated_user = ensure_user(tg_id)
-    return jsonify({
-        "ok": True,
-        "onboarding_completed": True,
-        "avatar_url": resolve_user_avatar_url(updated_user, version=int(time.time())),
-        "message": msg,
-    })
-
-
-@flask_app.route("/api/profile/update", methods=["POST"])
-def web_profile_update():
-    init_db()
-    data = request.get_json(silent=True) or {}
-    tg_id = int(data.get("tg_id") or resolve_request_actor_id(data) or 0)
-    if not tg_id:
-        return jsonify({"ok": False, "error": "Falta tg_id del usuario"}), 400
-    user = ensure_user(tg_id)
-    new_name = str(data.get("display_name") or "").strip()
-    new_handle_raw = str(data.get("tiktok_handle") or "").strip()
-    new_img = str(data.get("image_url") or "").strip()
-    if "?" in new_img:
-        new_img = new_img.split("?", 1)[0]
-    now = int(time.time())
-
-    with get_conn() as conn:
-        handle_final = user["tiktok_handle"] or f"tg:{tg_id}"
-        if new_handle_raw:
-            norm = normalize_tiktok_handle(new_handle_raw)
-            if not norm:
-                return jsonify({"ok": False, "error": "El @usuario de TikTok debe empezar con @."}), 400
-            dup = conn.execute(
-                "SELECT tg_id FROM users WHERE tiktok_handle = ? AND tg_id != ?",
-                (norm, tg_id),
-            ).fetchone()
-            if dup:
-                return jsonify({"ok": False, "error": f"{norm} ya está en uso por otra cuenta."}), 409
-            handle_final = norm
-
-        acc_type = (user["account_type"] or "persona").lower()
-        if new_img:
-            conn.execute(
-                """
-                UPDATE users
-                SET tiktok_handle = ?,
-                    agency_name = CASE WHEN ? != '' THEN ? ELSE agency_name END,
-                    custom_avatar = ?,
-                    group_image = ?,
-                    updated_at = ?
-                WHERE tg_id = ?
-                """,
-                (
-                    handle_final,
-                    new_name,
-                    new_name,
-                    new_img if acc_type == "persona" else (
-                        user["custom_avatar"] or new_img),
-                    new_img if acc_type != "persona" else (
-                        user["group_image"] or ""),
-                    now,
-                    tg_id,
-                ),
-            )
-        else:
-            conn.execute(
-                """
-                UPDATE users
-                SET tiktok_handle = ?,
-                    agency_name = CASE WHEN ? != '' THEN ? ELSE agency_name END,
-                    updated_at = ?
-                WHERE tg_id = ?
-                """,
-                (handle_final, new_name, new_name, now, tg_id),
-            )
-        log_activity(conn, tg_id, handle_final, "perfil_editado",
-                     "Actualizó su nombre o imagen en la Mini App", 0, now)
-        conn.commit()
-
-    updated_user = ensure_user(tg_id)
-    return jsonify({
-        "ok": True,
-        "avatar_url": resolve_user_avatar_url(updated_user, version=now),
-        "message": "Nombre e imagen actualizados y visibles en tu perfil.",
-    })
-    # ==============================================================================
-# PARTE 3/3 — BLOQUES 3 (CONT.), 4, 5 Y 6: API COMPLETA, VERIFICACIÓN Y ARRANQUE
-# ==============================================================================
-
-
 @flask_app.route("/api/no-tg/create", methods=["POST"])
 def web_create_no_telegram_user():
     init_db()
     data = request.get_json(silent=True) or {}
-    operator_id = int(data.get("operator_tg_id") or 0)
+    raw_op = data.get("operator_tg_id")
+    try:
+        operator_id = int(raw_op) if raw_op is not None and str(
+            raw_op).strip().isdigit() else (resolve_request_actor_id(data) or 0)
+    except ValueError:
+        operator_id = 0
     op = ensure_user(operator_id)
     if not is_owner_or_admin(op):
         return jsonify({"ok": False, "error": "Solo el dueño o admin puede generar códigos Sin Telegram."}), 403
@@ -1542,15 +1161,23 @@ def web_create_no_telegram_user():
         str(data.get("tiktok_user_id") or ""))
     display_name = str(data.get("display_name")
                        or "").strip() or "Invitado TikTok"
+    account_type = str(data.get("account_type") or "persona").strip().lower()
+    if account_type not in VALID_ACCOUNT_TYPES:
+        account_type = "persona"
     if not tiktok_uid_raw:
         return jsonify({"ok": False, "error": "Ingresa el ID de usuario de TikTok."}), 400
 
     digits_only = re.sub(r"\D", "", tiktok_uid_raw)
-    synthetic_id = int(digits_only[-12:]) if digits_only else (
-        abs(hash(tiktok_uid_raw)) % 899999999 + 100000000)
+    if digits_only:
+        synthetic_id = int(digits_only[-12:])
+    else:
+        digest_int = int(hashlib.sha256(
+            tiktok_uid_raw.encode("utf-8")).hexdigest(), 16)
+        synthetic_id = (digest_int % 899999999) + 100000000
     if synthetic_id == OWNER_TELEGRAM_ID:
         synthetic_id += 77
 
+    manual_uid = f"web_{re.sub(r'[^a-zA-Z0-9_]', '', tiktok_uid_raw.lstrip('@')).lower()[:16] or 'user'}_{uuid.uuid4().hex[:6]}"
     code = f"CW-TT-{str(synthetic_id)[-6:]}"
     handle_norm = normalize_tiktok_handle(
         tiktok_uid_raw) or f"@tt_{re.sub(r'[^a-zA-Z0-9]', '', tiktok_uid_raw)[:15].lower()}"
@@ -1563,31 +1190,35 @@ def web_create_no_telegram_user():
             conn.execute(
                 """
                 UPDATE users
-                SET no_telegram = 1, access_code = ?, tiktok_official_id = ?, agency_name = ?, updated_at = ?
+                SET manual_uid = CASE WHEN manual_uid = '' THEN ? ELSE manual_uid END,
+                    no_telegram = 1, access_code = ?, tiktok_official_id = ?, account_type = ?,
+                    agency_name = ?, updated_at = ?
                 WHERE tg_id = ?
                 """,
-                (code, tiktok_uid_raw, display_name, now, synthetic_id),
+                (manual_uid, code, tiktok_uid_raw,
+                 account_type, display_name, now, synthetic_id),
             )
         else:
             conn.execute(
                 """
                 INSERT INTO users (
-                    tg_id, tg_username, tiktok_handle, tiktok_official_id, account_type,
+                    tg_id, manual_uid, tg_username, tiktok_handle, tiktok_official_id, account_type,
                     role, vip_active, agency_name, no_telegram, access_code, hour_window_start, updated_at
-                ) VALUES (?, '', ?, ?, 'persona', 'gratis', 0, ?, 1, ?, ?, ?)
+                ) VALUES (?, ?, '', ?, ?, ?, 'gratis', 0, ?, 1, ?, ?, ?)
                 """,
-                (synthetic_id, handle_norm, tiktok_uid_raw,
-                 display_name, code, now, now),
+                (synthetic_id, manual_uid, handle_norm, tiktok_uid_raw,
+                 account_type, display_name, code, now, now),
             )
         log_activity(conn, synthetic_id, handle_norm,
                      "acceso_sin_tg", f"Código generado ({code})", 0, now)
         conn.commit()
 
     sep = "&" if "?" in WEBAPP_URL else "?"
-    direct_link = f"{WEBAPP_URL}{sep}uid={synthetic_id}&code={code}&notg=1"
+    direct_link = f"{WEBAPP_URL}{sep}uid={synthetic_id}&muid={manual_uid}&code={code}&notg=1"
     return jsonify({
         "ok": True,
         "synthetic_id": synthetic_id,
+        "manual_uid": manual_uid,
         "tiktok_user_id": tiktok_uid_raw,
         "access_code": code,
         "direct_link": direct_link,
@@ -1598,176 +1229,6 @@ def web_create_no_telegram_user():
         ],
         "message": f"Código {code} generado para {tiktok_uid_raw}.",
     })
-
-
-@flask_app.route("/api/owner/user-history/<string:query_val>")
-def web_owner_user_history(query_val: str):
-    init_db()
-    q = query_val.strip()
-    with get_conn() as conn:
-        user_row = None
-        if q.isdigit():
-            user_row = conn.execute(
-                "SELECT * FROM users WHERE tg_id = ?", (int(q),)).fetchone()
-        if not user_row:
-            norm = normalize_tiktok_handle(q if q.startswith("@") else f"@{q}")
-            if norm:
-                user_row = conn.execute(
-                    "SELECT * FROM users WHERE tiktok_handle = ?", (norm,)).fetchone()
-        if not user_row:
-            user_row = conn.execute(
-                "SELECT * FROM users WHERE tiktok_official_id = ? OR access_code = ?",
-                (q, q),
-            ).fetchone()
-        if not user_row:
-            return jsonify({"ok": False, "error": "Usuario no encontrado"}), 404
-        uid = int(user_row["tg_id"])
-        logs = [dict(r) for r in conn.execute(
-            "SELECT * FROM activity_logs WHERE tg_id = ? ORDER BY id DESC LIMIT 25", (uid,)).fetchall()]
-        user_uploads = [dict(r) for r in conn.execute(
-            "SELECT * FROM uploads WHERE tg_id = ? ORDER BY id DESC LIMIT 15", (uid,)).fetchall()]
-    return jsonify({"ok": True, "user": dict(user_row), "history": logs, "uploads": user_uploads})
-
-
-@flask_app.route("/api/promo/update", methods=["POST"])
-def web_promo_update():
-    init_db()
-    data = request.get_json(silent=True) or {}
-    actor = resolve_request_actor_id(data)
-    if actor and not is_owner_or_admin(ensure_user(actor)) and not ALLOW_INSECURE_DEV_AUTH:
-        return jsonify({"ok": False, "error": "Solo admin o dueño puede actualizar la promo."}), 403
-    title = str(data.get("title") or "Promo Comunidad Wampira CW").strip()
-    media_type = str(data.get("media_type") or "image").strip()
-    media_url = str(data.get("media_url") or "/lordcito.png").strip()
-    caption = str(data.get("caption") or "").strip()
-    now = int(time.time())
-    with get_conn() as conn:
-        conn.execute("DELETE FROM promo_assets")
-        conn.execute(
-            "INSERT INTO promo_assets (title, media_type, media_url, caption, updated_at) VALUES (?, ?, ?, ?, ?)",
-            (title, media_type, media_url, caption, now),
-        )
-        conn.commit()
-    return jsonify({"ok": True, "title": title, "media_type": media_type, "media_url": media_url, "caption": caption})
-
-
-@flask_app.route("/api/monetization/save", methods=["POST"])
-def web_monetization_save():
-    init_db()
-    data = request.get_json(silent=True) or {}
-    actor = resolve_request_actor_id(data)
-    if actor and not is_owner_or_admin(ensure_user(actor)) and not ALLOW_INSECURE_DEV_AUTH:
-        return jsonify({"ok": False, "error": "Solo admin o dueño puede guardar monetización."}), 403
-    adsgram_block_id = re.sub(
-        r"[^0-9]", "", str(data.get("adsgram_block_id") or ADSGRAM_BLOCK_ID)) or ADSGRAM_BLOCK_ID
-    adgram_url = str(data.get("adgram_url") or "").strip()
-    other_monet_url = str(data.get("other_monet_url") or "").strip()
-    promo_catalog_title = str(data.get(
-        "promo_catalog_title") or "Ofertas Destacadas Estilo Catálogo").strip()
-    promo_catalog_items = str(data.get("promo_catalog_items") or "").strip()
-    video_ad_url = str(data.get("video_ad_url") or "").strip()
-    now = int(time.time())
-    with get_conn() as conn:
-        conn.execute(
-            """
-            UPDATE mon_config
-            SET adsgram_block_id = ?, adgram_url = ?, other_monet_url = ?, promo_catalog_title = ?,
-                promo_catalog_items = ?, video_ad_url = ?, updated_at = ?
-            WHERE id = 1
-            """,
-            (adsgram_block_id, adgram_url, other_monet_url,
-             promo_catalog_title, promo_catalog_items, video_ad_url, now),
-        )
-        conn.commit()
-    return jsonify({"ok": True, "adsgram_block_id": adsgram_block_id, "message": "Configuración de monetización guardada."})
-
-
-@flask_app.route("/api/vip/chat/send", methods=["POST"])
-def web_vip_chat_send():
-    init_db()
-    data = request.get_json(silent=True) or {}
-    tg_id = int(data.get("tg_id") or 0)
-    message = str(data.get("message") or "").strip()
-    if not tg_id or not message:
-        return jsonify({"ok": False, "error": "Mensaje vacío"}), 400
-    user = ensure_user(tg_id)
-    if not has_vip_active(user) and not is_owner(tg_id):
-        return jsonify({"ok": False, "error": "El chat VIP es exclusivo para miembros VIP y Dueño."}), 403
-    now = int(time.time())
-    label = user["tiktok_handle"] or f"ID:{tg_id}"
-    with get_conn() as conn:
-        conn.execute(
-            "INSERT INTO vip_chat_messages (sender_tg_id, sender_label, message, created_at) VALUES (?, ?, ?, ?)",
-            (tg_id, label, message, now),
-        )
-        conn.commit()
-    return jsonify({"ok": True, "message": "Mensaje enviado al chat VIP."})
-
-
-@flask_app.route("/api/referrals/config", methods=["POST"])
-def web_referrals_config():
-    init_db()
-    data = request.get_json(silent=True) or {}
-    tg_id = int(data.get("tg_id") or 0)
-    split_mode = str(data.get("split_mode") or "rendimiento").strip()
-    if split_mode not in ("rendimiento", "igual"):
-        split_mode = "rendimiento"
-    ensure_user(tg_id)
-    with get_conn() as conn:
-        conn.execute("UPDATE users SET split_mode = ?, updated_at = ? WHERE tg_id = ?",
-                     (split_mode, int(time.time()), tg_id))
-        conn.commit()
-    return jsonify({"ok": True, "split_mode": split_mode})
-
-
-@flask_app.route("/api/referrals/message", methods=["POST"])
-def web_referrals_message():
-    init_db()
-    data = request.get_json(silent=True) or {}
-    sender_id = int(data.get("sender_tg_id") or 0)
-    target_id = int(data.get("target_tg_id") or 0)
-    message = str(data.get("message") or "").strip()
-    if not sender_id or not message:
-        return jsonify({"ok": False, "error": "Mensaje vacío"}), 400
-    sender = ensure_user(sender_id)
-    now = int(time.time())
-    label = sender["tiktok_handle"] or f"ID:{sender_id}"
-    with get_conn() as conn:
-        conn.execute(
-            "INSERT INTO referral_messages (sender_tg_id, target_tg_id, sender_label, message, created_at) VALUES (?, ?, ?, ?, ?)",
-            (sender_id, target_id, label, message, now),
-        )
-        _insert_notification_dedup(
-            conn, target_id, sender_id, f"💬 Mensaje de {label}: {message}", "ref_msg", 0, now)
-        conn.commit()
-    return jsonify({"ok": True, "message": "Mensaje enviado."})
-
-
-@flask_app.route("/api/vip/claim-free", methods=["POST"])
-def web_vip_claim_free():
-    init_db()
-    data = request.get_json(silent=True) or {}
-    tg_id = int(data.get("tg_id") or 0)
-    if not tg_id:
-        return jsonify({"ok": False, "error": "ID inválido"}), 400
-    user = ensure_user(tg_id)
-    total_lc = int(user["balance_main"] or 0) + int(user["balance_ads"] or 0)
-    if total_lc < VIP_FREE_GOAL_LC:
-        return jsonify({"ok": False, "error": f"Necesitas juntar {VIP_FREE_GOAL_LC} LC (llevas {total_lc} LC) para canjear el VIP."}), 400
-    now = int(time.time())
-    with get_conn() as conn:
-        conn.execute(
-            """
-            UPDATE users
-            SET vip_active = 1, role = CASE WHEN role = 'gratis' THEN 'vip' ELSE role END, updated_at = ?
-            WHERE tg_id = ?
-            """,
-            (now, tg_id),
-        )
-        log_activity(conn, tg_id, user["tiktok_handle"]
-                     or f"ID:{tg_id}", "vip_canje", "Canjeó membresía VIP al alcanzar 500 LC", 0, now)
-        conn.commit()
-    return jsonify({"ok": True, "message": "¡Membresía VIP activada al alcanzar los 500 LordCoins!"})
 
 
 @flask_app.route("/api/state/<int:tg_id>")
@@ -1815,8 +1276,7 @@ def web_state(tg_id: int):
 
         if is_owner(tg_id):
             notifs = [dict(r) for r in conn.execute(
-                "SELECT * FROM notifications WHERE status = 'pending' ORDER BY id DESC LIMIT 30"
-            ).fetchall()]
+                "SELECT * FROM notifications WHERE status = 'pending' ORDER BY id DESC LIMIT 30").fetchall()]
         else:
             notifs = [dict(r) for r in conn.execute(
                 "SELECT * FROM notifications WHERE status = 'pending' AND target_tg_id = ? ORDER BY id DESC LIMIT 30",
@@ -1849,7 +1309,7 @@ def web_state(tg_id: int):
             dict(r)
             for r in conn.execute(
                 """
-                SELECT tg_id, tg_username, tiktok_handle, tiktok_official_id, account_type,
+                SELECT tg_id, manual_uid, tg_username, tiktok_handle, tiktok_official_id, account_type,
                        role, vip_active, agency_name, group_image, custom_avatar,
                        balance_main, balance_ref, balance_ads, daily_done,
                        reports_against, disapprovals_count, capture_required_left,
@@ -1858,6 +1318,7 @@ def web_state(tg_id: int):
                 """
             ).fetchall()
         ]
+        ads_enabled = is_adsgram_enabled(conn)
 
     user_dict = dict(user)
     user_dict["is_owner"] = is_owner(tg_id)
@@ -1873,6 +1334,9 @@ def web_state(tg_id: int):
     main_lc = int(user["balance_main"] or 0)
     ads_lc = int(user["balance_ads"] or 0)
     ref_lc = int(user["balance_ref"] or 0)
+
+    free_pct = COMMISSION_FREE_RATE * 100.0
+    vip_pct = COMMISSION_VIP_RATE * 100.0
 
     return jsonify(
         {
@@ -1890,7 +1354,13 @@ def web_state(tg_id: int):
             "sales_channel_count": sales_channel_count,
             "general_channel_count": general_channel_count,
             "alerts_count": alerts_count,
+            "theme": {
+                "active": mon_dict.get("active_theme") or "navidad",
+                "mode": mon_dict.get("theme_mode") or "auto",
+                "available": list(ALLOWED_THEMES),
+            },
             "adsgram": {
+                "enabled": ads_enabled,
                 "platform_id": ADSGRAM_PLATFORM_ID,
                 "block_id": active_block_id,
                 "reward_lc": ADSGRAM_REWARD_LC,
@@ -1901,7 +1371,7 @@ def web_state(tg_id: int):
             "store": {
                 "vip_membership_url": VIP_MEMBERSHIP_URL,
                 "vip_purchase_bonus_lc": VIP_PURCHASE_BONUS_LC,
-                "vip_commission_pct": int(COMMISSION_VIP_RATE * 100),
+                "vip_commission_pct": vip_pct,
                 "lordcoin_packs": LORDCOIN_PACKS,
             },
             "economy": {
@@ -1911,10 +1381,10 @@ def web_state(tg_id: int):
                 "circulating_lc": int(sum_main) + int(sum_ref) + int(sum_ads),
                 "vip_free_goal_lc": VIP_FREE_GOAL_LC,
                 "vip_purchase_bonus_lc": VIP_PURCHASE_BONUS_LC,
-                "vip_commission_pct": int(COMMISSION_VIP_RATE * 100),
-                "standard_commission_pct": int(COMMISSION_FREE_RATE * 100),
-                "referral_split_free": {"direct_pct": 5, "pool_pct": 5, "total_pct": 10},
-                "referral_split_vip": {"direct_pct": 12.5, "pool_pct": 12.5, "total_pct": 25},
+                "vip_commission_pct": vip_pct,
+                "standard_commission_pct": free_pct,
+                "referral_split_free": {"direct_pct": free_pct / 2.0, "pool_pct": free_pct / 2.0, "total_pct": free_pct},
+                "referral_split_vip": {"direct_pct": vip_pct / 2.0, "pool_pct": vip_pct / 2.0, "total_pct": vip_pct},
                 "cost_video_free_lc": COST_VIDEO_FREE_LC,
                 "cost_video_vip_lc": COST_VIDEO_VIP_LC,
                 "cost_follow_free_lc": COST_FOLLOW_FREE_LC,
@@ -1941,674 +1411,242 @@ def web_state(tg_id: int):
     )
 
 
-@flask_app.route("/api/uploads/create", methods=["POST"])
-def web_uploads_create():
+    # ==============================================================================
+# BLOQUE 4B — ENLACE WEB / ADSGRAM / FUNCIONES AUXILIARES DEL BOT
+# ==============================================================================
+flask_app = Flask(__name__)
+
+_WEB_SERVER_LOCK = threading.Lock()
+_WEB_SERVER_STARTED = False
+
+
+@flask_app.route("/health")
+def web_health():
     init_db()
-    data: Dict[str, Any] = request.get_json(silent=True) or {}
-    tg_id = int(data.get("tg_id") or resolve_request_actor_id(data) or 0)
-    if not tg_id:
-        return jsonify({"ok": False, "error": "Falta tg_id del usuario"}), 400
-    user = ensure_user(tg_id)
-    if user["is_banned"] and not is_owner(tg_id):
-        return jsonify({"ok": False, "error": "Cuenta restringida"}), 403
-
-    kind = str(data.get("kind") or "videos").strip().lower()
-    subtype = str(data.get("subtype") or "").strip()
-    live_mode = str(data.get("live_mode") or subtype or "").strip().lower()
-    external_creator = bool(data.get("external_creator", False))
-    title = str(data.get("title") or "").strip()
-    description = str(data.get("description") or "").strip()
-    url = str(data.get("url") or "").strip()
-    target_id = str(data.get("target_id") or "").strip()
-    notes = str(data.get("notes") or description or title or "").strip()
-    vip_broadcast_once = bool(data.get("vip_broadcast_once", False))
-
-    if kind not in ("videos", "ventas", "seguimiento", "live", "cupon", "producto"):
-        return jsonify({"ok": False, "error": "Categoría de subida no válida"}), 400
-    if not url and not notes and not title:
-        return jsonify({"ok": False, "error": "Ingresa un enlace, título o texto/cupón"}), 400
-
-    now = int(time.time())
-    expires_at = now + 3600 if kind == "live" else 0
-    is_vip = has_vip_active(user) or is_owner(tg_id)
-
-    if kind == "live" and live_mode in ("vip_dual_1", "vip_dual_2", "vip_once") and not is_vip:
-        return jsonify({"ok": False, "error": "Las modalidades VIP/Premium de LIVE requieren membresía VIP o Dueño."}), 403
-
-    if is_owner(tg_id):
-        cost_lc = 0
-    elif kind == "live":
-        cost_lc = COST_LIVE_LC
-    elif kind == "seguimiento":
-        cost_lc = COST_FOLLOW_VIP_LC if is_vip else COST_FOLLOW_FREE_LC
-    elif kind == "videos":
-        cost_lc = COST_VIDEO_VIP_LC if is_vip else COST_VIDEO_FREE_LC
-    else:
-        cost_lc = 0
-
-    is_shop_or_ml = kind in ("ventas", "cupon", "producto")
-    channel_key = "sales_shop_ml" if is_shop_or_ml else "general_feed"
-    target_chat_id = CHAT_IDS[channel_key]
-    target_channel_name = CHANNEL_NAMES[channel_key]
-    target_channel_url = CHANNEL_URLS[channel_key]
-
-    with get_conn() as conn:
-        if is_shop_or_ml and not is_owner(tg_id) and not is_vip:
-            used_sales = conn.execute(
-                "SELECT COUNT(*) AS c FROM uploads WHERE tg_id = ? AND kind IN ('ventas', 'cupon', 'producto')",
-                (tg_id,),
-            ).fetchone()["c"]
-            if used_sales >= 3:
-                return jsonify({"ok": False, "error": "Usuarios Gratis tienen límite de hasta 3 publicaciones de ventas/cupones."}), 403
-
-        if cost_lc > 0 and int(user["balance_main"] or 0) < cost_lc:
-            return jsonify({"ok": False, "error": f"Necesitas {cost_lc} LC para realizar esta publicación."}), 402
-
-        vip_announced_flag = 0
-        if kind == "live" and (vip_broadcast_once or live_mode == "vip_once"):
-            already = conn.execute(
-                "SELECT 1 FROM uploads WHERE tg_id = ? AND kind = 'live' AND vip_announced = 1 AND url = ?",
-                (tg_id, url),
-            ).fetchone()
-            if already:
-                return jsonify({"ok": False, "error": "El aviso VIP de este LIVE ya se envió una sola vez."}), 409
-            vip_announced_flag = 1
-
-        if cost_lc > 0:
-            conn.execute(
-                "UPDATE users SET balance_main = balance_main - ?, updated_at = ? WHERE tg_id = ?", (cost_lc, now, tg_id))
-
-        handle = user["tiktok_handle"] or f"tg:{tg_id}"
-        target_owner_id = int(target_id) if target_id.isdigit() else tg_id
-        creator_in_system = 0 if external_creator else 1
-        meta_notes = f"{notes} | sys:{creator_in_system} | mode:{live_mode or subtype}".strip(
-            " |")
-
-        if is_shop_or_ml:
-            etiqueta_tipo = "CUPÓN DEL DÍA" if kind == "cupon" else "OFERTA TIKTOK SHOP / MERCADO LIBRE"
-            tg_channel_msg = f"🛍️ <b>{etiqueta_tipo}</b>\n👤 Publicado por: <b>{handle}</b>\n📌 <b>{title or 'Oferta destacada'}</b>\n📝 {description or notes}\n🔗 {url}"
-            notif_label = f"🛍️ [{etiqueta_tipo}] {title or 'Sin título'} — {description or notes} | {url}"
-        elif kind == "live":
-            tg_channel_msg = f"🔴 <b>¡LIVE ACTIVO EN COMUNIDAD CW!</b>\n👤 Creador: <b>{handle}</b>\n📝 {notes or 'Apoyo en vivo por 1 hora'}\n🔗 {url}"
-            notif_label = f"🔴 LIVE de {handle}: {url or notes}"
-        elif kind == "seguimiento":
-            tg_channel_msg = f"➕ <b>NUEVO SEGUIMIENTO ORGÁNICO</b>\n👤 Perfil: <b>{handle}</b>\n📝 {description or notes}\n🔗 {url}"
-            notif_label = f"➕ Seguimiento de {handle}: {url or notes}"
-        else:
-            tg_channel_msg = f"🎬 <b>NUEVO VIDEO EN COMUNIDAD CW</b> ({subtype or 'general'})\n👤 Creador: <b>{handle}</b>\n📌 <b>{title or 'Video de apoyo'}</b>\n📝 {description or notes}\n🔗 {url}"
-            notif_label = f"🎬 Video [{title or 'Sin título'}] de {handle}: {url or notes}"
-
-        sent_ok = send_telegram_channel_message(target_chat_id, tg_channel_msg)
-
-        cur = conn.execute(
-            """
-            INSERT INTO uploads (
-                tg_id, tiktok_handle, kind, subtype, title, description,
-                url, target_id, notes, expires_at, vip_announced, channel_sent,
-                target_channel_name, cost_lc, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """,
-            (
-                tg_id, handle, kind, live_mode or subtype, title, description, url,
-                str(target_owner_id), meta_notes, expires_at, vip_announced_flag,
-                1 if sent_ok else 0, target_channel_name, cost_lc, now,
-            ),
-        )
-        upload_id = getattr(cur, "_inserted_id", None) or getattr(
-            cur, "lastrowid", None)
-        log_activity(conn, tg_id, handle,
-                     f"subida_{kind}", f"Subió {kind} -> {target_channel_name} (costo: {cost_lc} LC)", -cost_lc, now)
-        _insert_notification_dedup(
-            conn,
-            target_owner_id if target_id.isdigit() else 0,
-            tg_id,
-            notif_label,
-            f"upload_{kind}",
-            0,
-            now,
-        )
-        conn.commit()
-
-    costo_texto = f"Se te descontaron {cost_lc} LC." if cost_lc > 0 else "No se descontaron puntos (0 LC)."
-    return jsonify({
-        "ok": True,
-        "id": upload_id,
-        "kind": kind,
-        "cost_lc": cost_lc,
-        "channel_sent": sent_ok,
-        "target_channel_name": target_channel_name,
-        "channel_url": target_channel_url,
-        "expires_at": expires_at,
-        "message": f"Subido con éxito; puedes revisar en {target_channel_name}. {costo_texto}",
-    })
+    return jsonify({"ok": True, "service": "ComunidadWampiraCW", "adsgram_enabled": is_adsgram_enabled()})
 
 
-@flask_app.route("/api/task/complete", methods=["POST"])
-def web_task_complete():
+@flask_app.route("/reward", methods=["GET", "POST"])
+def web_adsgram_reward():
     init_db()
-    data: Dict[str, Any] = request.get_json(silent=True) or {}
-    tg_id = int(data.get("tg_id") or resolve_request_actor_id(data) or 0)
-    task_id = str(data.get("task_id") or "").strip()
-    owner_tg_id = int(data.get("owner_tg_id") or 0)
-    reward_lc = int(data.get("reward_lc") or 0)
-    require_approval = bool(data.get("require_approval", False))
-    action_type = str(data.get("action_type") or "solo_vi").strip()
-    source_channel = str(data.get("source") or "task").strip()
-    event_type = str(data.get("event_type") or "support").strip()
+    payload = request.get_json(silent=True) or {}
+    userid = (
+        request.args.get("userid")
+        or request.args.get("userId")
+        or payload.get("userid")
+        or payload.get("userId")
+        or ""
+    )
+    tx_id = (
+        request.args.get("tx")
+        or request.args.get("transaction_id")
+        or payload.get("tx")
+        or payload.get("transaction_id")
+        or ""
+    )
+    ok, msg, credited = credit_adsgram_reward(str(userid), str(tx_id))
+    status_code = 200 if ok else 400
+    return jsonify({"ok": ok, "message": msg, "credited_lc": credited}), status_code
 
-    if not tg_id or not task_id or reward_lc < 0 or reward_lc > 50:
-        return jsonify({"ok": False, "error": "Datos de tarea inválidos"}), 400
-    if owner_tg_id and owner_tg_id == tg_id:
-        return jsonify({"ok": False, "error": "No se suman puntos por contenido propio"}), 403
 
+def build_webapp_keyboard(tg_id: int, handle: str = "") -> InlineKeyboardMarkup:
+    sep = "&" if "?" in WEBAPP_URL else "?"
+    url = f"{WEBAPP_URL}{sep}uid={int(tg_id)}"
+    if handle:
+        url += f"&handle={handle.lstrip('@')}"
+    return InlineKeyboardMarkup([
+        [InlineKeyboardButton("🚀 Abrir Comunidad Wampira CW",
+                              web_app=WebAppInfo(url=url))],
+        [InlineKeyboardButton("✅ Verificar canales",
+                              callback_data="verify_joins")],
+    ])
+
+
+def bind_tiktok_handle(tg_id: int, handle: str, official_id: str = "") -> Tuple[bool, str]:
+    norm_handle = normalize_tiktok_handle(handle)
+    if not norm_handle:
+        return False, "El usuario de TikTok no es válido."
+    clean_official = clean_tiktok_official_id(official_id or norm_handle)
     now = int(time.time())
-    lc_hour = 0
+    ensure_user(tg_id)
     with get_conn() as conn:
-        user = conn.execute(
-            "SELECT * FROM users WHERE tg_id = ?", (tg_id,)).fetchone()
-        if not user:
-            return jsonify({"ok": False, "error": "Usuario no registrado"}), 404
-        if user["is_banned"]:
-            return jsonify({"ok": False, "error": "Usuario restringido"}), 403
-
-        up_match = re.search(r"(\d+)$", task_id)
-        if up_match:
-            up_row = conn.execute(
-                "SELECT tg_id, tiktok_handle, target_id, notes FROM uploads WHERE id = ?",
-                (int(up_match.group(1)),),
-            ).fetchone()
-            if up_row and _is_own_upload(user, dict(up_row)):
-                return jsonify({"ok": False, "error": "No puedes participar en tu propio contenido"}), 403
-
-        handle = user["tiktok_handle"] or f"tg:{tg_id}"
-        tt_id = user["tiktok_official_id"] or handle
-
-        if event_type == "live_entry":
-            dest_id = owner_tg_id or OWNER_TELEGRAM_ID
-            info_txt = f"👀 Usuario {handle} ({tt_id}) ha entrado al LIVE"
-            nid, deduped = _insert_notification_dedup(
-                conn, dest_id, tg_id, info_txt, "live_entry", 0, now)
-            conn.commit()
-            return jsonify({
-                "ok": True,
-                "informational": True,
-                "notification_id": nid,
-                "deduplicated": deduped,
-                "message": "Notificación registrada en la campanita de la Mini App.",
-            })
-
-        if require_approval and action_type != "solo_vip":
-            notif_text = f"Revisión {action_type} • {handle} (ID TikTok: {tt_id} • +{reward_lc} LC)"
-            dest_id = owner_tg_id or OWNER_TELEGRAM_ID
-            nid, deduped = _insert_notification_dedup(
-                conn, dest_id, tg_id, notif_text, "support_check", reward_lc, now)
-            conn.commit()
-            return jsonify({
-                "ok": True,
-                "pending": True,
-                "notification_id": nid,
-                "deduplicated": deduped,
-                "reward_lc": reward_lc,
-                "message": "Enviado a la campanita de la Mini App para aceptar o rechazar.",
-            })
-
-        if conn.execute("SELECT 1 FROM completed_tasks WHERE tg_id = ? AND task_id = ?", (tg_id, task_id)).fetchone():
-            return jsonify({"ok": False, "error": "Esta tarea ya fue completada una vez"}), 409
-
-        win_start = int(user["hour_window_start"] or now)
-        lc_hour = int(user["lc_last_hour"] or 0)
-        if now - win_start >= 3600:
-            win_start = now
-            lc_hour = 0
-        lc_hour += reward_lc
-
-        ads_add = reward_lc if source_channel == "adgram" else 0
-        main_add = 0 if source_channel == "adgram" else reward_lc
-
-        conn.execute(
-            "INSERT INTO completed_tasks (tg_id, task_id, completed_at) VALUES (?, ?, ?)", (tg_id, task_id, now))
+        owner_row = conn.execute(
+            "SELECT tg_id FROM users WHERE tiktok_handle = ? AND tg_id != ?",
+            (norm_handle, tg_id),
+        ).fetchone()
+        if owner_row:
+            return False, f"{norm_handle} ya está vinculado a otra cuenta."
         conn.execute(
             """
             UPDATE users
-            SET balance_main = balance_main + ?, balance_ads = balance_ads + ?,
-                daily_done = daily_done + 1, lc_last_hour = ?, hour_window_start = ?, updated_at = ?
+            SET tiktok_handle = ?, tiktok_official_id = ?, updated_at = ?
             WHERE tg_id = ?
             """,
-            (main_add, ads_add, lc_hour, win_start, now, tg_id),
+            (norm_handle, clean_official, now, tg_id),
         )
-        _apply_referral_commission_split(conn, tg_id, reward_lc, now)
-        log_activity(conn, tg_id, user["tiktok_handle"] or f"ID:{tg_id}",
-                     f"tarea_{source_channel}", f"Completó {action_type}", reward_lc, now)
-
-        if lc_hour > HOURLY_ALERT_THRESHOLD and not has_vip_active(user):
-            detail_txt = f"{handle} sumó {lc_hour} LC en 1 hora sin tener VIP."
-            conn.execute(
-                "INSERT INTO alerts (tg_id, alert_type, detail, created_at) VALUES (?, 'HOURLY_1000_NO_VIP', ?, ?)",
-                (tg_id, detail_txt, now),
-            )
-            _insert_notification_dedup(
-                conn, OWNER_TELEGRAM_ID, tg_id, f"⚠️ Alerta: {detail_txt}", "alert_hourly", 0, now, window_sec=600)
+        log_activity(conn, tg_id, norm_handle, "vincular_tiktok",
+                     f"Vinculado {norm_handle}", 0, now)
         conn.commit()
-    return jsonify({"ok": True, "reward_lc": reward_lc, "lc_last_hour": lc_hour})
+    return True, f"Cuenta vinculada: {norm_handle}"
 
 
-@flask_app.route("/api/notifications/create", methods=["POST"])
-def web_notif_create():
+def export_database_json() -> str:
     init_db()
-    data = request.get_json(silent=True) or {}
-    text = str(data.get("text") or "").strip()
-    notif_type = str(data.get("notif_type") or "general").strip()
-    target_tg_id = int(data.get("target_tg_id") or 0)
-    actor_tg_id = int(data.get("actor_tg_id") or 0)
-    reward_lc = int(data.get("reward_lc") or 0)
-    if not text:
-        return jsonify({"ok": False, "error": "Texto requerido"}), 400
-    now = int(time.time())
-    with get_conn() as conn:
-        nid, deduped = _insert_notification_dedup(
-            conn, target_tg_id, actor_tg_id, text, notif_type, reward_lc, now)
-        conn.commit()
-    return jsonify({"ok": True, "id": nid, "deduplicated": deduped})
-
-
-@flask_app.route("/api/notifications/resolve", methods=["POST"])
-def web_notif_resolve():
-    init_db()
-    data = request.get_json(silent=True) or {}
-    nid = int(data.get("id") or 0)
-    accepted = bool(data.get("accepted"))
-    actor_req = int(data.get("actor_tg_id")
-                    or resolve_request_actor_id(data) or 0)
-    new_status = "accepted" if accepted else "rejected"
-    now = int(time.time())
-
-    if not nid:
-        return jsonify({"ok": False, "error": "ID de notificación inválido"}), 400
-
-    with get_conn() as conn:
-        notif = conn.execute(
-            "SELECT * FROM notifications WHERE id = ?", (nid,)).fetchone()
-        if not notif:
-            return jsonify({"ok": False, "error": "Notificación no encontrada"}), 404
-
-        target_id = int(notif["target_tg_id"] or 0)
-        if actor_req and target_id and actor_req != target_id and not is_owner(actor_req):
-            op_row = conn.execute(
-                "SELECT role, vip_active FROM users WHERE tg_id = ?", (actor_req,)).fetchone()
-            if not op_row or not is_owner_or_admin(op_row):
-                return jsonify({"ok": False, "error": "Sin permiso para resolver esta notificación"}), 403
-
-        if (notif["status"] or "pending") != "pending":
-            return jsonify({"ok": True, "id": nid, "status": notif["status"], "already_resolved": True})
-
-        upd = conn.execute(
-            "UPDATE notifications SET status = ? WHERE id = ? AND status = 'pending'",
-            (new_status, nid),
-        )
-        if getattr(upd, "rowcount", 1) == 0:
-            return jsonify({"ok": True, "id": nid, "status": notif["status"], "already_resolved": True})
-
-        actor_id = int(notif["actor_tg_id"] or 0)
-        if accepted:
-            reward = int(notif["reward_lc"] or 0)
-            if actor_id and reward > 0:
-                conn.execute(
-                    "UPDATE users SET balance_main = balance_main + ?, daily_done = daily_done + 1, updated_at = ? WHERE tg_id = ?",
-                    (reward, now, actor_id),
-                )
-                _apply_referral_commission_split(conn, actor_id, reward, now)
-                log_activity(
-                    conn, actor_id, f"ID:{actor_id}", "aprobacion_lc", notif["text"], reward, now)
-            if notif["notif_type"] == "vip_proposal" and actor_id:
-                conn.execute(
-                    "UPDATE users SET vip_active = 1, role = CASE WHEN role = 'gratis' THEN 'vip' ELSE role END WHERE tg_id = ?",
-                    (actor_id,),
-                )
-            elif notif["notif_type"] == "vip_proof" and actor_id:
-                conn.execute(
-                    "UPDATE users SET vip_active = 1, role = CASE WHEN role = 'gratis' THEN 'vip' ELSE role END, balance_main = balance_main + ?, updated_at = ? WHERE tg_id = ?",
-                    (VIP_PURCHASE_BONUS_LC, now, actor_id),
-                )
-        else:
-            if actor_id:
-                actor_row = conn.execute(
-                    "SELECT * FROM users WHERE tg_id = ?", (actor_id,)).fetchone()
-                if actor_row:
-                    prev_dis = int(actor_row["disapprovals_count"] or 0)
-                    cap_left = int(actor_row["capture_required_left"] or 0)
-                    new_dis = prev_dis + 1
-                    if new_dis >= DISAPPROVAL_WARN_THRESHOLD:
-                        if cap_left <= 0 and new_dis > DISAPPROVAL_WARN_THRESHOLD:
-                            cap_left = CAPTURE_PENALTY_TASKS
-                        warn_txt = (
-                            f"⚠️ Advertencia de Lordcito: has acumulado {new_dis} desaprobaciones por mal uso o reportes."
-                            if new_dis == DISAPPROVAL_WARN_THRESHOLD
-                            else f"📸 Reincidencia ({new_dis} desaprobaciones): deberás subir captura en tus próximos {cap_left or CAPTURE_PENALTY_TASKS} reportes."
-                        )
-                        _insert_notification_dedup(
-                            conn, actor_id, actor_id, warn_txt, "penalty_warning", 0, now, window_sec=120)
-                    conn.execute(
-                        "UPDATE users SET disapprovals_count = ?, capture_required_left = ?, updated_at = ? WHERE tg_id = ?",
-                        (new_dis, cap_left, now, actor_id),
-                    )
-                    log_activity(
-                        conn, actor_id, f"ID:{actor_id}", "desaprobacion", f"Reporte rechazado (total: {new_dis})", 0, now)
-        conn.commit()
-    return jsonify({"ok": True, "id": nid, "status": new_status})
-
-
-@flask_app.route("/api/admin/manage", methods=["POST"])
-def web_admin_manage():
-    init_db()
-    data = request.get_json(silent=True) or {}
-    operator_id = int(data.get("operator_tg_id") or 0)
-    op_user = ensure_user(operator_id)
-    if not is_owner_or_admin(op_user):
-        return jsonify({"ok": False, "error": "Sin permisos de gestión"}), 403
-
-    target_raw = str(data.get("target") or "").strip()
-    operation = str(data.get("operation") or "").strip()
-    value_raw = str(data.get("value") or "").strip()
-    agency_target_raw = str(data.get("agency_target") or "").strip()
-    now = int(time.time())
-
-    with get_conn() as conn:
-        target_row = None
-        if target_raw.startswith("@"):
-            norm = normalize_tiktok_handle(target_raw)
-            if norm:
-                target_row = conn.execute(
-                    "SELECT * FROM users WHERE tiktok_handle = ?", (norm,)).fetchone()
-        elif target_raw.isdigit():
-            target_row = conn.execute(
-                "SELECT * FROM users WHERE tg_id = ?", (int(target_raw),)).fetchone()
-        if not target_row and target_raw:
-            target_row = conn.execute(
-                "SELECT * FROM users WHERE tiktok_official_id = ?", (target_raw,)).fetchone()
-        if not target_row and operation not in ("proponer_vip",):
-            return jsonify({"ok": False, "error": "Usuario no encontrado"}), 404
-        target_id = int(target_row["tg_id"]) if target_row else 0
-
-        if not is_owner(operator_id) and operation in ("dar_puntos", "cambiar_tiktok", "toggle_ban", "asignar_agencia"):
-            try:
-                delta_val = int(value_raw) if operation == "dar_puntos" else 0
-            except (TypeError, ValueError):
-                return jsonify({"ok": False, "error": "Cantidad de LC inválida"}), 400
-            conn.execute(
-                "INSERT INTO admin_requests (admin_tg_id, admin_tiktok, target_user, action_type, credits_delta, reason, status, created_at) VALUES (?, ?, ?, ?, ?, ?, 'pending', ?)",
-                (operator_id, op_user["tiktok_handle"] or f"ID:{operator_id}", f"{target_raw} -> {agency_target_raw}".strip(
-                    " ->"), operation, delta_val, value_raw or "Solicitud de administrador", now),
-            )
-            _insert_notification_dedup(
-                conn,
-                OWNER_TELEGRAM_ID,
-                operator_id,
-                f"📋 Solicitud de admin {op_user['tiktok_handle'] or operator_id}: {operation} sobre {target_raw}",
-                "admin_req",
-                0,
-                now,
-            )
-            conn.commit()
-            return jsonify({"ok": True, "pending_owner": True, "message": "Solicitud enviada al Dueño para aprobación."})
-
-        if operation == "dar_puntos":
-            try:
-                pts = int(value_raw)
-            except (TypeError, ValueError):
-                return jsonify({"ok": False, "error": "Cantidad de LC inválida"}), 400
-            conn.execute(
-                "UPDATE users SET balance_main = balance_main + ?, updated_at = ? WHERE tg_id = ?", (pts, now, target_id))
-            log_activity(conn, target_id, target_row["tiktok_handle"]
-                         or f"ID:{target_id}", "ajuste_admin", f"Ajuste manual de {pts} LC", pts, now)
-        elif operation == "cambiar_tiktok":
-            new_handle = normalize_tiktok_handle(value_raw)
-            if not new_handle:
-                return jsonify({"ok": False, "error": "@usuario inválido"}), 400
-            conn.execute(
-                "UPDATE users SET tiktok_handle = ?, updated_at = ? WHERE tg_id = ?", (new_handle, now, target_id))
-        elif operation == "toggle_ban":
-            ban_val = 1 if value_raw == "1" else 0
-            conn.execute(
-                "UPDATE users SET is_banned = ?, updated_at = ? WHERE tg_id = ?", (ban_val, now, target_id))
-        elif operation == "asignar_agencia":
-            dest_raw = agency_target_raw or value_raw
-            dest_row = None
-            if dest_raw.isdigit():
-                dest_row = conn.execute(
-                    "SELECT * FROM users WHERE tg_id = ?", (int(dest_raw),)).fetchone()
-            if not dest_row and dest_raw:
-                dest_row = conn.execute(
-                    "SELECT * FROM users WHERE tiktok_official_id = ?", (dest_raw,)).fetchone()
-            if not dest_row:
-                return jsonify({"ok": False, "error": "ID de agencia/destino no encontrado"}), 404
-            dest_id = int(dest_row["tg_id"])
-            assign_cost = COST_ASSIGN_AGENCY_VIP_LC if has_vip_active(
-                target_row) else COST_ASSIGN_AGENCY_FREE_LC
-            if assign_cost > 0 and int(op_user["balance_main"] or 0) < assign_cost:
-                return jsonify({"ok": False, "error": f"Se requieren {assign_cost} LC para vincular usuario normal a agencia."}), 402
-            if assign_cost > 0:
-                conn.execute(
-                    "UPDATE users SET balance_main = balance_main - ?, updated_at = ? WHERE tg_id = ?", (assign_cost, now, operator_id))
-            conn.execute(
-                "UPDATE users SET referred_by = ?, agency_name = ?, updated_at = ? WHERE tg_id = ?",
-                (dest_id, dest_row["agency_name"]
-                 or f"Agencia {dest_id}", now, target_id),
-            )
-            log_activity(conn, target_id, target_row["tiktok_handle"] or f"ID:{target_id}",
-                         "vinculo_agencia", f"Vinculado a agencia ID:{dest_id}", -assign_cost, now)
-        elif operation == "proponer_vip":
-            _insert_notification_dedup(
-                conn,
-                OWNER_TELEGRAM_ID,
-                target_id,
-                f"Propuesta VIP para {target_raw} por {op_user['tiktok_handle'] or operator_id}",
-                "vip_proposal",
-                0,
-                now,
-            )
-        elif operation == "set_vip_direct" and is_owner(operator_id):
-            vip_flag = 1 if value_raw == "1" else 0
-            conn.execute(
-                "UPDATE users SET vip_active = ?, updated_at = ? WHERE tg_id = ?", (vip_flag, now, target_id))
-        else:
-            return jsonify({"ok": False, "error": "Operación no permitida"}), 400
-        conn.commit()
-
-    return jsonify({"ok": True, "message": f"Operación {operation} aplicada."})
-
-
-@flask_app.route("/api/backup/export")
-def web_backup_export():
-    init_db()
-    actor = resolve_request_actor_id()
-    if actor and not is_owner(actor) and not ALLOW_INSECURE_DEV_AUTH:
-        return jsonify({"ok": False, "error": "Solo el dueño puede exportar respaldos."}), 403
-    return jsonify({"ok": True, "raw_json": export_database_json()})
-
-
-@flask_app.route("/api/backup/restore", methods=["POST"])
-def web_backup_restore():
-    init_db()
-    data = request.get_json(silent=True) or {}
-    actor = resolve_request_actor_id(data)
-    if actor and not is_owner(actor) and not ALLOW_INSECURE_DEV_AUTH:
-        return jsonify({"ok": False, "error": "Solo el dueño puede restaurar respaldos."}), 403
-    raw_json = data.get("raw_json") if isinstance(
-        data.get("raw_json"), str) else json.dumps(data)
-    ok, msg = restore_database_json(raw_json)
-    return jsonify({"ok": ok, "message": msg})
-
-
-def start_web_server_thread() -> None:
-    port = int(os.getenv("PORT", "10000"))
-    thread = threading.Thread(
-        target=lambda: flask_app.run(
-            host="0.0.0.0", port=port, use_reloader=False),
-        daemon=True,
-    )
-    thread.start()
-
-
-# ==============================================================================
-# BLOQUE 4: FLUJO DE LORCITO (1.PNG, 2.PNG + VERIFICAR -> BORRA -> 3.PNG + WEBAPP)
-# ==============================================================================
-def build_welcome_keyboard() -> InlineKeyboardMarkup:
-    rows: List[List[InlineKeyboardButton]] = [
-        [
-            InlineKeyboardButton("🛒 Ventas (Shop / ML)",
-                                 url=CHANNEL_URLS["sales_shop_ml"]),
-            InlineKeyboardButton("📢 Avisos y Noticias CW",
-                                 url=CHANNEL_URLS["noticias"]),
-        ],
-        [
-            InlineKeyboardButton("💬 Amistad, Amor y Chismesito",
-                                 url=CHANNEL_URLS["cotorreo_chat"]),
-            InlineKeyboardButton(
-                "📺 Canal General", url=CHANNEL_URLS["general_feed"]),
-        ],
-        [
-            InlineKeyboardButton(
-                "✅ Ya me uní a todos los grupos para verificar que no soy un robot e ir al siguiente paso",
-                callback_data="verify_joins",
-            )
-        ],
+    tables = [
+        "users", "completed_tasks", "uploads", "activity_logs",
+        "promo_assets", "mon_config", "referral_messages",
+        "vip_chat_messages", "admin_requests", "notifications", "alerts",
     ]
-    return InlineKeyboardMarkup(rows)
+    payload: Dict[str, Any] = {"exported_at": int(time.time()), "tables": {}}
+    with get_conn() as conn:
+        for tbl in tables:
+            if tbl not in _ALLOWED_PRAGMA_TABLES:
+                continue
+            rows = conn.execute(f"SELECT * FROM {tbl}").fetchall()
+            payload["tables"][tbl] = [dict(r) for r in rows]
+    return json.dumps(payload, ensure_ascii=False, default=str)
 
 
-def build_webapp_keyboard(user_id: int, tiktok_handle: str = "") -> InlineKeyboardMarkup:
-    sep = "&" if "?" in WEBAPP_URL else "?"
-    handle_q = f"&handle={tiktok_handle.lstrip('@')}" if tiktok_handle else ""
-    launch_url = f"{WEBAPP_URL}{sep}uid={user_id}{handle_q}"
-    return InlineKeyboardMarkup(
-        [[InlineKeyboardButton(
-            "🚀 Abrir Mini Web App Comunidad CW", web_app=WebAppInfo(url=launch_url))]]
-    )
-
-
-async def check_user_memberships(bot, user_id: int) -> List[str]:
-    missing: List[str] = []
-    for label, chat_id, _desc in REQUIRED_VERIFY_CHATS:
-        try:
-            member = await bot.get_chat_member(chat_id=chat_id, user_id=user_id)
-            if member.status in ("left", "kicked"):
-                missing.append(label)
-        except TelegramError:
-            logger.warning(
-                "No se pudo verificar membresía en %s (%s)", label, chat_id)
-    return missing
-
-
-async def _safe_delete_message(bot, chat_id: int, message_id: Optional[int]) -> None:
-    if not message_id:
-        return
+def restore_database_json(raw_json: str) -> Tuple[bool, str]:
     try:
-        await bot.delete_message(chat_id=chat_id, message_id=message_id)
-    except TelegramError:
-        pass
+        data = json.loads(raw_json)
+    except Exception as exc:
+        return False, f"JSON inválido: {exc}"
+    tables = data.get("tables") if isinstance(data, dict) else None
+    if not isinstance(tables, dict):
+        return False, "Formato de respaldo sin clave 'tables'."
+    init_db()
+    restored_rows = 0
+    now = int(time.time())
+    with get_conn() as conn:
+        for u in tables.get("users") or []:
+            tg_id = int(u.get("tg_id") or 0)
+            if not tg_id:
+                continue
+            handle = u.get("tiktok_handle") or None
+            existing = conn.execute(
+                "SELECT tg_id FROM users WHERE tg_id = ?", (tg_id,)).fetchone()
+            if existing:
+                conn.execute(
+                    """
+                    UPDATE users
+                    SET manual_uid = ?, tg_username = ?, tiktok_official_id = ?, account_type = ?,
+                        role = ?, vip_active = ?, agency_name = ?, balance_main = ?,
+                        balance_ref = ?, balance_ads = ?, daily_done = ?, is_banned = ?, updated_at = ?
+                    WHERE tg_id = ?
+                    """,
+                    (
+                        u.get("manual_uid", ""), u.get("tg_username", ""),
+                        u.get("tiktok_official_id", ""), u.get(
+                            "account_type", "persona"),
+                        u.get("role", "gratis"), int(u.get("vip_active") or 0),
+                        u.get("agency_name", "Comunidad CW"), int(
+                            u.get("balance_main") or 0),
+                        int(u.get("balance_ref") or 0), int(
+                            u.get("balance_ads") or 0),
+                        int(u.get("daily_done") or 0), int(
+                            u.get("is_banned") or 0),
+                        now, tg_id,
+                    ),
+                )
+            else:
+                conn.execute(
+                    """
+                    INSERT INTO users (
+                        tg_id, manual_uid, tg_username, tiktok_handle, tiktok_official_id,
+                        account_type, role, vip_active, agency_name, balance_main,
+                        balance_ref, balance_ads, daily_done, is_banned, hour_window_start, updated_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        tg_id, u.get("manual_uid", ""), u.get(
+                            "tg_username", ""),
+                        handle, u.get("tiktok_official_id", ""),
+                        u.get("account_type", "persona"), u.get(
+                            "role", "gratis"),
+                        int(u.get("vip_active") or 0), u.get(
+                            "agency_name", "Comunidad CW"),
+                        int(u.get("balance_main") or 0), int(
+                            u.get("balance_ref") or 0),
+                        int(u.get("balance_ads") or 0), int(
+                            u.get("daily_done") or 0),
+                        int(u.get("is_banned") or 0), now, now,
+                    ),
+                )
+            restored_rows += 1
+        conn.commit()
+    return True, f"Respaldo restaurado ({restored_rows} usuarios procesados)."
 
 
 async def cmd_start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     if not update.effective_user or not update.message:
         return
+    uid = update.effective_user.id
     ref_id = 0
     if context.args:
-        arg0 = context.args[0].strip()
-        if arg0.startswith("ref_") and arg0[4:].isdigit():
-            ref_id = int(arg0[4:])
-        elif arg0.isdigit():
-            ref_id = int(arg0)
-
-    user = ensure_user(update.effective_user.id,
-                       update.effective_user.username or "", referrer_id=ref_id)
-    if user["is_banned"] and not is_owner(update.effective_user.id):
-        await update.message.reply_text("Tu cuenta está restringida por incumplir las normas de convivencia.")
+        raw_ref = re.sub(r"\D", "", context.args[0])
+        if raw_ref.isdigit():
+            ref_id = int(raw_ref)
+    user = ensure_user(
+        uid, update.effective_user.username or "", referrer_id=ref_id)
+    if user["is_banned"] and not is_owner(uid):
         return
-
-    chat_id = update.effective_chat.id
-    img1_path = resolve_asset_file("1.png")
-    img2_path = resolve_asset_file("2.png")
-
-    msg1_id: Optional[int] = None
-    msg2_id: Optional[int] = None
-
-    if img1_path:
-        with open(img1_path, "rb") as f1:
-            m1 = await update.message.reply_photo(photo=f1)
-            msg1_id = m1.message_id
-
-    steps_caption = (
-        "📌 <b>Pasos rápidos:</b>\n"
-        "1. Únete a todos los canales y grupos oficiales de la comunidad.\n"
-        "2. Presiona el botón <b>Ya me uní a todos los grupos para verificar que no soy un robot e ir al siguiente paso</b>."
+    handle = user["tiktok_handle"] or ""
+    await update.message.reply_text(
+        "🦇 Bienvenido a <b>Comunidad Wampira CW</b>.\n"
+        "Verifica los canales obligatorios o abre la Mini Web App:",
+        parse_mode=ParseMode.HTML,
+        reply_markup=build_webapp_keyboard(uid, handle),
     )
-
-    if img2_path:
-        with open(img2_path, "rb") as f2:
-            m2 = await update.message.reply_photo(
-                photo=f2,
-                caption=steps_caption,
-                parse_mode=ParseMode.HTML,
-                reply_markup=build_welcome_keyboard(),
-            )
-            msg2_id = m2.message_id
-            step_msg_id = m2.message_id
-    else:
-        m2 = await update.message.reply_text(steps_caption, parse_mode=ParseMode.HTML, reply_markup=build_welcome_keyboard())
-        step_msg_id = m2.message_id
-
-    context.user_data["start_cleanup"] = {
-        "chat_id": chat_id,
-        "msg1_id": msg1_id,
-        "msg2_id": msg2_id,
-        "step_msg_id": step_msg_id,
-    }
 
 
 async def on_verify_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     query = update.callback_query
-    if not query or not query.from_user or not query.message:
+    if not query or not query.from_user:
         return
     await query.answer()
-
     uid = query.from_user.id
-    chat_id = query.message.chat_id
-    missing = await check_user_memberships(context.bot, uid)
-
+    missing: List[str] = []
+    for label, chat_id, _desc in REQUIRED_VERIFY_CHATS:
+        try:
+            member = await context.bot.get_chat_member(chat_id=chat_id, user_id=uid)
+            if member.status in ("left", "kicked"):
+                missing.append(label)
+        except Exception:
+            missing.append(label)
     if missing:
-        faltantes = "\n• ".join(missing)
         await query.message.reply_text(
-            f"⚠️ Te faltan seguir canales o grupos:\n• {faltantes}\n\n"
-            "Únete y vuelve a presionar <b>Ya me uní a todos los grupos para verificar que no soy un robot e ir al siguiente paso</b>.",
-            parse_mode=ParseMode.HTML,
-            reply_markup=build_welcome_keyboard(),
+            "⚠️ Aún te falta unirte a: " + ", ".join(missing),
         )
         return
-
-    cleanup = context.user_data.pop("start_cleanup", None) or {}
-    to_delete = {cleanup.get("msg1_id"), cleanup.get(
-        "msg2_id"), cleanup.get("step_msg_id"), query.message.message_id}
-    for mid in to_delete:
-        await _safe_delete_message(context.bot, chat_id, mid)
-
-    user = ensure_user(uid, query.from_user.username or "")
-    img3_path = resolve_asset_file("3.png")
-    final_caption = (
-        "🦇👑 <b>¡Listo! Canales verificados — Comunidad Wampira CW</b>\n"
-        "Tu registro inicial (Personal, Agencia, Comunidad o Familia + ID oficial de TikTok + imagen) se completa dentro de la Mini Web App."
+    await query.message.reply_text(
+        "✅ Verificación completa. Ya puedes usar la Mini Web App:",
+        reply_markup=build_webapp_keyboard(uid),
     )
-    kb = build_webapp_keyboard(uid, user["tiktok_handle"] or "")
 
-    if img3_path:
-        with open(img3_path, "rb") as f3:
-            await context.bot.send_photo(chat_id=chat_id, photo=f3, caption=final_caption, parse_mode=ParseMode.HTML, reply_markup=kb)
-    else:
-        await context.bot.send_message(chat_id=chat_id, text=final_caption, parse_mode=ParseMode.HTML, reply_markup=kb)
+
+def start_web_server_thread() -> None:
+    global _WEB_SERVER_STARTED
+    if _WEB_SERVER_STARTED:
+        return
+    with _WEB_SERVER_LOCK:
+        if _WEB_SERVER_STARTED:
+            return
+        port = _env_int("PORT", 10000)
+
+        def _run_flask() -> None:
+            flask_app.run(host="0.0.0.0", port=port,
+                          debug=False, use_reloader=False)
+
+        threading.Thread(target=_run_flask, daemon=True).start()
+        _WEB_SERVER_STARTED = True
 
 
 # ==============================================================================
 # BLOQUE 5: COMANDOS DEL BOT Y MENSAJES
 # ==============================================================================
+
+
 async def on_telegram_error(update: object, context: ContextTypes.DEFAULT_TYPE) -> None:
     if isinstance(context.error, Conflict):
         logger.warning(
@@ -2670,6 +1708,8 @@ async def cmd_tarea(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
             (reward_lc, lc_hour, win_start, now, uid),
         )
         _apply_referral_commission_split(conn, uid, reward_lc, now)
+        log_activity(conn, uid, user["tiktok_handle"] or f"ID:{uid}",
+                     "comando_tarea", f"Tarea {task_id}", reward_lc, now)
         conn.commit()
 
     await update.message.reply_text(f"✅ Tarea acreditada: <b>+{reward_lc} LC</b>.", parse_mode=ParseMode.HTML)
@@ -2711,6 +1751,7 @@ async def cmd_reportar(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
         return
     reason = " ".join(args[1:])
     now = int(time.time())
+    actor_id = update.effective_user.id
 
     with get_conn() as conn:
         target = conn.execute(
@@ -2724,6 +1765,16 @@ async def cmd_reportar(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
                 conn.execute(
                     "INSERT INTO alerts (tg_id, alert_type, detail, created_at) VALUES (?, 'REPORTS_3PLUS', ?, ?)",
                     (target["tg_id"], detail_txt, now),
+                )
+                _insert_notification_dedup(
+                    conn,
+                    OWNER_TELEGRAM_ID,
+                    actor_id,
+                    f"🚨 Alerta de reportes: {detail_txt}",
+                    "alert_reports",
+                    0,
+                    now,
+                    window_sec=300,
                 )
             conn.commit()
     await update.message.reply_text("✅ Reporte enviado a revisión.")
@@ -2757,7 +1808,7 @@ async def cmd_restore(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
         content = await tg_file.download_as_bytearray()
         raw_json = bytes(content).decode("utf-8", errors="replace")
     else:
-        raw_json = update.message.text.partition("/restore")[2].strip()
+        raw_json = (update.message.text or "").partition("/restore")[2].strip()
 
     if not raw_json:
         await update.message.reply_text(
@@ -2788,10 +1839,11 @@ async def on_text_message(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
                     reply_markup=build_webapp_keyboard(uid, handle),
                 )
 
-
 # ==============================================================================
 # BLOQUE 6: ARRANQUE INTEGRADO DEL SERVIDOR WEB Y DEL BOT EN BOT.PY
 # ==============================================================================
+
+
 def main() -> None:
     if not BOT_TOKEN:
         raise RuntimeError("Falta BOT_TOKEN en variables de entorno.")
@@ -2811,8 +1863,12 @@ def main() -> None:
     app.add_handler(MessageHandler(
         filters.TEXT & ~filters.COMMAND, on_text_message))
 
+    ads_status = "ACTIVO" if is_adsgram_enabled() else "PAUSA/REVISION"
     logger.info(
-        "Iniciando Comunidad Wampira CW (bot + servidor web + Adsgram %s)...", ADSGRAM_BLOCK_ID)
+        "Iniciando Comunidad Wampira CW (bot + servidor web + Adsgram %s [%s])...",
+        ADSGRAM_BLOCK_ID,
+        ads_status,
+    )
     app.run_polling(drop_pending_updates=True,
                     allowed_updates=Update.ALL_TYPES)
 
