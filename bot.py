@@ -2677,7 +2677,7 @@ def start_web_server_thread() -> None:
 
 
 # ==============================================================================
-# BLOQUE 4: FLUJO DE LORCITO (1.PNG, 2.PNG + VERIFICAR -> BORRA -> 3.PNG + WEBAPP)
+# BLOQUE 4: FLUJO DE LORDCITO (1.PNG, 2.PNG + VERIFICAR -> BORRA -> 3.PNG + WEBAPP)
 # ==============================================================================
 def build_welcome_keyboard() -> InlineKeyboardMarkup:
     rows: List[List[InlineKeyboardButton]] = [
@@ -2720,9 +2720,11 @@ async def check_user_memberships(bot, user_id: int) -> List[str]:
             member = await bot.get_chat_member(chat_id=chat_id, user_id=user_id)
             if member.status in ("left", "kicked"):
                 missing.append(label)
-        except TelegramError:
+        except TelegramError as exc:
             logger.warning(
-                "No se pudo verificar membresía en %s (%s)", label, chat_id)
+                "No se pudo verificar membresía en %s (%s): %s", label, chat_id, exc
+            )
+            missing.append(label)
     return missing
 
 
@@ -2733,6 +2735,17 @@ async def _safe_delete_message(bot, chat_id: int, message_id: Optional[int]) -> 
         await bot.delete_message(chat_id=chat_id, message_id=message_id)
     except TelegramError:
         pass
+
+
+def _track_retry_message(context: ContextTypes.DEFAULT_TYPE, chat_id: int, message_id: Optional[int]) -> None:
+    if not message_id:
+        return
+    cleanup = context.user_data.setdefault(
+        "start_cleanup", {"chat_id": chat_id})
+    cleanup["chat_id"] = chat_id
+    retry_ids: List[int] = cleanup.setdefault("retry_msg_ids", [])
+    if message_id not in retry_ids:
+        retry_ids.append(message_id)
 
 
 async def cmd_start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -2753,19 +2766,35 @@ async def cmd_start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         return
 
     chat_id = update.effective_chat.id
-    img1_path = resolve_asset_file("1.png")
+    prev_cleanup = context.user_data.pop("start_cleanup", None) or {}
+    prev_ids = {
+        prev_cleanup.get("msg1_id"),
+        prev_cleanup.get("msg2_id"),
+        prev_cleanup.get("step_msg_id"),
+        *(prev_cleanup.get("retry_msg_ids") or []),
+    }
+    for mid in prev_ids:
+        await _safe_delete_message(context.bot, chat_id, mid)
+
+    img1_path = resolve_asset_file(
+        "1.png") or resolve_asset_file("lordcito.png")
     img2_path = resolve_asset_file("2.png")
 
     msg1_id: Optional[int] = None
     msg2_id: Optional[int] = None
+    step_msg_id: Optional[int] = None
 
     if img1_path:
         with open(img1_path, "rb") as f1:
-            m1 = await update.message.reply_photo(photo=f1)
+            m1 = await update.message.reply_photo(
+                photo=f1,
+                caption="🦇👑 Soy <b>Lordcito</b>, tu asistente personal en <b>Comunidad Wampira CW</b>.",
+                parse_mode=ParseMode.HTML,
+            )
             msg1_id = m1.message_id
 
     steps_caption = (
-        "📌 <b>Pasos rápidos:</b>\n"
+        "📌 <b>Estás a un paso — sigue estos pasos:</b>\n"
         "1. Únete a todos los canales y grupos oficiales de la comunidad.\n"
         "2. Presiona el botón <b>Ya me uní a todos los grupos para verificar que no soy un robot e ir al siguiente paso</b>."
     )
@@ -2781,7 +2810,11 @@ async def cmd_start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
             msg2_id = m2.message_id
             step_msg_id = m2.message_id
     else:
-        m2 = await update.message.reply_text(steps_caption, parse_mode=ParseMode.HTML, reply_markup=build_welcome_keyboard())
+        m2 = await update.message.reply_text(
+            steps_caption,
+            parse_mode=ParseMode.HTML,
+            reply_markup=build_welcome_keyboard(),
+        )
         step_msg_id = m2.message_id
 
     context.user_data["start_cleanup"] = {
@@ -2789,6 +2822,7 @@ async def cmd_start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         "msg1_id": msg1_id,
         "msg2_id": msg2_id,
         "step_msg_id": step_msg_id,
+        "retry_msg_ids": [],
     }
 
 
@@ -2804,38 +2838,57 @@ async def on_verify_callback(update: Update, context: ContextTypes.DEFAULT_TYPE)
 
     if missing:
         faltantes = "\n• ".join(missing)
-        await query.message.reply_text(
-            f"⚠️ Te faltan seguir canales o grupos:\n• {faltantes}\n\n"
-            "Únete y vuelve a presionar <b>Ya me uní a todos los grupos para verificar que no soy un robot e ir al siguiente paso</b>.",
+        retry_msg = await query.message.reply_text(
+            f"⚠️ Por favor sigue todos los canales y grupos antes de continuar. Te faltan:\n• {faltantes}\n\n"
+            "1. Únete a los que falten.\n"
+            "2. Vuelve a presionar <b>Ya me uní a todos los grupos para verificar que no soy un robot e ir al siguiente paso</b>.",
             parse_mode=ParseMode.HTML,
             reply_markup=build_welcome_keyboard(),
         )
+        _track_retry_message(context, chat_id, retry_msg.message_id)
         return
 
     cleanup = context.user_data.pop("start_cleanup", None) or {}
-    to_delete = {cleanup.get("msg1_id"), cleanup.get(
-        "msg2_id"), cleanup.get("step_msg_id"), query.message.message_id}
+    to_delete = {
+        cleanup.get("msg1_id"),
+        cleanup.get("msg2_id"),
+        cleanup.get("step_msg_id"),
+        *(cleanup.get("retry_msg_ids") or []),
+        query.message.message_id,
+    }
     for mid in to_delete:
         await _safe_delete_message(context.bot, chat_id, mid)
 
     user = ensure_user(uid, query.from_user.username or "")
     img3_path = resolve_asset_file("3.png")
     final_caption = (
-        "🦇👑 <b>¡Listo! Canales verificados — Comunidad Wampira CW</b>\n"
-        "Tu registro inicial (Personal, Agencia, Comunidad o Familia + ID oficial de TikTok + imagen) se completa dentro de la Mini Web App."
+        "🦇👑 <b>¡Bienvenido! Ya estás a un paso de ser parte de la comunidad — Comunidad Wampira CW</b>\n"
+        "Canales verificados. Toca el botón de abajo para entrar a la Mini Web App."
     )
     kb = build_webapp_keyboard(uid, user["tiktok_handle"] or "")
 
     if img3_path:
         with open(img3_path, "rb") as f3:
-            await context.bot.send_photo(chat_id=chat_id, photo=f3, caption=final_caption, parse_mode=ParseMode.HTML, reply_markup=kb)
+            await context.bot.send_photo(
+                chat_id=chat_id,
+                photo=f3,
+                caption=final_caption,
+                parse_mode=ParseMode.HTML,
+                reply_markup=kb,
+            )
     else:
-        await context.bot.send_message(chat_id=chat_id, text=final_caption, parse_mode=ParseMode.HTML, reply_markup=kb)
-
+        await context.bot.send_message(
+            chat_id=chat_id,
+            text=final_caption,
+            parse_mode=ParseMode.HTML,
+            reply_markup=kb,
+        )
 
 # ==============================================================================
 # BLOQUE 5: COMANDOS DEL BOT Y MENSAJES
 # ==============================================================================
+
+
 async def on_telegram_error(update: object, context: ContextTypes.DEFAULT_TYPE) -> None:
     if isinstance(context.error, Conflict):
         logger.warning(
