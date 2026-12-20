@@ -716,6 +716,11 @@ def init_db(force: bool = False) -> None:
 # PARTE 2/3  — BLOQUES 3, 4,
 # ==============================================================================
 
+flask_app = Flask(__name__)
+
+_WEB_SERVER_LOCK = threading.Lock()
+_WEB_SERVER_STARTED = False
+
 
 def log_activity(
     conn: UnifiedDBWrapper,
@@ -1411,14 +1416,9 @@ def web_state(tg_id: int):
     )
 
 
-    # ==============================================================================
+# ==============================================================================
 # BLOQUE 4B — ENLACE WEB / ADSGRAM / FUNCIONES AUXILIARES DEL BOT
 # ==============================================================================
-flask_app = Flask(__name__)
-
-_WEB_SERVER_LOCK = threading.Lock()
-_WEB_SERVER_STARTED = False
-
 
 @flask_app.route("/health")
 def web_health():
