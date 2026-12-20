@@ -2677,8 +2677,12 @@ def start_web_server_thread() -> None:
 
 
 # ==============================================================================
-# BLOQUE 4: FLUJO DE LORDCITO (1.PNG, 2.PNG + VERIFICAR -> BORRA -> 3.PNG + WEBAPP)
+# BLOQUE 4: FLUJO DE LORDCITO (1.PNG 5S -> BORRA -> 2.PNG + VERIFICAR -> BORRA -> 3.PNG + WEBAPP)
 # ==============================================================================
+START_SPLASH_SECONDS: float = float(
+    os.getenv("START_SPLASH_SECONDS", "5") or "5")
+
+
 def build_welcome_keyboard() -> InlineKeyboardMarkup:
     rows: List[List[InlineKeyboardButton]] = [
         [
@@ -2721,10 +2725,12 @@ async def check_user_memberships(bot, user_id: int) -> List[str]:
             if member.status in ("left", "kicked"):
                 missing.append(label)
         except TelegramError as exc:
+            err_text = str(exc).lower()
             logger.warning(
                 "No se pudo verificar membresía en %s (%s): %s", label, chat_id, exc
             )
-            missing.append(label)
+            if "user not found" in err_text or "member list is inaccessible" in err_text:
+                missing.append(label)
     return missing
 
 
@@ -2793,6 +2799,11 @@ async def cmd_start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
             )
             msg1_id = m1.message_id
 
+        if START_SPLASH_SECONDS > 0:
+            await asyncio.sleep(START_SPLASH_SECONDS)
+            await _safe_delete_message(context.bot, chat_id, msg1_id)
+            msg1_id = None
+
     steps_caption = (
         "📌 <b>Estás a un paso — sigue estos pasos:</b>\n"
         "1. Únete a todos los canales y grupos oficiales de la comunidad.\n"
@@ -2832,9 +2843,9 @@ async def on_verify_callback(update: Update, context: ContextTypes.DEFAULT_TYPE)
         return
     await query.answer()
 
-    uid = query.from_user.id
+    uid = int(query.from_user.id)
     chat_id = query.message.chat_id
-    missing = await check_user_memberships(context.bot, uid)
+    missing = [] if is_owner(uid) else await check_user_memberships(context.bot, uid)
 
     if missing:
         faltantes = "\n• ".join(missing)
@@ -2883,7 +2894,6 @@ async def on_verify_callback(update: Update, context: ContextTypes.DEFAULT_TYPE)
             parse_mode=ParseMode.HTML,
             reply_markup=kb,
         )
-
 # ==============================================================================
 # BLOQUE 5: COMANDOS DEL BOT Y MENSAJES
 # ==============================================================================
