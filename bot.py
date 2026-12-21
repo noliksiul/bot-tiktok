@@ -620,6 +620,7 @@ def init_db() -> None:
                 promo_catalog_title TEXT DEFAULT 'Ofertas Destacadas Estilo Catálogo',
                 promo_catalog_items TEXT DEFAULT 'Audífonos TWS • Lámpara LED • Soporte Celular • Cupón ML',
                 video_ad_url TEXT DEFAULT '',
+                theme_season TEXT DEFAULT 'navidad',
                 updated_at BIGINT DEFAULT 0
             )
             """
@@ -629,14 +630,16 @@ def init_db() -> None:
              f"ALTER TABLE mon_config ADD COLUMN adsgram_block_id TEXT DEFAULT '{ADSGRAM_BLOCK_ID}'"),
             ("other_monet_url",
              "ALTER TABLE mon_config ADD COLUMN other_monet_url TEXT DEFAULT ''"),
+            ("theme_season",
+             "ALTER TABLE mon_config ADD COLUMN theme_season TEXT DEFAULT 'navidad'"),
         ]:
             if not _column_exists(conn, "mon_config", m_col):
                 conn.execute(m_sql)
         if conn.execute("SELECT COUNT(*) AS c FROM mon_config WHERE id = 1").fetchone()["c"] == 0:
             conn.execute(
                 """
-                INSERT INTO mon_config (id, adsgram_block_id, adgram_url, other_monet_url, promo_catalog_title, promo_catalog_items, video_ad_url, updated_at)
-                VALUES (1, ?, '', '', 'Ofertas Destacadas Estilo Catálogo', 'Audífonos TWS • Lámpara LED • Soporte Celular • Cupón ML', '', ?)
+                INSERT INTO mon_config (id, adsgram_block_id, adgram_url, other_monet_url, promo_catalog_title, promo_catalog_items, video_ad_url, theme_season, updated_at)
+                VALUES (1, ?, '', '', 'Ofertas Destacadas Estilo Catálogo', 'Audífonos TWS • Lámpara LED • Soporte Celular • Cupón ML', '', 'navidad', ?)
                 """,
                 (ADSGRAM_BLOCK_ID, int(time.time())),
             )
@@ -712,6 +715,32 @@ def init_db() -> None:
         )
         conn.commit()
         run_startup_reset_if_requested()
+
+
+# ------------------------------------------------------------------------------
+# COMANDO OCULTO SOLO PARA EL DUEÑO: /vaciarbd
+# Vacía el contenido de las tablas operativas SIN borrar la BD ni su estructura.
+# Regístralo donde haces application.add_handler(...) con:
+#   application.add_handler(CommandHandler("vaciarbd", cmd_vaciar_bd))
+# ------------------------------------------------------------------------------
+async def cmd_vaciar_bd(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    user = update.effective_user
+    if not user or not is_owner(user.id):
+        # Silencioso para cualquier otro usuario: no confirma ni que existe
+        return
+    try:
+        with get_conn() as conn:
+            reset_database_to_zero(conn, keep_owner=True)
+        await update.message.reply_text(
+            "✅ *Contenido de la base de datos vaciado a cero.*\n"
+            "• Las tablas y la estructura siguen intactas.\n"
+            "• Tu cuenta de Dueño quedó registrada en 0 LC.\n"
+            "• Ahora recarga la Mini Web App (o limpia caché local).",
+            parse_mode=ParseMode.MARKDOWN,
+        )
+    except Exception as exc:
+        logger.exception("Error en /vaciarbd: %s", exc)
+        await update.message.reply_text(f"⚠️ Error al vaciar la BD: {exc}")
 
 
 # ==============================================================================
@@ -3096,6 +3125,7 @@ def main() -> None:
     app.add_handler(CommandHandler("reportar", cmd_reportar))
     app.add_handler(CommandHandler("backup", cmd_backup))
     app.add_handler(CommandHandler("restore", cmd_restore))
+    app.add_handler(CommandHandler("vaciarbd", cmd_vaciar_bd))
     app.add_handler(CallbackQueryHandler(
         on_verify_callback, pattern="^verify_joins$"))
     app.add_handler(MessageHandler(
