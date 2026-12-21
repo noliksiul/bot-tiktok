@@ -2439,6 +2439,43 @@
         const card = document.getElementById("onboardingCard");
         if (!card) return;
         card.style.display = show ? "block" : "none";
+        // Bloquear interacción con el resto de la app mientras no se registre o inicie sesión
+        const nav = document.querySelector(".bottom-nav");
+        if (nav) nav.style.display = show ? "none" : "flex";
+        const profileCard = document.getElementById("profileCard");
+        if (profileCard) profileCard.style.display = show ? "none" : "block";
+        document.querySelectorAll("#sec-inicio > .card:not(#onboardingCard)").forEach(el => {
+            el.style.display = show ? "none" : "block";
+        });
+        if (show) {
+            document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+            const ini = document.getElementById("sec-inicio");
+            if (ini) ini.classList.add("active");
+        }
+    }
+
+    async function loginExistingAccount(btnEl) {
+        await withButtonLock(btnEl, async () => {
+            const raw = ((document.getElementById("loginExistingId") || {}).value || "").trim();
+            if (!raw) { showErrorBanner("Escribe tu ID o @usuario de TikTok para entrar."); return; }
+            const q = raw.toLowerCase();
+            const found = (state.usersDirectory || []).find(u =>
+                String(u.tg_id) === raw ||
+                String(u.tiktok_official_id || "").toLowerCase() === q ||
+                String(u.tiktok_handle || "").toLowerCase() === q
+            );
+            if (found && found.tg_id) {
+                state.userId = String(found.tg_id);
+                state.onboardingCompleted = true;
+                safeStorageSet("cw_onboarded_" + state.userId, "1");
+                safeStorageSet(GUEST_ID_KEY, state.userId);
+                await syncFromServer();
+                setOnboardingCardVisible(false);
+                showGreenBanner("✅ ¡Cuenta enlazada! Bienvenido de nuevo.");
+                return;
+            }
+            showErrorBanner("No encontramos ese ID. Si eres nuevo, llena el registro de abajo.");
+        });
     }
 
     function setAdsgramDiag(ok, text) {
