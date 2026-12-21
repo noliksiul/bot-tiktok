@@ -31,7 +31,8 @@
         }
 
         /* Temporadas globales (aplican a Gratis y VIP, controladas desde Panel Dueño/Admin) */
-        body[data-season="none"] {
+        body[data-season="none"],
+        body[data-season="estandar"] {
             --season-accent: var(--gold);
             --season-glow: rgba(245, 183, 49, 0.14);
         }
@@ -115,6 +116,45 @@
             z-index: 0;
         }
 
+        /* Nieve cayendo suave (solo cuando es Navidad) */
+        .snow-layer {
+            display: none;
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        body[data-season="navidad"] .snow-layer {
+            display: block;
+        }
+
+        .snowflake {
+            position: absolute;
+            top: -12px;
+            color: #fff;
+            font-size: 13px;
+            opacity: 0.75;
+            animation: snowfall linear infinite;
+        }
+
+        @keyframes snowfall {
+            0% {
+                transform: translateY(-10px) translateX(0);
+                opacity: 0;
+            }
+
+            15% {
+                opacity: 0.85;
+            }
+
+            100% {
+                transform: translateY(105vh) translateX(22px);
+                opacity: 0;
+            }
+        }
+
         .season-banner-strip {
             display: inline-flex;
             align-items: center;
@@ -128,23 +168,25 @@
             color: var(--text);
         }
 
-        /* Guirnalda / overlay superior de temporada sobre el encabezado */
+        /* Guirnalda con escarcha y lucecitas navideñas animadas */
         .season-garland {
             display: none;
+            flex-direction: column;
             align-items: center;
-            justify-content: space-between;
-            gap: 6px;
-            padding: 4px 12px;
-            margin-bottom: 8px;
-            border-radius: 999px;
-            font-size: 11px;
-            font-weight: 700;
-            letter-spacing: 0.5px;
-            border: 1px solid var(--season-accent);
-            background: var(--season-overlay-bg);
-            color: var(--season-accent);
+            justify-content: center;
+            gap: 4px;
+            padding: 8px 12px 6px;
+            margin-bottom: 12px;
+            border-radius: 16px;
+            font-size: 11.5px;
+            font-weight: 800;
+            letter-spacing: 0.6px;
+            border: 1.5px solid var(--season-accent);
+            background: linear-gradient(90deg, rgba(15, 23, 42, 0.95), rgba(38, 12, 24, 0.96), rgba(15, 23, 42, 0.95));
+            color: #fef08a;
+            box-shadow: 0 0 18px var(--season-glow), inset 0 2px 0 rgba(255, 255, 255, 0.45);
+            position: relative;
             overflow: hidden;
-            white-space: nowrap;
         }
 
         body[data-season="navidad"] .season-garland,
@@ -160,6 +202,57 @@
             display: flex;
         }
 
+        /* Tira de foquitos navideños */
+        .christmas-lights {
+            display: flex;
+            justify-content: space-around;
+            width: 100%;
+            padding-bottom: 2px;
+        }
+
+        .christmas-lights span {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            animation: twinkle 1.4s infinite alternate ease-in-out;
+        }
+
+        .christmas-lights span:nth-child(4n+1) {
+            background: #ef4444;
+            box-shadow: 0 0 8px #ef4444;
+            animation-delay: 0s;
+        }
+
+        .christmas-lights span:nth-child(4n+2) {
+            background: #22c55e;
+            box-shadow: 0 0 8px #22c55e;
+            animation-delay: 0.35s;
+        }
+
+        .christmas-lights span:nth-child(4n+3) {
+            background: #facc15;
+            box-shadow: 0 0 8px #facc15;
+            animation-delay: 0.7s;
+        }
+
+        .christmas-lights span:nth-child(4n+4) {
+            background: #38bdf8;
+            box-shadow: 0 0 8px #38bdf8;
+            animation-delay: 1.05s;
+        }
+
+        @keyframes twinkle {
+            0% {
+                opacity: 0.35;
+                transform: scale(0.85);
+            }
+
+            100% {
+                opacity: 1;
+                transform: scale(1.25);
+            }
+        }
+
         .app-shell {
             position: relative;
             z-index: 1;
@@ -172,14 +265,14 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 10px;
+            gap: 12px;
             flex-wrap: wrap;
-            background: rgba(22, 16, 40, 0.96);
+            background: linear-gradient(145deg, rgba(24, 16, 44, 0.97), rgba(14, 10, 26, 0.98));
             border: 2px solid var(--season-accent);
-            border-radius: 16px;
-            padding: 12px 14px;
-            margin-bottom: 14px;
-            box-shadow: 0 0 24px var(--season-glow);
+            border-radius: 20px;
+            padding: 14px 16px;
+            margin-bottom: 12px;
+            box-shadow: 0 0 26px var(--season-glow), inset 0 1px 0 rgba(255, 255, 255, 0.22);
             position: relative;
         }
 
@@ -197,7 +290,8 @@
             letter-spacing: 0.4px;
         }
 
-        body[data-season="none"] .topbar::before {
+        body[data-season="none"] .topbar::before,
+        body[data-season="estandar"] .topbar::before {
             display: none;
         }
 
@@ -208,7 +302,7 @@
         }
 
         .brand-title strong {
-            font-size: 15px;
+            font-size: 16px;
             letter-spacing: 0.4px;
             color: var(--gold);
         }
@@ -216,22 +310,6 @@
         .brand-title span {
             font-size: 12px;
             color: var(--muted);
-        }
-
-        /* Etiqueta de identidad real del usuario (ID / @usuario registrado) */
-        .user-identity-tag {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            margin-top: 4px;
-            padding: 2px 9px;
-            border-radius: 999px;
-            font-size: 11px;
-            font-weight: 700;
-            background: rgba(124, 58, 237, 0.22);
-            border: 1px solid rgba(245, 183, 49, 0.45);
-            color: #fde68a;
-            width: fit-content;
         }
 
         .topbar-right {
@@ -291,84 +369,39 @@
             padding: 0 4px;
         }
 
+        /* Logo más grande con gorrito de Santa Claus real en SVG */
         .logo-badge-wrap {
             position: relative;
             display: inline-flex;
             align-items: center;
+            justify-content: center;
+            margin-top: 6px;
         }
 
         .logo-badge {
-            width: 50px;
-            height: 50px;
+            width: 68px;
+            height: 68px;
             border-radius: 50%;
             object-fit: cover;
-            border: 2.5px solid var(--season-accent);
+            border: 3px solid var(--season-accent);
             background: var(--blue);
-            box-shadow: 0 0 14px var(--season-glow);
+            box-shadow: 0 0 18px var(--season-glow);
         }
 
-        .logo-hat {
-            position: absolute;
-            top: -13px;
-            right: -5px;
-            font-size: 20px;
-            transform: rotate(16deg);
-            pointer-events: none;
+        .santa-hat-svg {
             display: none;
-            filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.65));
+            position: absolute;
+            top: -20px;
+            right: -10px;
+            width: 40px;
+            height: 40px;
+            transform: rotate(18deg);
+            filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.65));
+            pointer-events: none;
         }
 
-        body[data-season="navidad"] .logo-hat,
-        body[data-season="ano_nuevo"] .logo-hat,
-        body[data-season="reyes_magos"] .logo-hat,
-        body[data-season="san_valentin"] .logo-hat,
-        body[data-season="cumple_nolik"] .logo-hat,
-        body[data-season="dia_madres"] .logo-hat,
-        body[data-season="dia_padre"] .logo-hat,
-        body[data-season="independencia_mx"] .logo-hat,
-        body[data-season="dia_muertos"] .logo-hat,
-        body[data-season="buen_fin"] .logo-hat {
+        body[data-season="navidad"] .santa-hat-svg {
             display: block;
-        }
-
-        body[data-season="navidad"] .logo-hat::before {
-            content: "🎅";
-        }
-
-        body[data-season="ano_nuevo"] .logo-hat::before {
-            content: "🥳";
-        }
-
-        body[data-season="reyes_magos"] .logo-hat::before {
-            content: "👑";
-        }
-
-        body[data-season="san_valentin"] .logo-hat::before {
-            content: "💘";
-        }
-
-        body[data-season="cumple_nolik"] .logo-hat::before {
-            content: "🎂";
-        }
-
-        body[data-season="dia_madres"] .logo-hat::before {
-            content: "💐";
-        }
-
-        body[data-season="dia_padre"] .logo-hat::before {
-            content: "🕶️";
-        }
-
-        body[data-season="independencia_mx"] .logo-hat::before {
-            content: "🇲🇽";
-        }
-
-        body[data-season="dia_muertos"] .logo-hat::before {
-            content: "🌼";
-        }
-
-        body[data-season="buen_fin"] .logo-hat::before {
-            content: "🏷️";
         }
 
         .card {
@@ -384,18 +417,69 @@
             box-shadow: 0 0 24px var(--season-glow);
         }
 
-        /* Diferencia física clara: Normal/Gratis vs VIP vs Dueño */
-        body.tier-free .card.gold-frame {
-            border-style: solid;
-            border-color: var(--season-accent);
-            box-shadow: none;
+        /* Tarjeta moderna y estilizada para usuarios gratuitos (nada austera) */
+        body.tier-free #profileCard {
+            border: 1.5px solid rgba(167, 139, 250, 0.45);
+            background:
+                radial-gradient(circle at top right, rgba(124, 58, 237, 0.22), transparent 48%),
+                linear-gradient(155deg, rgba(28, 20, 52, 0.96) 0%, rgba(16, 12, 32, 0.98) 100%);
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14);
         }
 
+        /* Tarjeta VIP / Dueño de lujo (dorado/púrpura metálico + insignia) */
         body.tier-vip #profileCard,
         body.tier-owner #profileCard {
             border: 2.5px solid #f5b731;
-            background: linear-gradient(160deg, rgba(42, 24, 72, 0.98), rgba(18, 12, 32, 0.98));
-            box-shadow: 0 0 32px rgba(245, 183, 49, 0.35);
+            background:
+                radial-gradient(circle at top right, rgba(245, 183, 49, 0.28), transparent 45%),
+                radial-gradient(circle at bottom left, rgba(168, 85, 247, 0.25), transparent 50%),
+                linear-gradient(155deg, rgba(46, 23, 82, 0.98) 0%, rgba(20, 12, 36, 0.99) 60%, rgba(36, 22, 10, 0.96) 100%);
+            box-shadow: 0 0 38px rgba(245, 183, 49, 0.4), inset 0 1px 0 rgba(255, 243, 176, 0.6);
+            position: relative;
+            overflow: hidden;
+        }
+
+        body.tier-vip #profileCard::before,
+        body.tier-owner #profileCard::before {
+            content: "👑 VIP";
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background: linear-gradient(90deg, #b45309, #fde047, #b45309);
+            color: #140e02;
+            font-size: 10px;
+            font-weight: 900;
+            letter-spacing: 0.9px;
+            padding: 3px 10px;
+            border-radius: 999px;
+            box-shadow: 0 0 12px rgba(245, 183, 49, 0.7);
+        }
+
+        /* Caja de propósito y recordatorio de buen uso */
+        .cw-mission-box {
+            background: linear-gradient(135deg, rgba(124, 58, 237, 0.24), rgba(245, 183, 49, 0.12));
+            border: 1.5px solid rgba(245, 183, 49, 0.55);
+            border-radius: 16px;
+            padding: 13px 14px;
+            margin-bottom: 14px;
+            font-size: 12.5px;
+            line-height: 1.48;
+            color: var(--text);
+        }
+
+        .cw-mission-box strong {
+            color: #fde047;
+        }
+
+        .cw-reminder-footer {
+            margin-top: 14px;
+            padding: 11px 13px;
+            border-radius: 14px;
+            background: rgba(15, 23, 42, 0.78);
+            border-left: 3.5px solid #f5b731;
+            font-size: 12px;
+            line-height: 1.45;
+            color: #e2e8f0;
         }
 
         .success-banner {
@@ -857,25 +941,41 @@
         }
     </style>
 </head>
-
 <!-- =====================================================================
      MÓDULO 2: ENCABEZADO SUPERIOR (LOGO LN ARRIBA) Y BANNERS GLOBALES
      ===================================================================== -->
 
 <body data-season="navidad" class="tier-free">
-    <div class="app-shell">
-        <div id="seasonGarland" class="season-garland" aria-hidden="true">
-            <span id="seasonGarlandText">🎄✨ FELICES FIESTAS • COMUNIDAD WAMPIRA CW • ✨🎄</span>
-        </div>
+    <!-- Nieve cayendo suave (se activa automáticamente en Navidad) -->
+    <div class="snow-layer" aria-hidden="true">
+        <span class="snowflake" style="left:6%;animation-duration:9s;animation-delay:0s;">❄</span>
+        <span class="snowflake" style="left:18%;animation-duration:12s;animation-delay:2s;">❅</span>
+        <span class="snowflake" style="left:32%;animation-duration:10s;animation-delay:1s;">❄</span>
+        <span class="snowflake" style="left:48%;animation-duration:13s;animation-delay:3s;">❅</span>
+        <span class="snowflake" style="left:64%;animation-duration:9.5s;animation-delay:0.5s;">❄</span>
+        <span class="snowflake" style="left:78%;animation-duration:11.5s;animation-delay:2.5s;">❅</span>
+        <span class="snowflake" style="left:91%;animation-duration:10.5s;animation-delay:1.5s;">❄</span>
+    </div>
 
+    <div class="app-shell">
         <header id="topHeader" class="topbar" data-season-mark="NAVIDAD CW">
-            <div class="brand-title">
-                <strong>COMUNIDAD WAMPIRA CW</strong>
-                <span id="headerSubtitle">Apoyo orgánico • Avisos, amistad, chismesito y memes</span>
-                <span id="headerUserIdTag" class="user-identity-tag">ID: --</span>
+            <div class="brand-title" style="display:flex;align-items:center;gap:12px;">
+                <div class="logo-badge-wrap">
+                    <!-- Gorrito de Santa Claus real en SVG sobre el logo grande -->
+                    <svg class="santa-hat-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"
+                        aria-hidden="true">
+                        <path d="M10 38C14 14 34 8 52 22C42 22 36 28 36 38H10Z" fill="#dc2626" stroke="#991b1b"
+                            stroke-width="2" />
+                        <rect x="6" y="36" width="38" height="10" rx="5" fill="#f8fafc" stroke="#e2e8f0"
+                            stroke-width="1.5" />
+                        <circle cx="53" cy="24" r="6" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.5" />
+                    </svg>
+                    <img id="topBrandLogo" src="/logo.png" onerror="this.onerror=null;this.src='/lordcito.png';"
+                        alt="Logo Comunidad CW" class="logo-badge" style="width:68px;height:68px;" />
+                </div>
+                <strong style="font-size:17px;">COMUNIDAD WAMPIRA CW</strong>
             </div>
             <div class="topbar-right">
-                <span id="seasonChip" class="season-banner-strip">🎄 Navidad / Santa</span>
                 <select id="langSelect" class="lang-select" onchange="setLanguage(this.value)" aria-label="Idioma">
                     <option value="es">ES</option>
                     <option value="en">EN</option>
@@ -884,17 +984,21 @@
                 <button id="bellBtn" class="bell-btn" onclick="openNotifications()" title="Notificaciones">
                     🔔 <span class="bell-badge" id="bellCount">0</span>
                 </button>
-                <div class="logo-badge-wrap">
-                    <span class="logo-hat" aria-hidden="true"></span>
-                    <img id="topBrandLogo" src="/logo.png" onerror="this.onerror=null;this.src='/lordcito.png';"
-                        alt="Logo Comunidad CW" class="logo-badge" />
-                </div>
             </div>
         </header>
 
+        <!-- Guirnalda con escarcha y lucecitas navideñas entre el encabezado y la tarjeta de perfil/Lordcito -->
+        <div id="seasonGarland" class="season-garland" aria-hidden="true">
+            <div class="christmas-lights">
+                <span></span><span></span><span></span><span></span><span></span>
+                <span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <span id="seasonGarlandText">✨ FELICES FIESTAS • COMUNIDAD WAMPIRA CW ✨</span>
+        </div>
+
         <div id="globalSuccessBanner" class="success-banner" role="status" aria-live="polite"></div>
         <div id="globalErrorBanner" class="error-banner" role="alert" aria-live="assertive"></div>
-
+        <!-- ... existing code ... -->
         <!-- =================================================================
              MÓDULO 3: SECCIONES (INICIO, SUBIR, EXPLORAR, VIP, PANELES)
              ================================================================= -->
@@ -935,14 +1039,19 @@
             </div>
 
             <div id="profileCard" class="card gold-frame">
-                <div class="lorcito-greeting" style="margin-bottom:14px;">
-                    <img src="lordcito.png" onerror="this.onerror=null;this.src='logo.png';" alt="Lordcito" />
-                    <div>
-                        <strong style="color:var(--gold);font-size:13.5px;">Lordcito • Asistente de Comunidad Wampira
-                            CW</strong>
-                        <p style="font-size:12px;color:var(--muted);margin-top:2px;">
-                            Aquí tienes tu barra de estado, perfil, progreso y avisos de la comunidad.
-                        </p>
+                <div class="cw-mission-box" style="margin-bottom:14px;">
+                    <div style="display:flex;align-items:center;gap:12px;">
+                        <img src="/lordcito.png" onerror="this.onerror=null;this.src='/logo.png';" alt="Lordcito"
+                            style="width:54px;height:54px;border-radius:14px;object-fit:cover;border:2px solid #f5b731;flex-shrink:0;" />
+                        <div>
+                            <strong style="font-size:13.5px;">🦇 Red de Apoyo Orgánico • Comunidad Wampira CW</strong>
+                            <p style="margin-top:4px;color:#e2e8f0;">
+                                Esta plataforma está hecha para impulsar <strong>nuevos talentos, emprendimientos,
+                                    creadores y tutoriales</strong>,
+                                así como dar mayor exposición y beneficios a <strong>familias, agencias y
+                                    comunidades</strong> reales.
+                            </p>
+                        </div>
                     </div>
                 </div>
 
@@ -960,25 +1069,25 @@
                         </label>
                     </div>
                     <div style="flex:1;min-width:200px;">
-                        <h2 id="userHandle">@lordnolik</h2>
+                        <h2 id="userHandle">ID TikTok: --</h2>
                         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
                             <input id="tiktokDisplayNameInput" type="text" placeholder="Nombre visible en TikTok"
                                 style="margin:0;flex:1;min-width:165px;padding:7px 10px;font-size:12.5px;" />
                             <button class="btn secondary" onclick="saveTikTokDisplayName(this)">Guardar nombre</button>
                         </div>
                         <div class="pill-row">
-                            <span id="userRoleBadge" class="pill owner">Dueño • VIP • PERSONA</span>
+                            <span id="userRoleBadge" class="pill owner">Usuario gratis</span>
                             <span id="userTypeBadge" class="pill vip-on">Tipo: Persona</span>
-                            <span id="userVipStatusBadge" class="pill vip-on">VIP: Activo</span>
+                            <span id="userVipStatusBadge" class="pill vip-on">VIP: Inactivo</span>
                         </div>
                         <p id="userIdLabel" style="font-size:12px;color:var(--muted);margin-top:6px;">ID oficial TikTok:
-                            @lordnolik</p>
+                            --</p>
                     </div>
                 </div>
 
-                <div style="margin-top:14px;">
+                <div id="dailyGoalWrap" style="margin-top:14px;">
                     <div style="display:flex;justify-content:space-between;font-size:13px;">
-                        <span>Progreso diario</span>
+                        <span>Progreso diario (Explorar • VIP)</span>
                         <strong id="dailyProgressText" style="color:var(--gold);">0 / 10</strong>
                     </div>
                     <div class="progress-track">
@@ -1002,13 +1111,33 @@
                         <strong id="balanceMain">0 LC</strong>
                     </div>
                     <div class="stat-box">
-                        <small>Saldo de Referidos</small>
+                        <small>Ganado por Referidos</small>
                         <strong id="balanceRef">0 LC</strong>
                     </div>
                     <div class="stat-box">
-                        <small>Ganado Publicidad</small>
-                        <strong id="balanceAds">0 LC</strong>
+                        <small>Saldo para Referidos</small>
+                        <strong id="balanceRefPool">0 LC</strong>
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
+                            <button type="button" id="btnSplitActivity" class="btn"
+                                style="padding:5px 8px;font-size:10.5px;" onclick="setRefSplitQuick('rendimiento')">
+                                Por rendimiento
+                            </button>
+                            <button type="button" id="btnSplitEqual" class="btn secondary"
+                                style="padding:5px 8px;font-size:10.5px;" onclick="setRefSplitQuick('igual')">
+                                Equitativo
+                            </button>
+                        </div>
+                        <small id="splitModeHint" style="margin-top:6px;font-size:10.5px;color:var(--muted);">
+                            Por rendimiento: el que más haga más gana; si no hace nada, no gana.
+                        </small>
                     </div>
+                </div>
+
+                <div class="cw-reminder-footer">
+                    💡 <strong>Recuerda hacer buen uso de la aplicación:</strong> no rechaces a quienes sí te apoyan de
+                    verdad ni sigas solo por obtener LordCoins.
+                    Apoya y sigue a los creadores cuyo <strong>talento y contenido realmente te muevan, te gusten y te
+                        aporten</strong>.
                 </div>
             </div>
 
@@ -1031,12 +1160,19 @@
                 <div id="lastMovesList"></div>
             </div>
 
-            <div class="card">
-                <h3>Meta de comunidad y grupos: 1,000 registrados</h3>
-                <p id="goalText" style="color:var(--muted);font-size:13px;margin-top:6px;">Registrados: 0 / 1,000</p>
-                <div class="progress-track">
-                    <div id="goalBar" class="progress-fill"></div>
+            <div class="card gold-frame">
+                <h3 style="margin-bottom:6px;" data-i18n="couponTitle">🎟️ Cobrar cupón</h3>
+                <p style="font-size:12px;color:var(--muted);margin-bottom:10px;" data-i18n="couponDesc">
+                    Ingresa tu código de cupón y pulsa <strong>Cobrar</strong>. Aquí mismo te confirmará si lo cobraste
+                    con éxito.
+                </p>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <input id="homeCouponInput" type="text" placeholder="Escribe tu código de cupón..."
+                        style="margin:0;flex:1;min-width:190px;" />
+                    <button type="button" class="btn" onclick="redeemHomeCoupon(this)"
+                        data-i18n="couponBtn">Cobrar</button>
                 </div>
+                <div id="homeCouponResult" class="diag-box" style="display:none;margin-top:10px;"></div>
             </div>
 
             <div id="notificationsBox" class="card gold-frame">
@@ -1432,16 +1568,19 @@
             </div>
         </section>
     </div>
-
     <!-- =====================================================================
          MÓDULO 4: NAVEGACIÓN INFERIOR FIJA
          ===================================================================== -->
     <nav class="bottom-nav">
-        <button class="nav-btn active" onclick="switchNav('sec-inicio', this)">🏠<span>Inicio</span></button>
-        <button class="nav-btn" onclick="switchNav('sec-subir', this)">⬆️<span>Subir</span></button>
-        <button class="nav-btn" onclick="switchNav('sec-explorar', this)">🧭<span>Explorar</span></button>
-        <button class="nav-btn" onclick="switchNav('sec-vip', this)">👑<span>VIP</span></button>
-        <button class="nav-btn" onclick="switchNav('sec-roles', this)">📊<span>Paneles</span></button>
+        <button class="nav-btn active" onclick="switchNav('sec-inicio', this)">🏠<span
+                data-i18n="navHome">Inicio</span></button>
+        <button class="nav-btn" onclick="switchNav('sec-subir', this)">⬆️<span
+                data-i18n="navUpload">Subir</span></button>
+        <button class="nav-btn" onclick="switchNav('sec-explorar', this)">🧭<span
+                data-i18n="navExplore">Explorar</span></button>
+        <button class="nav-btn" onclick="switchNav('sec-vip', this)">👑<span data-i18n="navVip">VIP</span></button>
+        <button class="nav-btn" onclick="switchNav('sec-roles', this)">📊<span
+                data-i18n="navPanels">Paneles</span></button>
     </nav>
 
     <!-- =====================================================================
@@ -1486,6 +1625,39 @@
 
         const safeStorageGet = (key) => { try { return localStorage.getItem(key) || ""; } catch (e) { return ""; } };
         const safeStorageSet = (key, val) => { try { localStorage.setItem(key, val); } catch (e) { } };
+
+        const I18N_TEXT = {
+            es: {
+                couponTitle: "🎟️ Cobrar cupón",
+                couponDesc: "Ingresa tu código de cupón y pulsa Cobrar. Aquí mismo te confirmará si lo cobraste con éxito.",
+                couponBtn: "Cobrar",
+                navHome: "Inicio",
+                navUpload: "Subir",
+                navExplore: "Explorar",
+                navVip: "VIP",
+                navPanels: "Paneles"
+            },
+            en: {
+                couponTitle: "🎟️ Redeem coupon",
+                couponDesc: "Enter your coupon code and press Redeem. Confirmation will appear right here.",
+                couponBtn: "Redeem",
+                navHome: "Home",
+                navUpload: "Upload",
+                navExplore: "Explore",
+                navVip: "VIP",
+                navPanels: "Panels"
+            },
+            pt: {
+                couponTitle: "🎟️ Resgatar cupom",
+                couponDesc: "Digite seu código de cupom e clique em Resgatar.",
+                couponBtn: "Resgatar",
+                navHome: "Início",
+                navUpload: "Enviar",
+                navExplore: "Explorar",
+                navVip: "VIP",
+                navPanels: "Painéis"
+            }
+        };
 
         const cachedAvatar = safeStorageGet(AVATAR_CACHE_KEY);
         const cachedOnboarded = safeStorageGet(ONBOARD_CACHE_KEY) === "1";
@@ -1757,7 +1929,54 @@
         async function claimAdgram(btnEl) { await withButtonLock(btnEl, async () => { const c = getAdsgramController(); if (!c) { setAdsgramDiag(false, "SDK no cargado."); return; } await c.show(); await syncFromServer(); }); }
         async function submitVipProof(btnEl) { await withButtonLock(btnEl, async () => { const f = document.getElementById("vipProofFile").files[0]; const proofUrl = f ? await uploadImageFile(f) : ""; await apiFetch("/api/notifications/create", { method: "POST", body: JSON.stringify({ text: "Comprobante VIP de " + state.handle, notif_type: "vip_proof", actor_tg_id: Number(state.userId), reward_lc: state.vipPurchaseBonusLc, proof_url: proofUrl }) }); await syncFromServer(); }); }
         async function redeemCoupon(btnEl) { await withButtonLock(btnEl, async () => { const code = document.getElementById("couponCodeInput").value.trim(); if (!code) return; await apiFetch("/api/uploads/create", { method: "POST", body: JSON.stringify({ tg_id: Number(state.userId), kind: "cupon", subtype: "mercado_libre", notes: "Cupón ML: " + code }) }); await syncFromServer(); }); }
-        async function updateSplitMode() { await apiFetch("/api/referrals/config", { method: "POST", body: JSON.stringify({ tg_id: Number(state.userId), split_mode: document.getElementById("splitModeSelect").value }) }); await syncFromServer(); }
+        async function updateSplitMode() {
+            const sel = document.getElementById("splitModeSelect");
+            const mode = (sel && sel.value) || state.splitMode || "rendimiento";
+            await apiFetch("/api/referrals/config", { method: "POST", body: JSON.stringify({ tg_id: Number(state.userId), split_mode: mode }) });
+            await syncFromServer();
+        }
+        async function setRefSplitQuick(mode) {
+            state.splitMode = mode;
+            const sel = document.getElementById("splitModeSelect");
+            if (sel) sel.value = mode;
+            const btnAct = document.getElementById("btnSplitActivity");
+            const btnEq = document.getElementById("btnSplitEqual");
+            const hint = document.getElementById("splitModeHint");
+            if (btnAct && btnEq) {
+                btnAct.className = mode === "rendimiento" ? "btn" : "btn secondary";
+                btnEq.className = mode === "igual" ? "btn" : "btn secondary";
+            }
+            if (hint) {
+                hint.textContent = mode === "igual"
+                    ? "Equitativo: el saldo se divide parejo entre todos tus referidos."
+                    : "Por rendimiento: el que más haga más gana; si no hace nada, no gana.";
+            }
+            await updateSplitMode();
+        }
+        async function redeemHomeCoupon(btnEl) {
+            await withButtonLock(btnEl, async () => {
+                const inp = document.getElementById("homeCouponInput");
+                const box = document.getElementById("homeCouponResult");
+                const code = ((inp && inp.value) || "").trim();
+                if (!code) { showErrorBanner("Escribe un código de cupón."); return; }
+                const { res, data } = await apiFetch("/api/uploads/create", {
+                    method: "POST",
+                    body: JSON.stringify({ tg_id: Number(state.userId), kind: "cupon", subtype: "mercado_libre", notes: "Cupón cobrado: " + code })
+                });
+                if (!res.ok || !data || !data.ok) {
+                    showErrorBanner((data && data.error) || "No se pudo cobrar el cupón.");
+                    return;
+                }
+                if (inp) inp.value = "";
+                if (box) {
+                    box.className = "diag-box ok";
+                    box.style.display = "block";
+                    box.textContent = "✅ Has cobrado con éxito un cupón: " + code;
+                }
+                await syncFromServer();
+                showGreenBanner("✅ ¡Has cobrado con éxito un cupón!");
+            });
+        }
         async function sendAgencyMessage(btnEl) { await withButtonLock(btnEl, async () => { const m = document.getElementById("agencyMsgInput").value.trim(); if (!m) return; await apiFetch("/api/referrals/message", { method: "POST", body: JSON.stringify({ sender_tg_id: Number(state.userId), target_tg_id: 0, message: m }) }); document.getElementById("agencyMsgInput").value = ""; await syncFromServer(); }); }
         function lookupUserByHandle() { const q = document.getElementById("lookupTikTokInput").value.trim().toLowerCase(); const found = state.usersDirectory.find(u => String(u.tg_id) === q || String(u.tiktok_handle || "").toLowerCase() === q); const box = document.getElementById("lookupUserResult"); box.style.display = "block"; box.textContent = found ? `${found.tg_id} • ${found.role} • ${found.balance_main} LC` : "No encontrado."; }
         async function executeAdminOperation(btnEl) { await withButtonLock(btnEl, async () => { await apiFetch("/api/admin/manage", { method: "POST", body: JSON.stringify({ operator_tg_id: Number(state.userId), target: document.getElementById("admTargetInput").value.trim(), operation: document.getElementById("admOperationSelect").value, agency_target: document.getElementById("admAgencyTargetInput").value.trim(), value: document.getElementById("admValueInput").value.trim() }) }); await syncFromServer(); }); }
@@ -1806,8 +2025,15 @@
             document.body.classList.toggle("tier-owner", state.isOwner);
             document.body.classList.toggle("tier-free", !showVip);
 
+            const dict = I18N_TEXT[state.lang] || I18N_TEXT.es;
+            document.querySelectorAll("[data-i18n]").forEach(el => {
+                const k = el.getAttribute("data-i18n");
+                if (dict[k]) el.textContent = dict[k];
+            });
+
             const langPack = I18N[state.lang] || I18N.es;
-            document.getElementById("headerSubtitle").textContent = `${state.agencyName} • ${langPack.subtitleSuffix}`;
+            const headerSub = document.getElementById("headerSubtitle");
+            if (headerSub) headerSub.textContent = `${state.agencyName} • ${langPack.subtitleSuffix}`;
             const identityLabel = state.officialId ? `${state.handle} • ID ${state.officialId}` : `${state.handle} • ID ${state.userId}`;
             const headerTag = document.getElementById("headerUserIdTag");
             const topIdEl = document.getElementById("userTopIdentity");
@@ -1820,6 +2046,9 @@
             const ribbon = document.getElementById("avatarVipRibbon");
             if (ring) ring.classList.toggle("vip-frame", showVip);
             if (ribbon) ribbon.style.display = showVip ? "inline-block" : "none";
+
+            const dailyGoalWrap = document.getElementById("dailyGoalWrap");
+            if (dailyGoalWrap) dailyGoalWrap.style.display = showVip ? "block" : "none";
 
             document.getElementById("userHandle").textContent = state.tiktokDisplayName ? state.tiktokDisplayName : state.handle;
             document.getElementById("userRoleBadge").textContent = `${state.isOwner ? "Dueño • VIP" : (showVip ? "VIP" : "Normal")} • ${state.accountType.toUpperCase()}`;
@@ -1839,9 +2068,14 @@
             document.getElementById("vipGoalBar").style.width = Math.min(100, (myLc / state.vipFreeGoalLc) * 100) + "%";
             document.getElementById("balanceMain").textContent = state.balanceMain + " LC";
             document.getElementById("balanceRef").textContent = state.balanceRef + " LC";
-            document.getElementById("balanceAds").textContent = state.balanceAds + " LC";
-            document.getElementById("goalText").textContent = `Registrados: ${state.totalUsers} / 1,000`;
-            document.getElementById("goalBar").style.width = Math.min(100, (state.totalUsers / 1000) * 100) + "%";
+            const refPoolEl = document.getElementById("balanceRefPool");
+            if (refPoolEl) refPoolEl.textContent = (state.balanceAds || 0) + " LC";
+            const balAdsEl = document.getElementById("balanceAds");
+            if (balAdsEl) balAdsEl.textContent = state.balanceAds + " LC";
+            const goalTextEl = document.getElementById("goalText");
+            const goalBarEl = document.getElementById("goalBar");
+            if (goalTextEl) goalTextEl.textContent = `Registrados: ${state.totalUsers} / 1,000`;
+            if (goalBarEl) goalBarEl.style.width = Math.min(100, (state.totalUsers / 1000) * 100) + "%";
 
             const notifCount = state.notifications.length;
             document.getElementById("bellCount").textContent = notifCount;
@@ -1878,15 +2112,25 @@
 
 </html>
 
-
-
-
 <!-- =====================================================================
          MÓDULO 8: LÓGICA PRINCIPAL (ESTADO, API, TAREAS, ADSGRAM Y RENDER)
          ===================================================================== -->
 <script>
     const OWNER_ID = "890166032";
     const ADSGRAM_BLOCK_ID = "66186";
+    const SEASON_META = {
+        estandar: { label: "✨ Estándar", mark: "ESTÁNDAR", garland: "✨ COMUNIDAD WAMPIRA CW • APOYO ORGÁNICO ✨" },
+        navidad: { label: "🎄 Navidad / Santa", mark: "NAVIDAD CW", garland: "🎄✨ FELICES FIESTAS • COMUNIDAD WAMPIRA CW • ✨🎄" },
+        ano_nuevo: { label: "🥂 Año Nuevo", mark: "AÑO NUEVO", garland: "🥂✨ ¡FELIZ AÑO NUEVO! • COMUNIDAD WAMPIRA CW • ✨🥂" },
+        reyes_magos: { label: "👑 Reyes Magos", mark: "REYES MAGOS", garland: "👑✨ DÍA DE REYES • COMUNIDAD WAMPIRA CW • ✨👑" },
+        san_valentin: { label: "💘 Amor y Amistad", mark: "SAN VALENTÍN", garland: "💘✨ AMOR Y AMISTAD • COMUNIDAD WAMPIRA CW • ✨💘" },
+        cumple_nolik: { label: "🎂 Cumple Lord Nolik", mark: "DESCUENTOS LOCOS", garland: "🎂✨ DESCUENTOS LOCOS • COMUNIDAD WAMPIRA CW • ✨🎂" },
+        dia_madres: { label: "🌹 Día de las Madres", mark: "DÍA DE LAS MADRES", garland: "🌹✨ DÍA DE LAS MADRES • COMUNIDAD WAMPIRA CW • ✨🌹" },
+        dia_padre: { label: "👔 Día del Padre", mark: "DÍA DEL PADRE", garland: "👔✨ DÍA DEL PADRE • COMUNIDAD WAMPIRA CW • ✨👔" },
+        independencia_mx: { label: "🇲🇽 15 de Septiembre", mark: "¡VIVA MÉXICO!", garland: "🇲🇽✨ ¡VIVA MÉXICO! • COMUNIDAD WAMPIRA CW • ✨🇲🇽" },
+        dia_muertos: { label: "🕯️ Día de Muertos", mark: "DÍA DE MUERTOS", garland: "🕯️🌼 DÍA DE MUERTOS • COMUNIDAD WAMPIRA CW • 🌼🕯️" },
+        buen_fin: { label: "🏷️ Buen Fin", mark: "BUEN FIN", garland: "🏷️✨ BUEN FIN • COMUNIDAD WAMPIRA CW • ✨🏷️" }
+    };
     const urlParams = new URLSearchParams(window.location.search || "");
     const tgWebApp = (window.Telegram && window.Telegram.WebApp) || null;
     if (tgWebApp) {
@@ -1901,11 +2145,45 @@
     const ONBOARD_CACHE_KEY = "cw_onboarded_" + activeTgId;
     const AVATAR_CACHE_KEY = "cw_avatar_" + activeTgId;
     const TT_NAME_CACHE_KEY = "cw_tt_name_" + activeTgId;
+    const SEASON_CACHE_KEY = "cw_season_global";
 
     const I18N = {
-        es: { subtitleSuffix: "Avisos, amistad, chismesito y memes", savedGreen: "✅ ¡Éxito! Tu registro quedó guardado. Bienvenido a Inicio con Lordcito." },
-        en: { subtitleSuffix: "Updates, friendship, gossip and memes", savedGreen: "✅ Success! Your profile is saved. Welcome to Home with Lordcito." },
-        pt: { subtitleSuffix: "Avisos, amizade, fofocas e memes", savedGreen: "✅ Sucesso! Seu cadastro foi salvo. Bem-vindo ao Início com o Lordcito." }
+        es: {
+            subtitleSuffix: "Avisos, amistad, chismesito y memes",
+            savedGreen: "✅ ¡Éxito! Tu registro quedó guardado. Bienvenido a Inicio con Lordcito.",
+            couponTitle: "🎟️ Cobrar cupón",
+            couponDesc: "Ingresa tu código de cupón y pulsa Cobrar. Aquí mismo te confirmará si lo cobraste con éxito.",
+            couponBtn: "Cobrar",
+            navHome: "Inicio",
+            navUpload: "Subir",
+            navExplore: "Explorar",
+            navVip: "VIP",
+            navPanels: "Paneles"
+        },
+        en: {
+            subtitleSuffix: "Updates, friendship, gossip and memes",
+            savedGreen: "✅ Success! Your profile is saved. Welcome to Home with Lordcito.",
+            couponTitle: "🎟️ Redeem coupon",
+            couponDesc: "Enter your coupon code and press Redeem. Confirmation will appear right here.",
+            couponBtn: "Redeem",
+            navHome: "Home",
+            navUpload: "Upload",
+            navExplore: "Explore",
+            navVip: "VIP",
+            navPanels: "Panels"
+        },
+        pt: {
+            subtitleSuffix: "Avisos, amizade, fofocas e memes",
+            savedGreen: "✅ Sucesso! Seu cadastro foi salvo. Bem-vindo ao Início com o Lordcito.",
+            couponTitle: "🎟️ Resgatar cupom",
+            couponDesc: "Digite seu código de cupom e clique em Resgatar.",
+            couponBtn: "Resgatar",
+            navHome: "Início",
+            navUpload: "Enviar",
+            navExplore: "Explorar",
+            navVip: "VIP",
+            navPanels: "Painéis"
+        }
     };
 
     const safeStorageGet = (key) => { try { return localStorage.getItem(key) || ""; } catch (e) { return ""; } };
@@ -1918,6 +2196,7 @@
 
     const state = {
         lang: "es",
+        season: safeStorageGet(SEASON_CACHE_KEY) || "navidad",
         onboardingCompleted: cachedOnboarded,
         handle: initialTgHandle,
         tiktokDisplayName: cachedTtName,
@@ -1972,6 +2251,39 @@
     let adsgramController = null;
     let timerHandle = null;
     let taskElapsedSec = 0;
+
+    function applySeasonTheme(seasonKey) {
+        const key = SEASON_META[seasonKey] ? seasonKey : "navidad";
+        state.season = key;
+        safeStorageSet(SEASON_CACHE_KEY, key);
+        document.body.setAttribute("data-season", key === "estandar" ? "none" : key);
+        const meta = SEASON_META[key];
+        const header = document.getElementById("topHeader");
+        const chip = document.getElementById("seasonChip");
+        const garlandText = document.getElementById("seasonGarlandText");
+        const sel = document.getElementById("seasonSelect");
+        if (header) header.setAttribute("data-season-mark", meta.mark);
+        if (chip) chip.textContent = meta.label;
+        if (garlandText) garlandText.textContent = meta.garland;
+        if (sel && document.activeElement !== sel) sel.value = key;
+    }
+
+    async function saveGlobalSeasonTheme(btnEl) {
+        await withButtonLock(btnEl, async () => {
+            const sel = document.getElementById("seasonSelect");
+            const chosen = (sel && sel.value) || "estandar";
+            applySeasonTheme(chosen);
+            const { res, data } = await apiFetch("/api/theme/season", {
+                method: "POST",
+                body: JSON.stringify({ tg_id: Number(state.userId), theme_season: chosen })
+            });
+            if (res.ok && data && data.ok) {
+                showGreenBanner(`✅ Temporada "${SEASON_META[chosen].label}" guardada para toda la comunidad.`);
+            } else {
+                showGreenBanner(`✅ Temporada "${SEASON_META[chosen].label}" aplicada local; verifica /api/theme/season en bot.py para persistir globalmente.`);
+            }
+        });
+    }
 
     async function withButtonLock(btnEl, fn) {
         if (btnEl && btnEl.dataset.busy === "1") return;
@@ -2697,11 +3009,56 @@
         });
     }
 
+    async function redeemHomeCoupon(btnEl) {
+        await withButtonLock(btnEl, async () => {
+            const inp = document.getElementById("homeCouponInput");
+            const box = document.getElementById("homeCouponResult");
+            const code = ((inp && inp.value) || "").trim();
+            if (!code) { showErrorBanner("Escribe un código de cupón."); return; }
+            const { res, data } = await apiFetch("/api/uploads/create", {
+                method: "POST",
+                body: JSON.stringify({ tg_id: Number(state.userId), kind: "cupon", subtype: "mercado_libre", notes: "Cupón cobrado: " + code })
+            });
+            if (!res.ok || !data || !data.ok) {
+                showErrorBanner((data && data.error) || "No se pudo cobrar el cupón.");
+                return;
+            }
+            if (inp) inp.value = "";
+            if (box) {
+                box.className = "diag-box ok";
+                box.style.display = "block";
+                box.textContent = "✅ Has cobrado con éxito un cupón: " + code;
+            }
+            await syncFromServer();
+            showGreenBanner("✅ ¡Has cobrado con éxito un cupón!");
+        });
+    }
+
     async function updateSplitMode() {
-        const mode = document.getElementById("splitModeSelect").value;
+        const sel = document.getElementById("splitModeSelect");
+        const mode = (sel && sel.value) || state.splitMode || "rendimiento";
         const { res, data } = await apiFetch("/api/referrals/config", { method: "POST", body: JSON.stringify({ tg_id: Number(state.userId), split_mode: mode }) });
         if (!res.ok || !data || !data.ok) { showErrorBanner((data && data.error) || "No se pudo actualizar el reparto."); return; }
         await syncFromServer();
+    }
+
+    async function setRefSplitQuick(mode) {
+        state.splitMode = mode;
+        const sel = document.getElementById("splitModeSelect");
+        if (sel) sel.value = mode;
+        const btnAct = document.getElementById("btnSplitActivity");
+        const btnEq = document.getElementById("btnSplitEqual");
+        const hint = document.getElementById("splitModeHint");
+        if (btnAct && btnEq) {
+            btnAct.className = mode === "rendimiento" ? "btn" : "btn secondary";
+            btnEq.className = mode === "igual" ? "btn" : "btn secondary";
+        }
+        if (hint) {
+            hint.textContent = mode === "igual"
+                ? "Equitativo: el saldo se divide parejo entre todos tus referidos."
+                : "Por rendimiento: el que más haga más gana; si no hace nada, no gana.";
+        }
+        await updateSplitMode();
     }
 
     async function sendAgencyMessage(btnEl) {
@@ -2811,6 +3168,7 @@
                 renderAll();
                 return;
             }
+            if (data.theme_season) applySeasonTheme(data.theme_season);
             state.totalUsers = data.total_users || 0;
             state.alertsCount = data.alerts_count || 0;
             state.notifications = data.notifications || [];
@@ -2874,8 +3232,14 @@
     }
 
     function renderAll() {
+        applySeasonTheme(state.season);
         const langPack = I18N[state.lang] || I18N.es;
-        document.getElementById("headerSubtitle").textContent = `${state.agencyName} • ${langPack.subtitleSuffix}`;
+        document.querySelectorAll("[data-i18n]").forEach(el => {
+            const key = el.getAttribute("data-i18n");
+            if (langPack[key]) el.textContent = langPack[key];
+        });
+        const headerSub = document.getElementById("headerSubtitle");
+        if (headerSub) headerSub.textContent = `${state.agencyName} • ${langPack.subtitleSuffix}`;
 
         const identityLabel = state.officialId ? `${state.handle} • ID ${state.officialId}` : `${state.handle} • ID ${state.userId}`;
         const headerTag = document.getElementById("headerUserIdTag");
@@ -2894,6 +3258,9 @@
         const ribbon = document.getElementById("avatarVipRibbon");
         if (ring) ring.classList.toggle("vip-frame", showVip);
         if (ribbon) ribbon.style.display = showVip ? "inline-block" : "none";
+
+        const dailyGoalWrap = document.getElementById("dailyGoalWrap");
+        if (dailyGoalWrap) dailyGoalWrap.style.display = showVip ? "block" : "none";
 
         const rankText = state.isOwner ? "Dueño • VIP" : (state.isAdmin ? "Administrador VIP" : (state.isVip ? "Usuario VIP" : "Usuario gratuito"));
         const modeText = (state.accountType || "persona").toUpperCase();
@@ -2923,10 +3290,15 @@
 
         document.getElementById("balanceMain").textContent = state.balanceMain + " LC";
         document.getElementById("balanceRef").textContent = state.balanceRef + " LC";
-        document.getElementById("balanceAds").textContent = state.balanceAds + " LC";
+        const refPoolEl = document.getElementById("balanceRefPool");
+        if (refPoolEl) refPoolEl.textContent = (state.balanceAds || 0) + " LC";
+        const balAdsEl = document.getElementById("balanceAds");
+        if (balAdsEl) balAdsEl.textContent = state.balanceAds + " LC";
 
-        document.getElementById("goalText").textContent = state.totalUsers >= 1000 ? `🎉 ¡Ya llegamos a los 1,000 (${state.totalUsers} registrados)!` : `Registrados: ${state.totalUsers} / 1,000`;
-        document.getElementById("goalBar").style.width = Math.min(100, (state.totalUsers / 1000) * 100) + "%";
+        const goalTextEl = document.getElementById("goalText");
+        const goalBarEl = document.getElementById("goalBar");
+        if (goalTextEl) goalTextEl.textContent = state.totalUsers >= 1000 ? `🎉 ¡Ya llegamos a los 1,000 (${state.totalUsers} registrados)!` : `Registrados: ${state.totalUsers} / 1,000`;
+        if (goalBarEl) goalBarEl.style.width = Math.min(100, (state.totalUsers / 1000) * 100) + "%";
 
         const adUrl = sanitizeUrl(state.monetization && state.monetization.adgram_url, "");
         const openBtn = document.getElementById("adgramOpenBtn");
