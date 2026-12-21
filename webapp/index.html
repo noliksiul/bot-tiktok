@@ -2141,7 +2141,18 @@
     }
     const tgInitData = (tgWebApp && tgWebApp.initData) || "";
     const tgUser = (tgWebApp && tgWebApp.initDataUnsafe && tgWebApp.initDataUnsafe.user) || null;
-    const activeTgId = String((tgUser && tgUser.id) || urlParams.get("uid") || OWNER_ID);
+    const GUEST_ID_KEY = "cw_guest_uid";
+    let guestUid = "";
+    try {
+        guestUid = localStorage.getItem(GUEST_ID_KEY) || "";
+        if (!guestUid) {
+            guestUid = String(-Math.floor(100000000 + Math.random() * 899999999));
+            localStorage.setItem(GUEST_ID_KEY, guestUid);
+        }
+    } catch (e) {
+        guestUid = String(-Math.floor(100000000 + Math.random() * 899999999));
+    }
+    const activeTgId = String((tgUser && tgUser.id) || urlParams.get("uid") || guestUid);
     const ONBOARD_CACHE_KEY = "cw_onboarded_" + activeTgId;
     const AVATAR_CACHE_KEY = "cw_avatar_" + activeTgId;
     const TT_NAME_CACHE_KEY = "cw_tt_name_" + activeTgId;
