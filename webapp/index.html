@@ -2153,6 +2153,8 @@
         guestUid = String(-Math.floor(100000000 + Math.random() * 899999999));
     }
     const activeTgId = String((tgUser && tgUser.id) || urlParams.get("uid") || guestUid);
+    const isBrowserGuest = !tgUser && !urlParams.get("uid");
+    const GUEST_SESSION_KEY = "cw_guest_session_" + activeTgId;
     const ONBOARD_CACHE_KEY = "cw_onboarded_" + activeTgId;
     const AVATAR_CACHE_KEY = "cw_avatar_" + activeTgId;
     const TT_NAME_CACHE_KEY = "cw_tt_name_" + activeTgId;
@@ -2201,7 +2203,7 @@
     const safeStorageSet = (key, val) => { try { localStorage.setItem(key, val); } catch (e) { } };
 
     const cachedAvatar = safeStorageGet(AVATAR_CACHE_KEY);
-    const cachedOnboarded = safeStorageGet(ONBOARD_CACHE_KEY) === "1";
+    const cachedOnboarded = safeStorageGet(ONBOARD_CACHE_KEY) === "1" && (!isBrowserGuest || safeStorageGet(GUEST_SESSION_KEY) === "1");
     const cachedTtName = safeStorageGet(TT_NAME_CACHE_KEY);
     const initialTgHandle = tgUser && tgUser.username ? `@${tgUser.username}` : `ID ${activeTgId}`;
 
@@ -2468,6 +2470,7 @@
                 state.userId = String(found.tg_id);
                 state.onboardingCompleted = true;
                 safeStorageSet("cw_onboarded_" + state.userId, "1");
+                safeStorageSet("cw_guest_session_" + state.userId, "1");
                 safeStorageSet(GUEST_ID_KEY, state.userId);
                 await syncFromServer();
                 setOnboardingCardVisible(false);
@@ -2631,6 +2634,7 @@
 
             state.onboardingCompleted = true;
             safeStorageSet(ONBOARD_CACHE_KEY, "1");
+            safeStorageSet(GUEST_SESSION_KEY, "1");
             setOnboardingCardVisible(false);
 
             addMove("Registro guardado (" + account_type + ")", tiktok_official_id);
@@ -3009,38 +3013,38 @@
                 showErrorBanner(msg);
             }
         });
-    }
+        const isRegistered = (Boolean(data.onboarding_completed) || Boolean(state.officialId))
+            && (!isBrowserGuest || safeStorageGet(GUEST_SESSION_KEY) === "1");
+        state.onboardingCompleted = isRegistered;
+        safeStorageSet(ONBOARD_CACHE_KEY, isRegistered ? "1" : "0");
 
-    async function submitVipProof(btnEl) {
-        await withButtonLock(btnEl, async () => {
-            const fileInput = document.getElementById("vipProofFile");
-            const file = fileInput && fileInput.files && fileInput.files[0];
-            let proofUrl = "";
-            if (file) {
-                try {
-                    proofUrl = await uploadImageFile(file);
-                } catch (e) {
-                    showErrorBanner(e.message || "No se pudo subir la captura del comprobante.");
-                    return;
-                }
-            }
-            const payload = {
-                text: "Comprobante VIP de " + state.handle + " (+300 LC al aceptar)" + (proofUrl ? " • Captura: " + proofUrl : ""),
-                notif_type: "vip_proof",
-                actor_tg_id: Number(state.userId),
-                reward_lc: state.vipPurchaseBonusLc,
-                proof_url: proofUrl
-            };
-            const { res, data } = await apiFetch("/api/notifications/create", {
-                method: "POST",
-                body: JSON.stringify(payload)
-            });
-            if (!res.ok || !data || !data.ok) { showErrorBanner((data && data.error) || "No se pudo enviar el comprobante."); return; }
-            if (fileInput) fileInput.value = "";
-            await syncFromServer();
-            showGreenBanner(proofUrl ? "Comprobante y captura enviados." : "Comprobante enviado.");
-        });
+        if (!isBrowserGuest || isRegistered) {
+            state.isOwner = Boolean(data.user.is_owner);
+            state.isAdmin = Boolean(data.user.is_admin) || state.isOwner;
+            state.isVip = Boolean(data.user.has_vip);
+        } else {
+            state.isOwner = false;
+            state.isAdmin = false;
+            state.isVip = false;
+        }
     }
+    const payload = {
+        text: "Comprobante VIP de " + state.handle + " (+300 LC al aceptar)" + (proofUrl ? " • Captura: " + proofUrl : ""),
+        notif_type: "vip_proof",
+        actor_tg_id: Number(state.userId),
+        reward_lc: state.vipPurchaseBonusLc,
+        proof_url: proofUrl
+    };
+    const { res, data } = await apiFetch("/api/notifications/create", {
+        method: "POST",
+        body: JSON.stringify(payload)
+    });
+    if (!res.ok || !data || !data.ok) { showErrorBanner((data && data.error) || "No se pudo enviar el comprobante."); return; }
+    if (fileInput) fileInput.value = "";
+    await syncFromServer();
+    showGreenBanner(proofUrl ? "Comprobante y captura enviados." : "Comprobante enviado.");
+            });
+        }
 
     async function redeemCoupon(btnEl) {
         await withButtonLock(btnEl, async () => {
