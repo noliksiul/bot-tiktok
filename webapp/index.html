@@ -35,7 +35,6 @@
             --light-4: #38bdf8;
         }
 
-        /* Temporadas globales (aplican a Gratis y VIP, controladas desde Panel Dueño/Admin) */
         body[data-season="none"],
         body[data-season="estandar"] {
             --season-accent: var(--gold);
@@ -154,7 +153,6 @@
             overflow-x: hidden;
         }
 
-        /* Marca de agua suave con respaldo automático */
         body::after {
             content: "";
             position: fixed;
@@ -165,7 +163,6 @@
             z-index: 0;
         }
 
-        /* Nieve / partículas cayendo suave (para todas las temporadas festivas) */
         .snow-layer {
             display: none;
             position: fixed;
@@ -188,7 +185,6 @@
             display: block;
         }
 
-        /* Tira de lucecitas para TODOS los marcos (Header y todas las cards) */
         .frame-lights-strip {
             display: flex;
             justify-content: space-between;
@@ -254,20 +250,6 @@
             }
         }
 
-        .season-banner-strip {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 4px 10px;
-            border-radius: 999px;
-            font-size: 11px;
-            font-weight: 800;
-            border: 1px solid var(--season-accent);
-            background: var(--season-glow);
-            color: var(--text);
-        }
-
-        /* Guirnalda con escarcha y lucecitas navideñas animadas */
         .season-garland {
             display: none;
             flex-direction: column;
@@ -299,45 +281,6 @@
         body[data-season="dia_muertos"] .season-garland,
         body[data-season="buen_fin"] .season-garland {
             display: flex;
-        }
-
-        /* Tira de foquitos navideños */
-        .christmas-lights {
-            display: flex;
-            justify-content: space-around;
-            width: 100%;
-            padding-bottom: 2px;
-        }
-
-        .christmas-lights span {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            animation: twinkle 1.4s infinite alternate ease-in-out;
-        }
-
-        .christmas-lights span:nth-child(4n+1) {
-            background: #ef4444;
-            box-shadow: 0 0 8px #ef4444;
-            animation-delay: 0s;
-        }
-
-        .christmas-lights span:nth-child(4n+2) {
-            background: #22c55e;
-            box-shadow: 0 0 8px #22c55e;
-            animation-delay: 0.35s;
-        }
-
-        .christmas-lights span:nth-child(4n+3) {
-            background: #facc15;
-            box-shadow: 0 0 8px #facc15;
-            animation-delay: 0.7s;
-        }
-
-        .christmas-lights span:nth-child(4n+4) {
-            background: #38bdf8;
-            box-shadow: 0 0 8px #38bdf8;
-            animation-delay: 1.05s;
         }
 
         @keyframes twinkle {
@@ -410,23 +353,6 @@
             color: var(--gold);
         }
 
-        .brand-title {
-            display: flex;
-            flex-direction: column;
-            gap: 2px;
-        }
-
-        .brand-title strong {
-            font-size: 16px;
-            letter-spacing: 0.4px;
-            color: var(--gold);
-        }
-
-        .brand-title span {
-            font-size: 12px;
-            color: var(--muted);
-        }
-
         .topbar-right {
             position: absolute;
             top: 20px;
@@ -487,7 +413,6 @@
             padding: 0 4px;
         }
 
-        /* Logo más grande con gorrito de Santa Claus real en SVG */
         .logo-badge-wrap {
             position: relative;
             display: inline-flex;
@@ -522,7 +447,6 @@
             display: block;
         }
 
-        /* Emblema de temporada (ej. 🥂 2027 en Año Nuevo) sobre logo y foto */
         .season-emblem-badge {
             display: none;
             position: absolute;
@@ -556,7 +480,6 @@
             box-shadow: 0 0 24px var(--season-glow);
         }
 
-        /* Tarjeta moderna y estilizada para usuarios gratuitos (nada austera) */
         body.tier-free #profileCard {
             border: 1.5px solid rgba(167, 139, 250, 0.45);
             background:
@@ -565,7 +488,6 @@
             box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14);
         }
 
-        /* Tarjeta VIP / Dueño de lujo (dorado/púrpura metálico + insignia) */
         body.tier-vip #profileCard,
         body.tier-owner #profileCard {
             border: 2.5px solid #f5b731;
@@ -594,7 +516,6 @@
             box-shadow: 0 0 12px rgba(245, 183, 49, 0.7);
         }
 
-        /* Caja de propósito y recordatorio de buen uso */
         .cw-mission-box {
             background: linear-gradient(135deg, rgba(124, 58, 237, 0.24), rgba(245, 183, 49, 0.12));
             border: 1.5px solid rgba(245, 183, 49, 0.55);
@@ -813,36 +734,6 @@
             font-size: 14px;
         }
 
-        /* Campo NIP secreto de 4 dígitos (asteriscos + ojito) */
-        .pin-field-wrap {
-            position: relative;
-            display: flex;
-            align-items: center;
-            margin-top: 6px;
-            margin-bottom: 12px;
-        }
-
-        .pin-field-wrap input {
-            margin: 0;
-            padding-right: 46px;
-            letter-spacing: 6px;
-            font-size: 18px;
-            font-weight: 800;
-            text-align: center;
-        }
-
-        .pin-eye-btn {
-            position: absolute;
-            right: 10px;
-            background: var(--bg-card-2);
-            border: 1px solid var(--border);
-            color: var(--gold);
-            border-radius: 9px;
-            padding: 5px 8px;
-            cursor: pointer;
-            font-size: 14px;
-        }
-
         .btn {
             background: linear-gradient(135deg, var(--gold), #e09b16);
             color: #140e02;
@@ -889,7 +780,6 @@
             flex-wrap: wrap;
         }
 
-        /* Flechas del carrusel en Explorar */
         .carousel-controls {
             display: flex;
             justify-content: space-between;
@@ -919,7 +809,6 @@
             gap: 10px;
         }
 
-        /* Marco rosado + etiqueta blanca para LIVEs */
         .carousel-slide.is-live-card {
             border: 2.5px solid var(--pink-live);
             box-shadow: 0 0 22px rgba(236, 72, 153, 0.45);
@@ -950,7 +839,6 @@
             background: #090611;
         }
 
-        /* Scroll de últimos 10 movimientos en vivo (Explorar) */
         .live-ticker-scroll {
             max-height: 195px;
             overflow-y: auto;
@@ -972,41 +860,12 @@
             justify-content: space-between;
             align-items: center;
             gap: 8px;
+            transition: opacity 0.35s ease, transform 0.35s ease;
         }
 
-        /* Dashboard ejecutivo con gráfica de dona (Panel Estadísticas) */
-        .donut-wrap {
-            display: flex;
-            align-items: center;
-            justify-content: space-around;
-            gap: 12px;
-            padding: 6px 0;
-        }
-
-        .donut-ring {
-            width: 112px;
-            height: 112px;
-            border-radius: 50%;
-            background: conic-gradient(#38bdf8 0% 45%, #f5b731 45% 80%, #a855f7 80% 100%);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            position: relative;
-            flex-shrink: 0;
-        }
-
-        .donut-hole {
-            width: 64px;
-            height: 64px;
-            border-radius: 50%;
-            background: #120d22;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            font-size: 11px;
-            font-weight: 800;
-            color: var(--text);
+        .live-ticker-item.fade-out {
+            opacity: 0;
+            transform: translateY(-4px);
         }
 
         .chart-grid {
@@ -1193,7 +1052,6 @@
      ===================================================================== -->
 
 <body data-season="navidad" class="tier-free">
-    <!-- Nieve / partículas cayendo suave (se activa en temporadas festivas) -->
     <div id="seasonParticlesLayer" class="snow-layer" aria-hidden="true">
         <span class="snowflake" style="left:6%;animation-duration:9s;animation-delay:0s;">❄</span>
         <span class="snowflake" style="left:18%;animation-duration:12s;animation-delay:2s;">❅</span>
@@ -1206,13 +1064,11 @@
 
     <div class="app-shell">
         <header id="topHeader" class="topbar" data-season-mark="NAVIDAD CW">
-            <!-- Tira de lucecitas alrededor de todo el marco superior -->
             <div class="frame-lights-strip" aria-hidden="true">
                 <span></span><span></span><span></span><span></span><span></span><span></span>
                 <span></span><span></span><span></span><span></span><span></span><span></span>
             </div>
 
-            <!-- Idioma (solo ES/EN) y campana fijados en la esquina superior derecha -->
             <div class="topbar-right">
                 <select id="langSelect" class="lang-select" onchange="setLanguage(this.value)" aria-label="Idioma">
                     <option value="es">ES</option>
@@ -1223,10 +1079,8 @@
                 </button>
             </div>
 
-            <!-- Logo grande y título centrados -->
             <div class="brand-center">
                 <div class="logo-badge-wrap">
-                    <!-- Gorrito de Santa Claus real en SVG sobre el logo grande -->
                     <svg class="santa-hat-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"
                         aria-hidden="true">
                         <path d="M10 38C14 14 34 8 52 22C42 22 36 28 36 38H10Z" fill="#dc2626" stroke="#991b1b"
@@ -1243,7 +1097,6 @@
             </div>
         </header>
 
-        <!-- Guirnalda con escarcha y lucecitas navideñas entre el encabezado y la tarjeta de perfil/Lordcito -->
         <div id="seasonGarland" class="season-garland" aria-hidden="true">
             <div class="frame-lights-strip" style="padding-bottom:2px;">
                 <span></span><span></span><span></span><span></span><span></span>
@@ -1254,11 +1107,10 @@
 
         <div id="globalSuccessBanner" class="success-banner" role="status" aria-live="polite"></div>
         <div id="globalErrorBanner" class="error-banner" role="alert" aria-live="assertive"></div>
-        <!-- ... existing code ... -->
 
 
         <!-- =================================================================
-             MÓDULO 3: SECCIONES (INICIO, SUBIR, EXPLORAR, VIP, PANELES)
+             MÓDULO 3: SECCIONES (INICIO, SUBIR, EXPLORAR, VIP, TIENDA, PANELES)
              ================================================================= -->
         <!-- INICIO -->
         <section id="sec-inicio" class="section active">
@@ -1526,21 +1378,13 @@
         <section id="sec-explorar" class="section">
             <div class="card gold-frame">
                 <h2>Explorar y apoyar (carrusel único)</h2>
-                <p style="font-size:12px;color:var(--muted);margin-top:4px;">
-                    Desliza el carrusel y pulsa <strong>Entrar</strong>. Solo si completas <strong>25s reales en
-                        pantalla</strong> se habilitan los botones de reporte.
-                </p>
-
-                <div id="unifiedCarouselList" class="unified-carousel" style="margin-top:12px;"></div>
-
-                <div class="list-item" style="margin-top:12px;">
-                    <div>
-                        <strong id="taskTitle">Selecciona una tarjeta del carrusel</strong>
-                        <div id="taskUrlDisplay" style="font-size:12px;color:var(--gold);word-break:break-all;"></div>
-                        <div id="taskStatus" style="font-size:12px;color:var(--muted);">Estado: Listo</div>
-                    </div>
-                    <button class="btn" onclick="startTaskTimer()">Entrar (25s)</button>
+                <div class="carousel-controls">
+                    <button type="button" class="btn secondary" onclick="stepExploreCarousel(-1)">◀</button>
+                    <strong id="exploreCounter" style="color:var(--gold);font-size:13px;">0 / 0</strong>
+                    <button type="button" class="btn secondary" onclick="stepExploreCarousel(1)">▶</button>
                 </div>
+
+                <div id="unifiedCarouselList" class="unified-carousel" style="margin-top:10px;"></div>
 
                 <div id="reportActions" style="display:none;margin-top:12px;">
                     <p style="font-size:13px;margin-bottom:8px;">25s completos: elige qué hiciste para notificar al
@@ -1550,24 +1394,40 @@
             </div>
 
             <div class="card gold-frame">
-                <h3>Anuncios Adsgram (Bloque 66186) + Diagnóstico</h3>
+                <h3>Anuncios Adsgram</h3>
                 <div class="list-item">
                     <div>
-                        <strong id="adgramSlotTitle">Anuncio Adsgram #1 • Bloque 66186</strong>
-                        <div style="font-size:12px;color:var(--muted);">Recompensa: +5 LC al completar visualización
-                        </div>
+                        <strong>Recompensa: +5 LC al completar visualización</strong>
                     </div>
-                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                        <button class="btn secondary" onclick="prevAdgram()">◀</button>
-                        <button class="btn" onclick="claimAdgram(this)">Ver y cobrar (+5 LC)</button>
-                        <button class="btn secondary" onclick="runAdsgramDiagnostic(this)">Probar diagnóstico</button>
-                        <button class="btn secondary" onclick="nextAdgram()">▶</button>
-                    </div>
+                    <button type="button" class="btn" onclick="claimAdgram(this)">Cobrar 5 LC</button>
                 </div>
-                <div id="adsgramDiagBox" class="diag-box">
-                    Estado Adsgram 66186: Pendiente de prueba. Pulsa "Ver y cobrar" o "Probar diagnóstico" para ver si
-                    arroja OK o error.
+                <div id="coinActivityRotator" class="live-ticker-scroll" aria-live="polite"></div>
+            </div>
+        </section>
+
+        <!-- TIENDA (STORE: MEMBRESÍA VIP Y BENEFICIOS PARA CANJEAR) -->
+        <section id="sec-tienda" class="section">
+            <div class="card gold-frame">
+                <h2>Tienda • Membresía VIP y beneficios</h2>
+                <div class="notice-warn" style="margin-top:10px;">
+                    <strong>Beneficios VIP:</strong><br>
+                    - <strong>30% de descuento</strong> en costos de publicación de video y seguimiento.<br>
+                    - <strong>+300 LC</strong> al confirmar compra VIP o canje con <strong>500 LC</strong>.<br>
+                    - Comisión VIP del <strong>25%</strong> (50% para quien refiere/creador y 50% para repartir entre
+                    referidos).<br>
+                    - Chat VIP para dudas, dar opiniones que mejoran el sistema, hablar directo contigo y dinámicas de
+                    comunidad.
                 </div>
+                <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;">
+                    <a href="https://vt.tiktok.com/ZS9a6NA4SJEAD-6AsR0/" target="_blank" rel="noopener noreferrer"
+                        class="btn" style="text-decoration:none;">Comprar VIP (+300 LC)</a>
+                    <button type="button" class="btn secondary" onclick="claimFreeVipWithLc(this)">Canjear VIP (500
+                        LC)</button>
+                </div>
+                <label style="margin-top:14px;">Subir captura de membresía (+300 LC al aprobar)</label>
+                <input id="storeVipProofFile" type="file" accept="image/*" />
+                <button type="button" class="btn" onclick="submitVipProof(this, 'storeVipProofFile')">Enviar comprobante
+                    VIP</button>
             </div>
         </section>
 
@@ -1591,7 +1451,7 @@
                 </div>
                 <label style="margin-top:14px;">Subir captura de membresía (+300 LC al aprobar)</label>
                 <input id="vipProofFile" type="file" accept="image/*" />
-                <button class="btn" onclick="submitVipProof(this)">Enviar comprobante VIP</button>
+                <button class="btn" onclick="submitVipProof(this, 'vipProofFile')">Enviar comprobante VIP</button>
             </div>
 
             <div class="card">
@@ -1600,32 +1460,6 @@
                     placeholder="Escribe tu duda u opinión para mejorar el sistema..." />
                 <button class="btn" onclick="sendVipChat(this)">Enviar al Chat VIP</button>
                 <div id="vipChatList" style="margin-top:10px;"></div>
-            </div>
-
-            <div class="card gold-frame">
-                <h3>Bloque de monetización (Adsgram, Enlace Extra, Catálogo y Video)</h3>
-                <label>Enlace de Adsgram (pega aquí el link que te arroje Adsgram)</label>
-                <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                    <input id="adgramLinkInput" type="url" placeholder="Pega aquí el enlace que te arroje Adsgram..."
-                        style="margin:0;flex:1;min-width:200px;" />
-                    <a id="adgramOpenBtn" href="#" onclick="return openConfiguredAdgram(event)" class="btn secondary"
-                        style="text-decoration:none;">Abrir Adsgram</a>
-                </div>
-
-                <label style="margin-top:12px;">Otro enlace de monetización (opcional)</label>
-                <input id="otherMonetLinkInput" type="url"
-                    placeholder="Pega aquí otro enlace de monetización si usas otra página..." />
-
-                <label style="margin-top:12px;">Título de vitrina promocional (estilo catálogo / promos)</label>
-                <input id="catalogTitleInput" type="text" placeholder="Ej. Promociones y ofertas destacadas" />
-                <label>Productos o promos en vitrina (separados por •)</label>
-                <input id="catalogItemsInput" type="text"
-                    placeholder="Ej. Audífonos TWS • Bocina Portátil • Cupón ML" />
-                <div id="catalogPreviewGrid" class="catalog-strip"></div>
-
-                <label style="margin-top:12px;">Enlace de video monetizable (opcional)</label>
-                <input id="monVideoUrlInput" type="url" placeholder="https://..." />
-                <button class="btn" onclick="saveMonetizationBlock(this)">Guardar bloque de monetización</button>
             </div>
 
             <div class="card">
@@ -1652,18 +1486,12 @@
                 <input id="promoCaptionInput" type="text" placeholder="Mensaje promocional" />
                 <button class="btn" onclick="savePromoAsset(this)">Actualizar imagen / videíto promocional</button>
             </div>
-
-            <div class="card">
-                <h3>Canje de cupones (Mercado Libre)</h3>
-                <input id="couponCodeInput" type="text" placeholder="Código de cupón Mercado Libre" />
-                <button class="btn" onclick="redeemCoupon(this)">Canjear cupón</button>
-            </div>
         </section>
 
-        <!-- PANELES -->
+        <!-- PANELES (ADMINISTRACIÓN) -->
         <section id="sec-roles" class="section">
             <div class="card gold-frame">
-                <h2>Paneles por rol, tu agencia, referidos, enlace TikTok y estadísticas</h2>
+                <h2>Administración • Paneles por rol, agencia, referidos y estadísticas</h2>
                 <div class="tabs" style="margin-top:10px;">
                     <button class="tab-btn active" onclick="setRoleTab('estadisticas', this)">Estadísticas</button>
                     <button class="tab-btn" onclick="setRoleTab('agencia', this)">Agencia / Referidos / Familia</button>
@@ -1772,6 +1600,34 @@
                     </div>
                     <input id="admValueInput" type="text" placeholder="Valor" />
                     <button class="btn" onclick="executeAdminOperation(this)">Ejecutar acción de Admin VIP</button>
+
+                    <div class="card gold-frame" style="margin-top:14px;">
+                        <h3>Bloque de monetización (Adsgram, Enlace Extra, Catálogo y Video)</h3>
+                        <label>Enlace de Adsgram (pega aquí el link que te arroje Adsgram)</label>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                            <input id="adgramLinkInput" type="url"
+                                placeholder="Pega aquí el enlace que te arroje Adsgram..."
+                                style="margin:0;flex:1;min-width:200px;" />
+                            <a id="adgramOpenBtn" href="#" onclick="return openConfiguredAdgram(event)"
+                                class="btn secondary" style="text-decoration:none;">Abrir Adsgram</a>
+                        </div>
+
+                        <label style="margin-top:12px;">Otro enlace de monetización (opcional)</label>
+                        <input id="otherMonetLinkInput" type="url"
+                            placeholder="Pega aquí otro enlace de monetización si usas otra página..." />
+
+                        <label style="margin-top:12px;">Título de vitrina promocional (estilo catálogo / promos)</label>
+                        <input id="catalogTitleInput" type="text" placeholder="Ej. Promociones y ofertas destacadas" />
+                        <label>Productos o promos en vitrina (separados por •)</label>
+                        <input id="catalogItemsInput" type="text"
+                            placeholder="Ej. Audífonos TWS • Bocina Portátil • Cupón ML" />
+                        <div id="catalogPreviewGrid" class="catalog-strip"></div>
+
+                        <label style="margin-top:12px;">Enlace de video monetizable (opcional)</label>
+                        <input id="monVideoUrlInput" type="url" placeholder="https://..." />
+                        <button class="btn" onclick="saveMonetizationBlock(this)">Guardar bloque de
+                            monetización</button>
+                    </div>
                 </div>
 
                 <div id="role-dueno" class="role-pane" style="display:none;">
@@ -1826,6 +1682,7 @@
             </div>
         </section>
     </div>
+
     <!-- =====================================================================
          MÓDULO 4: NAVEGACIÓN INFERIOR FIJA
          ===================================================================== -->
@@ -1836,8 +1693,7 @@
                 data-i18n="navUpload">Subir</span></button>
         <button type="button" class="nav-btn" onclick="switchNav('sec-explorar', this)">🧭<span
                 data-i18n="navExplore">Explorar</span></button>
-        <button type="button" class="nav-btn"
-            onclick="switchNav('sec-subir', this); setUploadTab('ventas', document.querySelector('#sec-subir .tab-btn:nth-child(2)'));">🛒<span
+        <button type="button" class="nav-btn" onclick="switchNav('sec-tienda', this)">🛒<span
                 data-i18n="navStore">Tienda</span></button>
         <button type="button" id="navVipBtn" class="nav-btn" style="display:none;"
             onclick="switchNav('sec-vip', this)">👑<span data-i18n="navVip">VIP</span></button>
@@ -1894,8 +1750,6 @@
                 couponTitle: "🎟️ Cobrar cupón",
                 couponDesc: "Ingresa tu código de cupón y pulsa Cobrar. Aquí mismo te confirmará si lo cobraste con éxito.",
                 couponBtn: "Cobrar",
-                exploreTitle: "Explorar y apoyar (carrusel único)",
-                adsTitle: "Anuncios Adsgram",
                 navHome: "Inicio",
                 navUpload: "Subir",
                 navExplore: "Explorar",
@@ -1907,8 +1761,6 @@
                 couponTitle: "🎟️ Redeem coupon",
                 couponDesc: "Enter your coupon code and press Redeem. Confirmation will appear right here.",
                 couponBtn: "Redeem",
-                exploreTitle: "Explore & support (single carousel)",
-                adsTitle: "Adsgram Ads",
                 navHome: "Home",
                 navUpload: "Upload",
                 navExplore: "Explore",
@@ -1952,7 +1804,6 @@
             salesUploadsUsed: 0,
             salesUploadsFreeLimit: 3,
             adsgramBlockId: ADSGRAM_BLOCK_ID,
-            adgramIndex: 0,
             currentTaskType: "video",
             currentTaskId: "video_101",
             currentTaskOwnerId: "0",
@@ -1965,6 +1816,7 @@
             promo: { title: "Promo Lordcito • Comunidad CW", media_type: "image", media_url: "/lordcito.png", caption: "Únete a Comunidad Wampira CW." },
             moves: [{ title: "Sesión iniciada", delta: "OK" }],
             liveTicker: [],
+            coinActivityFeed: [],
             notifications: [],
             uploads: [],
             allUploads: [],
@@ -1980,8 +1832,11 @@
 
         let adsgramController = null;
         let timerHandle = null;
-        let paidAdTimerInterval = null;
         let taskElapsedSec = 0;
+        let exploreCarouselIndex = 0;
+        let exploreCarouselItems = [];
+        let coinRotatorTimer = null;
+        let coinRotatorIndex = 0;
         const liveBannerCache = {};
 
         function applySeasonTheme(seasonKey) {
@@ -1991,16 +1846,12 @@
             document.body.setAttribute("data-season", key === "estandar" ? "none" : key);
             const meta = SEASON_META[key];
             const header = document.getElementById("topHeader");
-            const chip = document.getElementById("seasonChip");
             const garlandText = document.getElementById("seasonGarlandText");
             const sel = document.getElementById("seasonSelect");
             const topEmblem = document.getElementById("seasonEmblemBadge");
-            const profEmblem = document.getElementById("profileSeasonBadge");
             if (header) header.setAttribute("data-season-mark", meta.mark);
-            if (chip) chip.textContent = meta.label;
             if (garlandText) garlandText.textContent = meta.garland;
             if (topEmblem) topEmblem.textContent = meta.emblem;
-            if (profEmblem) profEmblem.textContent = meta.emblem;
             if (sel && document.activeElement !== sel) sel.value = key;
         }
 
@@ -2124,132 +1975,101 @@
         function showErrorBanner(msg) { const s = document.getElementById("globalSuccessBanner"); if (s) s.style.display = "none"; const b = document.getElementById("globalErrorBanner"); if (!b) return; b.textContent = "⚠️ " + msg; b.style.display = "block"; setTimeout(() => { b.style.display = "none"; }, 7000); }
         function openExternalUrl(url) { const c = sanitizeUrl(url, ""); if (!c || c === "#" || c.startsWith("blob:")) return; if (tgWebApp && tgWebApp.openLink) tgWebApp.openLink(c); else window.open(c, "_blank", "noopener,noreferrer"); }
 
-        function togglePinVisibility(inputId, btnEl) {
-            const inp = document.getElementById(inputId);
-            if (!inp) return;
-            const show = inp.type === "password";
-            inp.type = show ? "text" : "password";
-            if (btnEl) btnEl.textContent = show ? "🙈" : "👁️";
+        function getCoinActivityPool() {
+            const serverItems = Array.isArray(state.coinActivityFeed) ? state.coinActivityFeed : [];
+            const mappedServer = serverItems.map(ev => {
+                if (typeof ev === "string") return ev;
+                const user = ev.user || ev.tiktok_handle || ev.tg_id || "Usuario";
+                const action = ev.action || ev.title || ev.text || "movimiento";
+                const amount = ev.amount || ev.delta || "";
+                return `${user}: ${action}${amount ? ` (${amount})` : ""}`;
+            }).filter(Boolean);
+
+            const localItems = (state.liveTicker || []).map(it => it.text).filter(Boolean);
+            const combined = [...mappedServer, ...localItems];
+            return combined.length ? combined : [
+                "Membresía VIP: usuario canjeó 500 LC",
+                "Video: creador gastó LC al subir video",
+                "Seguimiento: apoyo registrado en perfil",
+                "LIVE: sala activa en Explorar",
+                "VIP: bono +300 LC acreditado"
+            ];
         }
 
-        async function saveWebPin(btnEl) {
-            await withButtonLock(btnEl, async () => {
-                const inp = document.getElementById("profilePinInput");
-                const pin = ((inp && inp.value) || "").replace(/\D/g, "").slice(0, 4);
-                if (pin.length !== 4) { showErrorBanner("Tu NIP secreto debe tener exactamente 4 dígitos."); return; }
-                safeStorageSet("cw_pin_" + state.userId, pin);
-                if (inp) { inp.value = ""; inp.type = "password"; }
-                showGreenBanner("✅ NIP de 4 dígitos guardado con éxito.");
-            });
+        function renderCoinActivityRotator() {
+            const box = document.getElementById("coinActivityRotator");
+            if (!box) return;
+            const pool = getCoinActivityPool();
+            const msg = pool[coinRotatorIndex % pool.length];
+            box.innerHTML = `<div class="live-ticker-item"><span>🪙 ${escapeHtml(msg)}</span><small style="color:var(--gold);flex-shrink:0;">EN VIVO</small></div>`;
         }
 
-        async function loginExistingAccount(btnEl) {
-            await withButtonLock(btnEl, async () => {
-                const idVal = ((document.getElementById("loginExistingId") && document.getElementById("loginExistingId").value) || "").trim();
-                const pinVal = ((document.getElementById("loginExistingPin") && document.getElementById("loginExistingPin").value) || "").replace(/\D/g, "").slice(0, 4);
-                if (!idVal) { showErrorBanner("Escribe tu ID numérico para entrar."); return; }
-                if (pinVal.length !== 4) { showErrorBanner("Escribe tu NIP secreto de 4 dígitos."); return; }
-                state.userId = idVal;
-                state.onboardingCompleted = true;
-                safeStorageSet(ONBOARD_CACHE_KEY, "1");
-                await syncFromServer();
-                showGreenBanner("✅ Sesión iniciada correctamente.");
-            });
+        function startCoinActivityRotator() {
+            renderCoinActivityRotator();
+            clearInterval(coinRotatorTimer);
+            coinRotatorTimer = setInterval(() => {
+                const box = document.getElementById("coinActivityRotator");
+                const item = box && box.querySelector(".live-ticker-item");
+                if (item) item.classList.add("fade-out");
+                setTimeout(() => {
+                    coinRotatorIndex += 1;
+                    renderCoinActivityRotator();
+                }, 280);
+            }, 3400);
         }
 
-        function scrollExploreCarousel(dir) {
+        function stepExploreCarousel(dir) {
+            if (!exploreCarouselItems.length) return;
+            exploreCarouselIndex = (exploreCarouselIndex + dir + exploreCarouselItems.length) % exploreCarouselItems.length;
+            renderExploreCarousel();
             const el = document.getElementById("unifiedCarouselList");
-            if (!el) return;
-            el.scrollBy({ left: dir * 320, behavior: "smooth" });
+            if (el) el.scrollTo({ left: exploreCarouselIndex * 332, behavior: "smooth" });
+        }
+
+        function renderExploreCarousel() {
+            const carouselEl = document.getElementById("unifiedCarouselList");
+            const counterEl = document.getElementById("exploreCounter");
+            if (!carouselEl) return;
+
+            const lives = (state.activeLives || []).filter(lv => !isOwnContentItem(lv)).map(x => ({ ...x, _kind: "live" }));
+            const uploads = (state.allUploads || []).filter(u => !isOwnContentItem(u)).map(u => ({ ...u, _kind: u.kind === "seguimiento" ? "seguimiento" : "video" }));
+            exploreCarouselItems = [...lives, ...uploads];
+
+            if (!exploreCarouselItems.length) {
+                exploreCarouselIndex = 0;
+                if (counterEl) counterEl.textContent = "0 / 0";
+                carouselEl.innerHTML = `<p style="font-size:13px;color:var(--muted);padding:12px;">Sin publicaciones de otros usuarios por ahora.</p>`;
+                return;
+            }
+
+            if (exploreCarouselIndex >= exploreCarouselItems.length) exploreCarouselIndex = 0;
+            if (counterEl) counterEl.textContent = `${exploreCarouselIndex + 1} / ${exploreCarouselItems.length}`;
+
+            carouselEl.innerHTML = "";
+            exploreCarouselItems.forEach((u, idx) => {
+                const isLive = u._kind === "live";
+                const slide = document.createElement("div");
+                slide.className = "carousel-slide" + (isLive ? " is-live-card" : "");
+                slide.style.outline = idx === exploreCarouselIndex ? "2px solid var(--gold)" : "none";
+                slide.innerHTML = `<div><span class="${isLive ? "live-badge-top" : "pill vip-on"}">${isLive ? "🔴 EN VIVO AHORA" : (u._kind === "seguimiento" ? "SEGUIMIENTO" : "VIDEO")}</span><img class="live-card-thumb" src="${isLive ? generateLiveNowImage(u.tiktok_handle || u.tg_id) : "/lordcito.png"}" alt="Preview" /><strong style="display:block;margin-top:8px;color:var(--gold);">${escapeHtml(u.title || u.notes || u.url || "Contenido")}</strong></div>`;
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "btn";
+                btn.textContent = "Entrar (25s)";
+                btn.addEventListener("click", () => {
+                    exploreCarouselIndex = idx;
+                    startTaskTimer(u.tg_id || 0, u.title || "Contenido", u.url || "", u._kind || "video");
+                });
+                slide.appendChild(btn);
+                carouselEl.appendChild(slide);
+            });
         }
 
         function addLiveTicker(text) {
             if (!state.liveTicker) state.liveTicker = [];
             state.liveTicker.unshift({ text, ts: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) });
             state.liveTicker = state.liveTicker.slice(0, 10);
-            renderLiveTicker();
-        }
-
-        function renderLiveTicker() {
-            const box = document.getElementById("liveTickerList");
-            if (!box) return;
-            const items = (state.liveTicker && state.liveTicker.length)
-                ? state.liveTicker
-                : [{ text: "Aún sin movimientos recientes en esta sesión.", ts: "--:--" }];
-            box.innerHTML = items.map(it =>
-                `<div class="live-ticker-item"><span>${escapeHtml(it.text)}</span><small style="color:var(--muted);flex-shrink:0;">${escapeHtml(it.ts)}</small></div>`
-            ).join("");
-        }
-
-        function startPaidAdTimer(btnEl) {
-            const status = document.getElementById("paidAdTimerStatus");
-            if (paidAdTimerInterval) clearInterval(paidAdTimerInterval);
-            let left = 25;
-            if (btnEl) btnEl.disabled = true;
-            if (status) status.textContent = `Reproduciendo anuncio... faltan ${left}s para acreditar tus LC.`;
-            paidAdTimerInterval = setInterval(() => {
-                left -= 1;
-                if (left > 0) {
-                    if (status) status.textContent = `Reproduciendo anuncio... faltan ${left}s para acreditar tus LC.`;
-                    return;
-                }
-                clearInterval(paidAdTimerInterval);
-                paidAdTimerInterval = null;
-                if (btnEl) btnEl.disabled = false;
-                if (status) status.textContent = "✅ ¡Anuncio completado! Recompensa acreditada.";
-                addLiveTicker("Completaste un anuncio pagado de la aplicación (25s).");
-                showGreenBanner("✅ Anuncio completado con éxito.");
-            }, 1000);
-        }
-
-        function updatePromoLivePreview() {
-            const frame = document.getElementById("promoMediaFrame");
-            const titleEl = document.getElementById("promoTitleLabel");
-            const capEl = document.getElementById("promoCaptionLabel");
-            const type = (document.getElementById("promoTypeSelect") && document.getElementById("promoTypeSelect").value) || "image";
-            const url = sanitizeUrl((document.getElementById("promoUrlInput") && document.getElementById("promoUrlInput").value) || "/lordcito.png", "/lordcito.png");
-            const title = (document.getElementById("promoTitleInput") && document.getElementById("promoTitleInput").value) || "Promo Lordcito • Comunidad CW";
-            const cap = (document.getElementById("promoCaptionInput") && document.getElementById("promoCaptionInput").value) || "";
-            if (titleEl) titleEl.textContent = title;
-            if (capEl) capEl.textContent = cap;
-            if (frame) {
-                frame.innerHTML = type === "video"
-                    ? `<video src="${escapeHtml(url)}" controls muted playsinline style="width:100%;max-height:240px;"></video>`
-                    : `<img src="${escapeHtml(url)}" onerror="this.onerror=null;this.src='/lordcito.png';" alt="Vista previa" style="width:100%;max-height:240px;object-fit:contain;" />`;
-            }
-            const paidImg = document.getElementById("paidAdPreviewImg");
-            const paidTitle = document.getElementById("paidAdTitleLabel");
-            const paidCap = document.getElementById("paidAdCaptionLabel");
-            if (paidImg && type === "image") paidImg.src = url;
-            if (paidTitle) paidTitle.textContent = title;
-            if (paidCap) paidCap.textContent = cap;
-        }
-
-        function handlePromoFileUpload(input) {
-            const file = input && input.files && input.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = () => {
-                const urlInp = document.getElementById("promoUrlInput");
-                const typeSel = document.getElementById("promoTypeSelect");
-                if (urlInp) urlInp.value = reader.result;
-                if (typeSel) typeSel.value = file.type.startsWith("video/") ? "video" : "image";
-                updatePromoLivePreview();
-                showGreenBanner("✅ Archivo cargado en vista previa.");
-            };
-            reader.readAsDataURL(file);
-        }
-
-        async function copyDbBackupJson() {
-            const box = document.getElementById("restoreDbInput");
-            const txt = (box && box.value) || "";
-            if (!txt.trim()) { showErrorBanner("Primero pulsa «Exportar respaldo JSON» para generar el código."); return; }
-            try {
-                await navigator.clipboard.writeText(txt);
-                showGreenBanner("✅ Respaldo JSON copiado al portapapeles con éxito.");
-            } catch (e) {
-                showErrorBanner("No se pudo copiar automáticamente; selecciona el texto y cópialo manualmente.");
-            }
+            renderCoinActivityRotator();
         }
 
         function getNextTaskItemForType(typeKey) {
@@ -2316,13 +2136,9 @@
         }
 
         function openAdminTab(btnEl) {
-            if (document.getElementById("sec-roles")) {
-                switchNav("sec-roles", btnEl);
-                const tabBtn = state.isOwner ? document.getElementById("tabOwnerBtn") : document.getElementById("tabAdminBtn");
-                setRoleTab(state.isOwner ? "dueno" : "admin", tabBtn);
-            } else {
-                switchNav("sec-vip", btnEl);
-            }
+            switchNav("sec-roles", btnEl);
+            const tabBtn = state.isOwner ? document.getElementById("tabOwnerBtn") : document.getElementById("tabAdminBtn");
+            setRoleTab(state.isOwner ? "dueno" : "admin", tabBtn);
         }
 
         function openNotifications() { switchNav("sec-inicio", document.querySelector(".nav-btn")); const box = document.getElementById("notificationsBox"); if (box) box.scrollIntoView({ behavior: "smooth" }); }
@@ -2332,23 +2148,17 @@
         function openConfiguredAdgram(ev) { const u = sanitizeUrl(state.monetization && state.monetization.adgram_url, ""); if (!u) { if (ev) ev.preventDefault(); showErrorBanner("Primero guarda tu enlace de Adsgram."); return false; } return true; }
         async function saveMonetizationBlock(btnEl) { await withButtonLock(btnEl, async () => { const { res, data } = await apiFetch("/api/monetization/save", { method: "POST", body: JSON.stringify({ tg_id: Number(state.userId), adsgram_block_id: getActiveAdsgramBlockId(), adgram_url: document.getElementById("adgramLinkInput").value.trim(), other_monet_url: document.getElementById("otherMonetLinkInput").value.trim(), promo_catalog_title: document.getElementById("catalogTitleInput").value.trim() || "Ofertas Destacadas Estilo Catálogo", promo_catalog_items: document.getElementById("catalogItemsInput").value.trim() || state.monetization.promo_catalog_items, video_ad_url: document.getElementById("monVideoUrlInput").value.trim() }) }); if (res.ok && data && data.ok) { await syncFromServer(); showGreenBanner("✅ Bloque guardado."); } }); }
         async function savePromoAsset(btnEl) { await withButtonLock(btnEl, async () => { const { res, data } = await apiFetch("/api/promo/update", { method: "POST", body: JSON.stringify({ tg_id: Number(state.userId), title: document.getElementById("promoTitleInput").value.trim() || "Promo Lordcito", media_type: document.getElementById("promoTypeSelect").value, media_url: document.getElementById("promoUrlInput").value.trim() || "/lordcito.png", caption: document.getElementById("promoCaptionInput").value.trim() || state.promo.caption }) }); if (res.ok && data && data.ok) { await syncFromServer(); showGreenBanner("✅ Promoción actualizada."); } }); }
-        async function claimFreeVipWithLc(btnEl) { await withButtonLock(btnEl, async () => { const { res, data } = await apiFetch("/api/vip/claim-free", { method: "POST", body: JSON.stringify({ tg_id: Number(state.userId) }) }); if (!res.ok || !data || !data.ok) { showErrorBanner((data && data.error) || "Faltan LC."); return; } await syncFromServer(); showGreenBanner(data.message || "✅ VIP canjeado."); }); }
+        async function claimFreeVipWithLc(btnEl) { await withButtonLock(btnEl, async () => { const { res, data } = await apiFetch("/api/vip/claim-free", { method: "POST", body: JSON.stringify({ tg_id: Number(state.userId) }) }); if (!res.ok || !data || !data.ok) { showErrorBanner((data && data.error) || "Faltan LC."); return; } addLiveTicker("Canje de membresía VIP (500 LC)"); await syncFromServer(); showGreenBanner(data.message || "✅ VIP canjeado."); }); }
         async function sendVipChat(btnEl) { await withButtonLock(btnEl, async () => { const m = document.getElementById("vipChatInput").value.trim(); if (!m) return; await apiFetch("/api/vip/chat/send", { method: "POST", body: JSON.stringify({ tg_id: Number(state.userId), message: m }) }); document.getElementById("vipChatInput").value = ""; await syncFromServer(); }); }
         function showUploadChannelResult(data) { const b = document.getElementById("uploadChannelResult"); if (!b) return; b.className = "diag-box ok"; b.style.display = "block"; b.innerHTML = `✅ Subido con éxito en <strong>${escapeHtml(data.target_channel_name || "el canal")}</strong>.`; }
         async function submitSalesOrCoupon(btnEl) { await withButtonLock(btnEl, async () => { const kind = document.getElementById("salesKindSelect").value; const title = document.getElementById("salesTitle").value.trim(); const description = document.getElementById("salesDesc").value.trim(); const url = document.getElementById("salesUrl").value.trim(); const { res, data } = await apiFetch("/api/uploads/create", { method: "POST", body: JSON.stringify({ tg_id: Number(state.userId), kind, subtype: "tiktok_shop_y_mercado_libre", title, description, url, notes: description || title }) }); if (!res.ok || !data || !data.ok) { showErrorBanner((data && data.error) || "Error."); return; } showUploadChannelResult(data); addLiveTicker(`${state.tiktokDisplayName || state.handle} publicó ${title || kind}.`); await syncFromServer(); }); }
-        async function submitUpload(kind, btnEl) { await withButtonLock(btnEl, async () => { const payload = kind === "videos" ? { kind, subtype: document.getElementById("videoSubtype").value, title: document.getElementById("videoTitle").value.trim(), description: document.getElementById("videoDesc").value.trim(), url: document.getElementById("videoUrl").value.trim() } : kind === "seguimiento" ? { kind, url: document.getElementById("followUrl").value.trim(), notes: document.getElementById("followDesc").value.trim() } : { kind, url: document.getElementById("liveUrl").value.trim(), target_id: document.getElementById("liveTargetId").value.trim(), subtype: document.getElementById("liveModeSelect").value, vip_broadcast_once: document.getElementById("liveModeSelect").value === "vip_once" }; const { res, data } = await apiFetch("/api/uploads/create", { method: "POST", body: JSON.stringify({ tg_id: Number(state.userId), ...payload }) }); if (!res.ok || !data || !data.ok) { showErrorBanner((data && data.error) || "Error."); return; } showUploadChannelResult(data); addLiveTicker(`${state.tiktokDisplayName || state.handle} subió un ${kind}.`); await syncFromServer(); }); }
-
-        function setTimerText(msg) {
-            const el = document.getElementById("activeTimerStatus") || document.getElementById("taskStatus");
-            if (el) el.textContent = msg;
-        }
+        async function submitUpload(kind, btnEl) { await withButtonLock(btnEl, async () => { const payload = kind === "videos" ? { kind, subtype: document.getElementById("videoSubtype").value, title: document.getElementById("videoTitle").value.trim(), description: document.getElementById("videoDesc").value.trim(), url: document.getElementById("videoUrl").value.trim() } : kind === "seguimiento" ? { kind, url: document.getElementById("followUrl").value.trim(), notes: document.getElementById("followDesc").value.trim() } : { kind, url: document.getElementById("liveUrl").value.trim(), target_id: document.getElementById("liveTargetId").value.trim(), subtype: document.getElementById("liveModeSelect").value, vip_broadcast_once: document.getElementById("liveModeSelect").value === "vip_once" }; const { res, data } = await apiFetch("/api/uploads/create", { method: "POST", body: JSON.stringify({ tg_id: Number(state.userId), ...payload }) }); if (!res.ok || !data || !data.ok) { showErrorBanner((data && data.error) || "Error."); return; } showUploadChannelResult(data); addLiveTicker(`${state.tiktokDisplayName || state.handle} subió un ${kind} (uso de LC).`); await syncFromServer(); }); }
 
         function pauseOrResetTaskIfLeft() {
             if (!timerHandle) return;
             clearInterval(timerHandle); timerHandle = null; taskElapsedSec = 0;
             const rep = document.getElementById("reportActions");
             if (rep) rep.style.display = "none";
-            setTimerText("Saliste antes de los 25s. Pulsa Entrar de nuevo.");
         }
         document.addEventListener("visibilitychange", () => { if (document.hidden) pauseOrResetTaskIfLeft(); });
         window.addEventListener("blur", pauseOrResetTaskIfLeft);
@@ -2372,12 +2182,10 @@
             openExternalUrl(u);
             taskElapsedSec = 0;
             let left = 25;
-            setTimerText(`Apoyando "${itemLabel || f.title}"... faltan ${left}s.`);
             clearInterval(timerHandle);
             timerHandle = setInterval(() => {
                 if (document.hidden) { pauseOrResetTaskIfLeft(); return; }
                 left -= 1; taskElapsedSec += 1;
-                setTimerText(left > 0 ? `Faltan ${left}s...` : "✅ ¡25s completos! Elige qué hiciste.");
                 if (left <= 0) {
                     clearInterval(timerHandle); timerHandle = null;
                     const rep = document.getElementById("reportActions");
@@ -2409,7 +2217,7 @@
                 if (!c) { showErrorBanner("El anuncio Adsgram aún no está disponible."); return; }
                 try {
                     await c.show();
-                    addLiveTicker(`${state.tiktokDisplayName || state.handle} vio un anuncio Adsgram (+5 LC).`);
+                    addLiveTicker(`${state.tiktokDisplayName || state.handle} cobró anuncio Adsgram (+5 LC).`);
                     await syncFromServer();
                     showGreenBanner("✅ Anuncio completado (+5 LC).");
                 } catch (e) {
@@ -2418,8 +2226,18 @@
             });
         }
 
-        async function submitVipProof(btnEl) { await withButtonLock(btnEl, async () => { const f = document.getElementById("vipProofFile").files[0]; const proofUrl = f ? await uploadImageFile(f) : ""; await apiFetch("/api/notifications/create", { method: "POST", body: JSON.stringify({ text: "Comprobante VIP de " + state.handle, notif_type: "vip_proof", actor_tg_id: Number(state.userId), reward_lc: state.vipPurchaseBonusLc, proof_url: proofUrl }) }); showGreenBanner("✅ Comprobante enviado."); await syncFromServer(); }); }
-        async function redeemCoupon(btnEl) { await withButtonLock(btnEl, async () => { const code = document.getElementById("couponCodeInput").value.trim(); if (!code) return; await apiFetch("/api/uploads/create", { method: "POST", body: JSON.stringify({ tg_id: Number(state.userId), kind: "cupon", subtype: "mercado_libre", notes: "Cupón ML: " + code }) }); await syncFromServer(); }); }
+        async function submitVipProof(btnEl, inputId = "vipProofFile") {
+            await withButtonLock(btnEl, async () => {
+                const inp = document.getElementById(inputId);
+                const f = inp && inp.files && inp.files[0];
+                const proofUrl = f ? await uploadImageFile(f) : "";
+                await apiFetch("/api/notifications/create", { method: "POST", body: JSON.stringify({ text: "Comprobante VIP de " + state.handle, notif_type: "vip_proof", actor_tg_id: Number(state.userId), reward_lc: state.vipPurchaseBonusLc, proof_url: proofUrl }) });
+                addLiveTicker(`Comprobante VIP enviado (+${state.vipPurchaseBonusLc} LC al aprobar)`);
+                showGreenBanner("✅ Comprobante enviado.");
+                await syncFromServer();
+            });
+        }
+
         async function updateSplitMode() {
             const sel = document.getElementById("splitModeSelect");
             const mode = (sel && sel.value) || state.splitMode || "rendimiento";
@@ -2489,6 +2307,7 @@
                 state.notifications = data.notifications || []; state.uploads = (data.uploads || []).filter(u => !isOwnContentItem(u));
                 state.allUploads = data.all_uploads || []; state.activeLives = (data.active_lives || []).filter(lv => !isOwnContentItem(lv));
                 state.usersDirectory = data.users_directory || []; state.vipChat = data.vip_chat || [];
+                state.coinActivityFeed = data.coin_activity || data.global_coin_activity || data.recent_coin_moves || [];
                 if (data.economy) { state.circulatingLc = data.economy.circulating_lc || 0; state.vipFreeGoalLc = data.economy.vip_free_goal_lc || 500; }
                 if (data.referrals) { state.referralsCount = data.referrals.count || 0; state.splitMode = data.referrals.split_mode || "rendimiento"; state.referralMessages = data.referrals.messages || []; }
                 if (data.monetization) state.monetization = data.monetization;
@@ -2527,15 +2346,6 @@
                 const k = el.getAttribute("data-i18n");
                 if (dict[k]) el.textContent = dict[k];
             });
-
-            const langPack = I18N[state.lang] || I18N.es;
-            const headerSub = document.getElementById("headerSubtitle");
-            if (headerSub) headerSub.textContent = `${state.agencyName} • ${langPack.subtitleSuffix}`;
-            const identityLabel = state.officialId ? `${state.handle} • ID ${state.officialId}` : `${state.handle} • ID ${state.userId}`;
-            const headerTag = document.getElementById("headerUserIdTag");
-            const topIdEl = document.getElementById("userTopIdentity");
-            if (headerTag) headerTag.textContent = identityLabel;
-            if (topIdEl) topIdEl.textContent = `ID / @usuario: ${identityLabel}`;
 
             setOnboardingCardVisible(!state.onboardingCompleted);
 
@@ -2579,23 +2389,7 @@
             const bellBtn = document.getElementById("bellBtn");
             if (bellBtn) bellBtn.classList.toggle("has-pending", notifCount > 0);
 
-            const carouselEl = document.getElementById("unifiedCarouselList");
-            if (carouselEl) {
-                const items = [...(state.activeLives || []).map(x => ({ ...x, _kind: "live" })), ...(state.allUploads || []).filter(u => !isOwnContentItem(u))];
-                carouselEl.innerHTML = items.length ? "" : `<p style="font-size:13px;color:var(--muted);padding:12px;">Sin publicaciones de otros usuarios por ahora.</p>`;
-                items.forEach(u => {
-                    const isLive = u._kind === "live";
-                    const slide = document.createElement("div");
-                    slide.className = "carousel-slide" + (isLive ? " is-live-card" : "");
-                    slide.innerHTML = `<div><span class="${isLive ? "live-badge-top" : "pill vip-on"}">${isLive ? "🔴 EN VIVO AHORA" : "APOYO"}</span><img class="live-card-thumb" src="${isLive ? generateLiveNowImage(u.tiktok_handle || u.tg_id) : "/lordcito.png"}" alt="Preview" /><strong style="display:block;margin-top:8px;color:var(--gold);">${escapeHtml(u.title || u.notes || u.url || "Contenido")}</strong></div>`;
-                    const btn = document.createElement("button");
-                    btn.type = "button";
-                    btn.className = "btn"; btn.textContent = "Entrar (25s)";
-                    btn.addEventListener("click", () => startTaskTimer(u.tg_id || 0, u.title || "Contenido", u.url || "", u._kind || "video"));
-                    slide.appendChild(btn);
-                    carouselEl.appendChild(slide);
-                });
-            }
+            renderExploreCarousel();
 
             const notifList = document.getElementById("notificationsList");
             if (notifList) notifList.innerHTML = notifCount ? state.notifications.map(n => `<div class="list-item"><span>${escapeHtml(n.text)}</span><div style="display:flex;gap:6px;"><button type="button" class="btn approve" onclick="resolveNotification(${Number(n.id)},true,this)">Aprobar</button><button type="button" class="btn reject" onclick="resolveNotification(${Number(n.id)},false,this)">No aprobar</button></div></div>`).join("") : `<p style="font-size:13px;color:var(--muted);">Sin notificaciones pendientes.</p>`;
@@ -2606,11 +2400,12 @@
             setText("ownerTotalUsers", state.totalUsers);
             setText("ownerTotalLc", state.circulatingLc);
             setText("ownerAlertsCount", state.alertsCount);
-            renderLiveTicker();
+            renderCoinActivityRotator();
         }
 
         toggleOnboardingFields();
         renderAll();
+        startCoinActivityRotator();
         syncFromServer();
     </script>
 </body>
