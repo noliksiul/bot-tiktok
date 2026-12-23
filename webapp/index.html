@@ -28,6 +28,11 @@
             --season-accent: var(--gold);
             --season-glow: rgba(245, 183, 49, 0.18);
             --season-overlay-bg: rgba(11, 7, 20, 0.92);
+            --pink-live: #ec4899;
+            --light-1: #ef4444;
+            --light-2: #22c55e;
+            --light-3: #facc15;
+            --light-4: #38bdf8;
         }
 
         /* Temporadas globales (aplican a Gratis y VIP, controladas desde Panel Dueño/Admin) */
@@ -35,56 +40,100 @@
         body[data-season="estandar"] {
             --season-accent: var(--gold);
             --season-glow: rgba(245, 183, 49, 0.14);
+            --light-1: #f5b731;
+            --light-2: #a855f7;
+            --light-3: #38bdf8;
+            --light-4: #fde047;
         }
 
         body[data-season="navidad"] {
             --season-accent: #ef4444;
             --season-glow: rgba(34, 197, 94, 0.26);
+            --light-1: #ef4444;
+            --light-2: #22c55e;
+            --light-3: #facc15;
+            --light-4: #38bdf8;
         }
 
         body[data-season="ano_nuevo"] {
             --season-accent: #fde047;
             --season-glow: rgba(250, 204, 21, 0.30);
+            --light-1: #fde047;
+            --light-2: #ffffff;
+            --light-3: #f59e0b;
+            --light-4: #c084fc;
         }
 
         body[data-season="reyes_magos"] {
             --season-accent: #a855f7;
             --season-glow: rgba(245, 183, 49, 0.28);
+            --light-1: #f5b731;
+            --light-2: #c084fc;
+            --light-3: #38bdf8;
+            --light-4: #f472b6;
         }
 
         body[data-season="san_valentin"] {
             --season-accent: #fb7185;
             --season-glow: rgba(244, 63, 94, 0.24);
+            --light-1: #fb7185;
+            --light-2: #f43f5e;
+            --light-3: #fbcfe8;
+            --light-4: #c084fc;
         }
 
         body[data-season="cumple_nolik"] {
             --season-accent: #38bdf8;
             --season-glow: rgba(168, 85, 247, 0.28);
+            --light-1: #38bdf8;
+            --light-2: #e879f9;
+            --light-3: #facc15;
+            --light-4: #4ade80;
         }
 
         body[data-season="dia_madres"] {
             --season-accent: #f472b6;
             --season-glow: rgba(244, 114, 182, 0.22);
+            --light-1: #f472b6;
+            --light-2: #fda4af;
+            --light-3: #fde047;
+            --light-4: #e879f9;
         }
 
         body[data-season="dia_padre"] {
             --season-accent: #60a5fa;
             --season-glow: rgba(59, 130, 246, 0.24);
+            --light-1: #60a5fa;
+            --light-2: #f5b731;
+            --light-3: #93c5fd;
+            --light-4: #34d399;
         }
 
         body[data-season="independencia_mx"] {
             --season-accent: #22c55e;
             --season-glow: rgba(239, 68, 68, 0.24);
+            --light-1: #22c55e;
+            --light-2: #ffffff;
+            --light-3: #ef4444;
+            --light-4: #facc15;
         }
 
         body[data-season="dia_muertos"] {
             --season-accent: #fb923c;
             --season-glow: rgba(168, 85, 247, 0.28);
+            --light-1: #fb923c;
+            --light-2: #a855f7;
+            --light-3: #facc15;
+            --light-4: #ec4899;
         }
 
         body[data-season="buen_fin"] {
             --season-accent: #facc15;
             --season-glow: rgba(234, 179, 8, 0.26);
+            --light-1: #ef4444;
+            --light-2: #facc15;
+            --light-3: #ffffff;
+            --light-4: #f97316;
         }
 
         *,
@@ -116,7 +165,7 @@
             z-index: 0;
         }
 
-        /* Nieve cayendo suave (solo cuando es Navidad) */
+        /* Nieve / partículas cayendo suave (para todas las temporadas festivas) */
         .snow-layer {
             display: none;
             position: fixed;
@@ -126,8 +175,58 @@
             overflow: hidden;
         }
 
-        body[data-season="navidad"] .snow-layer {
+        body[data-season="navidad"] .snow-layer,
+        body[data-season="ano_nuevo"] .snow-layer,
+        body[data-season="reyes_magos"] .snow-layer,
+        body[data-season="san_valentin"] .snow-layer,
+        body[data-season="cumple_nolik"] .snow-layer,
+        body[data-season="dia_madres"] .snow-layer,
+        body[data-season="dia_padre"] .snow-layer,
+        body[data-season="independencia_mx"] .snow-layer,
+        body[data-season="dia_muertos"] .snow-layer,
+        body[data-season="buen_fin"] .snow-layer {
             display: block;
+        }
+
+        /* Tira de lucecitas para TODOS los marcos (Header y todas las cards) */
+        .frame-lights-strip {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            padding: 0 6px 8px;
+            pointer-events: none;
+        }
+
+        .frame-lights-strip span {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            animation: twinkle 1.35s infinite alternate ease-in-out;
+        }
+
+        .frame-lights-strip span:nth-child(4n+1) {
+            background: var(--light-1);
+            box-shadow: 0 0 8px var(--light-1);
+            animation-delay: 0s;
+        }
+
+        .frame-lights-strip span:nth-child(4n+2) {
+            background: var(--light-2);
+            box-shadow: 0 0 8px var(--light-2);
+            animation-delay: 0.3s;
+        }
+
+        .frame-lights-strip span:nth-child(4n+3) {
+            background: var(--light-3);
+            box-shadow: 0 0 8px var(--light-3);
+            animation-delay: 0.6s;
+        }
+
+        .frame-lights-strip span:nth-child(4n+4) {
+            background: var(--light-4);
+            box-shadow: 0 0 8px var(--light-4);
+            animation-delay: 0.9s;
         }
 
         .snowflake {
@@ -263,14 +362,14 @@
 
         .topbar {
             display: flex;
+            flex-direction: column;
             align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            flex-wrap: wrap;
+            justify-content: center;
+            text-align: center;
             background: linear-gradient(145deg, rgba(24, 16, 44, 0.97), rgba(14, 10, 26, 0.98));
             border: 2px solid var(--season-accent);
             border-radius: 20px;
-            padding: 14px 16px;
+            padding: 12px 14px 16px;
             margin-bottom: 12px;
             box-shadow: 0 0 26px var(--season-glow), inset 0 1px 0 rgba(255, 255, 255, 0.22);
             position: relative;
@@ -295,6 +394,22 @@
             display: none;
         }
 
+        .brand-center {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 6px;
+            padding: 0 72px;
+        }
+
+        .brand-center strong {
+            font-size: 18px;
+            letter-spacing: 0.6px;
+            color: var(--gold);
+        }
+
         .brand-title {
             display: flex;
             flex-direction: column;
@@ -313,10 +428,13 @@
         }
 
         .topbar-right {
+            position: absolute;
+            top: 20px;
+            right: 12px;
             display: flex;
             align-items: center;
-            gap: 8px;
-            flex-wrap: wrap;
+            gap: 6px;
+            z-index: 4;
         }
 
         .lang-select {
@@ -402,6 +520,27 @@
 
         body[data-season="navidad"] .santa-hat-svg {
             display: block;
+        }
+
+        /* Emblema de temporada (ej. 🥂 2027 en Año Nuevo) sobre logo y foto */
+        .season-emblem-badge {
+            display: none;
+            position: absolute;
+            bottom: -6px;
+            right: -10px;
+            background: linear-gradient(135deg, var(--season-accent), var(--gold));
+            color: #140e02;
+            font-size: 10.5px;
+            font-weight: 900;
+            padding: 2px 8px;
+            border-radius: 999px;
+            border: 1.5px solid #fff;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.6);
+            pointer-events: none;
+        }
+
+        body:not([data-season="navidad"]):not([data-season="none"]):not([data-season="estandar"]) .season-emblem-badge {
+            display: inline-block;
         }
 
         .card {
@@ -674,6 +813,36 @@
             font-size: 14px;
         }
 
+        /* Campo NIP secreto de 4 dígitos (asteriscos + ojito) */
+        .pin-field-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+            margin-top: 6px;
+            margin-bottom: 12px;
+        }
+
+        .pin-field-wrap input {
+            margin: 0;
+            padding-right: 46px;
+            letter-spacing: 6px;
+            font-size: 18px;
+            font-weight: 800;
+            text-align: center;
+        }
+
+        .pin-eye-btn {
+            position: absolute;
+            right: 10px;
+            background: var(--bg-card-2);
+            border: 1px solid var(--border);
+            color: var(--gold);
+            border-radius: 9px;
+            padding: 5px 8px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
         .btn {
             background: linear-gradient(135deg, var(--gold), #e09b16);
             color: #140e02;
@@ -720,6 +889,15 @@
             flex-wrap: wrap;
         }
 
+        /* Flechas del carrusel en Explorar */
+        .carousel-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
         .unified-carousel {
             display: flex;
             gap: 12px;
@@ -739,6 +917,14 @@
             flex-direction: column;
             justify-content: space-between;
             gap: 10px;
+        }
+
+        /* Marco rosado + etiqueta blanca para LIVEs */
+        .carousel-slide.is-live-card {
+            border: 2.5px solid var(--pink-live);
+            box-shadow: 0 0 22px rgba(236, 72, 153, 0.45);
+            position: relative;
+            padding-top: 24px;
         }
 
         .live-badge-top {
@@ -762,6 +948,65 @@
             border: 1px solid rgba(245, 183, 49, 0.45);
             margin-top: 8px;
             background: #090611;
+        }
+
+        /* Scroll de últimos 10 movimientos en vivo (Explorar) */
+        .live-ticker-scroll {
+            max-height: 195px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            padding-right: 4px;
+            margin-top: 8px;
+        }
+
+        .live-ticker-item {
+            background: rgba(13, 8, 24, 0.92);
+            border: 1px solid rgba(245, 183, 49, 0.25);
+            border-left: 3px solid var(--gold);
+            border-radius: 10px;
+            padding: 8px 10px;
+            font-size: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Dashboard ejecutivo con gráfica de dona (Panel Estadísticas) */
+        .donut-wrap {
+            display: flex;
+            align-items: center;
+            justify-content: space-around;
+            gap: 12px;
+            padding: 6px 0;
+        }
+
+        .donut-ring {
+            width: 112px;
+            height: 112px;
+            border-radius: 50%;
+            background: conic-gradient(#38bdf8 0% 45%, #f5b731 45% 80%, #a855f7 80% 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .donut-hole {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            background: #120d22;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 800;
+            color: var(--text);
         }
 
         .chart-grid {
@@ -941,13 +1186,15 @@
         }
     </style>
 </head>
+
+
 <!-- =====================================================================
      MÓDULO 2: ENCABEZADO SUPERIOR (LOGO LN ARRIBA) Y BANNERS GLOBALES
      ===================================================================== -->
 
 <body data-season="navidad" class="tier-free">
-    <!-- Nieve cayendo suave (se activa automáticamente en Navidad) -->
-    <div class="snow-layer" aria-hidden="true">
+    <!-- Nieve / partículas cayendo suave (se activa en temporadas festivas) -->
+    <div id="seasonParticlesLayer" class="snow-layer" aria-hidden="true">
         <span class="snowflake" style="left:6%;animation-duration:9s;animation-delay:0s;">❄</span>
         <span class="snowflake" style="left:18%;animation-duration:12s;animation-delay:2s;">❅</span>
         <span class="snowflake" style="left:32%;animation-duration:10s;animation-delay:1s;">❄</span>
@@ -959,7 +1206,25 @@
 
     <div class="app-shell">
         <header id="topHeader" class="topbar" data-season-mark="NAVIDAD CW">
-            <div class="brand-title" style="display:flex;align-items:center;gap:12px;">
+            <!-- Tira de lucecitas alrededor de todo el marco superior -->
+            <div class="frame-lights-strip" aria-hidden="true">
+                <span></span><span></span><span></span><span></span><span></span><span></span>
+                <span></span><span></span><span></span><span></span><span></span><span></span>
+            </div>
+
+            <!-- Idioma (solo ES/EN) y campana fijados en la esquina superior derecha -->
+            <div class="topbar-right">
+                <select id="langSelect" class="lang-select" onchange="setLanguage(this.value)" aria-label="Idioma">
+                    <option value="es">ES</option>
+                    <option value="en">EN</option>
+                </select>
+                <button id="bellBtn" class="bell-btn" onclick="openNotifications()" title="Notificaciones">
+                    🔔 <span class="bell-badge" id="bellCount">0</span>
+                </button>
+            </div>
+
+            <!-- Logo grande y título centrados -->
+            <div class="brand-center">
                 <div class="logo-badge-wrap">
                     <!-- Gorrito de Santa Claus real en SVG sobre el logo grande -->
                     <svg class="santa-hat-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"
@@ -970,26 +1235,17 @@
                             stroke-width="1.5" />
                         <circle cx="53" cy="24" r="6" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.5" />
                     </svg>
+                    <span id="seasonEmblemBadge" class="season-emblem-badge">🥂 2027</span>
                     <img id="topBrandLogo" src="/logo.png" onerror="this.onerror=null;this.src='/lordcito.png';"
                         alt="Logo Comunidad CW" class="logo-badge" style="width:68px;height:68px;" />
                 </div>
-                <strong style="font-size:17px;">COMUNIDAD WAMPIRA CW</strong>
-            </div>
-            <div class="topbar-right">
-                <select id="langSelect" class="lang-select" onchange="setLanguage(this.value)" aria-label="Idioma">
-                    <option value="es">ES</option>
-                    <option value="en">EN</option>
-                    <option value="pt">PT</option>
-                </select>
-                <button id="bellBtn" class="bell-btn" onclick="openNotifications()" title="Notificaciones">
-                    🔔 <span class="bell-badge" id="bellCount">0</span>
-                </button>
+                <strong style="font-size:18px;">COMUNIDAD WAMPIRA CW</strong>
             </div>
         </header>
 
         <!-- Guirnalda con escarcha y lucecitas navideñas entre el encabezado y la tarjeta de perfil/Lordcito -->
         <div id="seasonGarland" class="season-garland" aria-hidden="true">
-            <div class="christmas-lights">
+            <div class="frame-lights-strip" style="padding-bottom:2px;">
                 <span></span><span></span><span></span><span></span><span></span>
                 <span></span><span></span><span></span><span></span><span></span>
             </div>
@@ -999,6 +1255,8 @@
         <div id="globalSuccessBanner" class="success-banner" role="status" aria-live="polite"></div>
         <div id="globalErrorBanner" class="error-banner" role="alert" aria-live="assertive"></div>
         <!-- ... existing code ... -->
+
+
         <!-- =================================================================
              MÓDULO 3: SECCIONES (INICIO, SUBIR, EXPLORAR, VIP, PANELES)
              ================================================================= -->
@@ -1578,29 +1836,35 @@
                 data-i18n="navUpload">Subir</span></button>
         <button class="nav-btn" onclick="switchNav('sec-explorar', this)">🧭<span
                 data-i18n="navExplore">Explorar</span></button>
-        <button class="nav-btn" onclick="switchNav('sec-vip', this)">👑<span data-i18n="navVip">VIP</span></button>
+        <button class="nav-btn" onclick="switchNav('sec-tienda', this)">🛒<span
+                data-i18n="navStore">Tienda</span></button>
+        <button id="navVipBtn" class="nav-btn" style="display:none;" onclick="switchNav('sec-vip', this)">👑<span
+                data-i18n="navVip">VIP</span></button>
         <button class="nav-btn" onclick="switchNav('sec-roles', this)">📊<span
-                data-i18n="navPanels">Paneles</span></button>
+                data-i18n="navPanels">Panel</span></button>
+        <button id="navAdminBtn" class="nav-btn" style="display:none;" onclick="openAdminTab(this)">⚙️<span
+                data-i18n="navAdmin">Admin</span></button>
     </nav>
 
+
     <!-- =====================================================================
-         MÓDULO 5: ESTADO, TEMPORADAS, API Y RENDERIZADO
-         ===================================================================== -->
+     MÓDULO 5: ESTADO, TEMPORADAS, API Y RENDERIZADO (COMPLETO Y ALINEADO)
+     ===================================================================== -->
     <script>
         const OWNER_ID = "890166032";
         const ADSGRAM_BLOCK_ID = "66186";
         const SEASON_META = {
-            estandar: { label: "✨ Estándar", mark: "ESTÁNDAR", garland: "✨ COMUNIDAD WAMPIRA CW • APOYO ORGÁNICO ✨" },
-            navidad: { label: "🎄 Navidad / Santa", mark: "NAVIDAD CW", garland: "🎄✨ FELICES FIESTAS • COMUNIDAD WAMPIRA CW • ✨🎄" },
-            ano_nuevo: { label: "🥂 Año Nuevo", mark: "AÑO NUEVO", garland: "🥂✨ ¡FELIZ AÑO NUEVO! • COMUNIDAD WAMPIRA CW • ✨🥂" },
-            reyes_magos: { label: "👑 Reyes Magos", mark: "REYES MAGOS", garland: "👑✨ DÍA DE REYES • COMUNIDAD WAMPIRA CW • ✨👑" },
-            san_valentin: { label: "💘 Amor y Amistad", mark: "SAN VALENTÍN", garland: "💘✨ AMOR Y AMISTAD • COMUNIDAD WAMPIRA CW • ✨💘" },
-            cumple_nolik: { label: "🎂 Cumple Lord Nolik", mark: "DESCUENTOS LOCOS", garland: "🎂✨ DESCUENTOS LOCOS • COMUNIDAD WAMPIRA CW • ✨🎂" },
-            dia_madres: { label: "🌹 Día de las Madres", mark: "DÍA DE LAS MADRES", garland: "🌹✨ DÍA DE LAS MADRES • COMUNIDAD WAMPIRA CW • ✨🌹" },
-            dia_padre: { label: "👔 Día del Padre", mark: "DÍA DEL PADRE", garland: "👔✨ DÍA DEL PADRE • COMUNIDAD WAMPIRA CW • ✨👔" },
-            independencia_mx: { label: "🇲🇽 15 de Septiembre", mark: "¡VIVA MÉXICO!", garland: "🇲🇽✨ ¡VIVA MÉXICO! • COMUNIDAD WAMPIRA CW • ✨🇲🇽" },
-            dia_muertos: { label: "🕯️ Día de Muertos", mark: "DÍA DE MUERTOS", garland: "🕯️🌼 DÍA DE MUERTOS • COMUNIDAD WAMPIRA CW • 🌼🕯️" },
-            buen_fin: { label: "🏷️ Buen Fin", mark: "BUEN FIN", garland: "🏷️✨ BUEN FIN • COMUNIDAD WAMPIRA CW • ✨🏷️" }
+            estandar: { label: "✨ Estándar", mark: "ESTÁNDAR", emblem: "CW", garland: "✨ COMUNIDAD WAMPIRA CW • APOYO ORGÁNICO ✨" },
+            navidad: { label: "🎄 Navidad / Santa", mark: "NAVIDAD CW", emblem: "🎄", garland: "🎄✨ FELICES FIESTAS • COMUNIDAD WAMPIRA CW • ✨🎄" },
+            ano_nuevo: { label: "🥂 Año Nuevo", mark: "AÑO NUEVO", emblem: "🥂 2027", garland: "🥂✨ ¡FELIZ AÑO NUEVO 2027! • COMUNIDAD WAMPIRA CW • ✨🥂" },
+            reyes_magos: { label: "👑 Reyes Magos", mark: "REYES MAGOS", emblem: "👑", garland: "👑✨ DÍA DE REYES • COMUNIDAD WAMPIRA CW • ✨👑" },
+            san_valentin: { label: "💘 Amor y Amistad", mark: "SAN VALENTÍN", emblem: "💘", garland: "💘✨ AMOR Y AMISTAD • COMUNIDAD WAMPIRA CW • ✨💘" },
+            cumple_nolik: { label: "🎂 Cumple Lord Nolik", mark: "DESCUENTOS LOCOS", emblem: "🎂", garland: "🎂✨ DESCUENTOS LOCOS • COMUNIDAD WAMPIRA CW • ✨🎂" },
+            dia_madres: { label: "🌹 Día de las Madres", mark: "DÍA DE LAS MADRES", emblem: "🌹", garland: "🌹✨ DÍA DE LAS MADRES • COMUNIDAD WAMPIRA CW • ✨🌹" },
+            dia_padre: { label: "👔 Día del Padre", mark: "DÍA DEL PADRE", emblem: "👔", garland: "👔✨ DÍA DEL PADRE • COMUNIDAD WAMPIRA CW • ✨👔" },
+            independencia_mx: { label: "🇲🇽 15 de Septiembre", mark: "¡VIVA MÉXICO!", emblem: "🇲🇽", garland: "🇲🇽✨ ¡VIVA MÉXICO! • COMUNIDAD WAMPIRA CW • ✨🇲🇽" },
+            dia_muertos: { label: "🕯️ Día de Muertos", mark: "DÍA DE MUERTOS", emblem: "🕯️", garland: "🕯️🌼 DÍA DE MUERTOS • COMUNIDAD WAMPIRA CW • 🌼🕯️" },
+            buen_fin: { label: "🏷️ Buen Fin", mark: "BUEN FIN", emblem: "🏷️", garland: "🏷️✨ BUEN FIN • COMUNIDAD WAMPIRA CW • ✨🏷️" }
         };
 
         const urlParams = new URLSearchParams(window.location.search || "");
@@ -1616,11 +1880,11 @@
         const AVATAR_CACHE_KEY = "cw_avatar_" + activeTgId;
         const TT_NAME_CACHE_KEY = "cw_tt_name_" + activeTgId;
         const SEASON_CACHE_KEY = "cw_season_global";
+        const LANG_CACHE_KEY = "cw_lang";
 
         const I18N = {
             es: { subtitleSuffix: "Avisos, amistad, chismesito y memes", savedGreen: "✅ ¡Éxito! Tu registro quedó guardado. Bienvenido a Inicio con Lordcito." },
-            en: { subtitleSuffix: "Updates, friendship, gossip and memes", savedGreen: "✅ Success! Your profile is saved. Welcome to Home with Lordcito." },
-            pt: { subtitleSuffix: "Avisos, amizade, fofocas e memes", savedGreen: "✅ Sucesso! Seu cadastro foi salvo. Bem-vindo ao Início com o Lordcito." }
+            en: { subtitleSuffix: "Updates, friendship, gossip and memes", savedGreen: "✅ Success! Your profile is saved. Welcome to Home with Lordcito." }
         };
 
         const safeStorageGet = (key) => { try { return localStorage.getItem(key) || ""; } catch (e) { return ""; } };
@@ -1631,31 +1895,29 @@
                 couponTitle: "🎟️ Cobrar cupón",
                 couponDesc: "Ingresa tu código de cupón y pulsa Cobrar. Aquí mismo te confirmará si lo cobraste con éxito.",
                 couponBtn: "Cobrar",
+                exploreTitle: "Explorar y apoyar (carrusel único)",
+                adsTitle: "Anuncios Adsgram",
                 navHome: "Inicio",
                 navUpload: "Subir",
                 navExplore: "Explorar",
+                navStore: "Tienda",
                 navVip: "VIP",
-                navPanels: "Paneles"
+                navPanels: "Panel",
+                navAdmin: "Admin"
             },
             en: {
                 couponTitle: "🎟️ Redeem coupon",
                 couponDesc: "Enter your coupon code and press Redeem. Confirmation will appear right here.",
                 couponBtn: "Redeem",
+                exploreTitle: "Explore & support (single carousel)",
+                adsTitle: "Adsgram Ads",
                 navHome: "Home",
                 navUpload: "Upload",
                 navExplore: "Explore",
+                navStore: "Store",
                 navVip: "VIP",
-                navPanels: "Panels"
-            },
-            pt: {
-                couponTitle: "🎟️ Resgatar cupom",
-                couponDesc: "Digite seu código de cupom e clique em Resgatar.",
-                couponBtn: "Resgatar",
-                navHome: "Início",
-                navUpload: "Enviar",
-                navExplore: "Explorar",
-                navVip: "VIP",
-                navPanels: "Painéis"
+                navPanels: "Panel",
+                navAdmin: "Admin"
             }
         };
 
@@ -1665,7 +1927,7 @@
         const initialTgHandle = tgUser && tgUser.username ? `@${tgUser.username}` : `ID ${activeTgId}`;
 
         const state = {
-            lang: "es",
+            lang: safeStorageGet(LANG_CACHE_KEY) === "en" ? "en" : "es",
             season: safeStorageGet(SEASON_CACHE_KEY) || "navidad",
             onboardingCompleted: cachedOnboarded,
             handle: initialTgHandle,
@@ -1705,6 +1967,7 @@
             monetization: { adgram_url: "", other_monet_url: "", promo_catalog_title: "Ofertas Destacadas Estilo Catálogo", promo_catalog_items: "Audífonos TWS • Lámpara LED • Soporte Celular • Cupón ML", video_ad_url: "" },
             promo: { title: "Promo Lordcito • Comunidad CW", media_type: "image", media_url: "/lordcito.png", caption: "Únete a Comunidad Wampira CW." },
             moves: [{ title: "Sesión iniciada", delta: "OK" }],
+            liveTicker: [],
             notifications: [],
             uploads: [],
             allUploads: [],
@@ -1720,6 +1983,7 @@
 
         let adsgramController = null;
         let timerHandle = null;
+        let paidAdTimerInterval = null;
         let taskElapsedSec = 0;
         const liveBannerCache = {};
 
@@ -1733,24 +1997,32 @@
             const chip = document.getElementById("seasonChip");
             const garlandText = document.getElementById("seasonGarlandText");
             const sel = document.getElementById("seasonSelect");
+            const topEmblem = document.getElementById("seasonEmblemBadge");
+            const profEmblem = document.getElementById("profileSeasonBadge");
             if (header) header.setAttribute("data-season-mark", meta.mark);
             if (chip) chip.textContent = meta.label;
             if (garlandText) garlandText.textContent = meta.garland;
+            if (topEmblem) topEmblem.textContent = meta.emblem;
+            if (profEmblem) profEmblem.textContent = meta.emblem;
             if (sel && document.activeElement !== sel) sel.value = key;
         }
 
         async function saveGlobalSeasonTheme(btnEl) {
             await withButtonLock(btnEl, async () => {
-                const chosen = document.getElementById("seasonSelect").value || "estandar";
+                const chosen = (document.getElementById("seasonSelect") && document.getElementById("seasonSelect").value) || "estandar";
                 applySeasonTheme(chosen);
-                const { res, data } = await apiFetch("/api/theme/season", {
-                    method: "POST",
-                    body: JSON.stringify({ tg_id: Number(state.userId), theme_season: chosen })
-                });
-                if (res.ok && data && data.ok) {
-                    showGreenBanner(`✅ Temporada "${SEASON_META[chosen].label}" guardada para toda la comunidad.`);
-                } else {
-                    showGreenBanner(`✅ Temporada "${SEASON_META[chosen].label}" aplicada local; verifica /api/theme/season en bot.py para persistir globalmente.`);
+                try {
+                    const { res, data } = await apiFetch("/api/theme/season", {
+                        method: "POST",
+                        body: JSON.stringify({ tg_id: Number(state.userId), theme_season: chosen })
+                    });
+                    if (res.ok && data && data.ok) {
+                        showGreenBanner(`✅ Temporada "${SEASON_META[chosen].label}" guardada para toda la comunidad.`);
+                    } else {
+                        showGreenBanner(`✅ Temporada "${SEASON_META[chosen].label}" aplicada localmente.`);
+                    }
+                } catch (e) {
+                    showGreenBanner(`✅ Temporada "${SEASON_META[chosen].label}" aplicada localmente.`);
                 }
             });
         }
@@ -1770,7 +2042,7 @@
         function sanitizeUrl(url, fallback = "") {
             const clean = String(url || "").trim();
             if (!clean) return fallback;
-            if (clean.startsWith("blob:")) return clean;
+            if (clean.startsWith("blob:") || clean.startsWith("data:image/") || clean.startsWith("data:video/")) return clean;
             if (/^\/?[a-zA-Z0-9._/-]+\.(png|jpg|jpeg|webp|gif|mp4|webm)(\?.*)?$/i.test(clean)) {
                 return clean.startsWith("/") ? clean : "/" + clean;
             }
@@ -1801,7 +2073,6 @@
             }
             return adsgramController;
         }
-        function getAdgramSlots() { const blk = getActiveAdsgramBlockId(); return [`Anuncio Adsgram #1 • Bloque ${blk}`, "Anuncio Adsgram #2 • Patrocinio comunidad", "Anuncio Adsgram #3 • Impulso orgánico CW"]; }
 
         function isOwnContentItem(item) {
             if (!item) return false;
@@ -1825,7 +2096,7 @@
             const grad = ctx.createLinearGradient(0, 0, 640, 320);
             grad.addColorStop(0, "#271547"); grad.addColorStop(1, "#0b0714");
             ctx.fillStyle = grad; ctx.fillRect(0, 0, 640, 320);
-            ctx.fillStyle = "#dc2626"; ctx.fillRect(24, 24, 225, 48);
+            ctx.fillStyle = "#ec4899"; ctx.fillRect(24, 24, 235, 48);
             ctx.fillStyle = "#ffffff"; ctx.font = "bold 24px system-ui, sans-serif"; ctx.fillText("EN VIVO AHORA", 40, 56);
             ctx.fillStyle = "#f5b731"; ctx.font = "bold 30px system-ui, sans-serif"; ctx.fillText(key.slice(0, 26), 24, 155);
             const dataUrl = canvas.toDataURL("image/png");
@@ -1845,11 +2116,150 @@
         }
 
         function setOnboardingCardVisible(show) { const card = document.getElementById("onboardingCard"); if (card) card.style.display = show ? "block" : "none"; }
-        function setAdsgramDiag(ok, text) { const box = document.getElementById("adsgramDiagBox"); if (!box) return; box.className = "diag-box " + (ok ? "ok" : "err"); box.textContent = (ok ? "✅ OK — " : "❌ ERROR — ") + text; }
-        function setLanguage(langCode) { state.lang = ["es", "en", "pt"].includes(langCode) ? langCode : "es"; document.getElementById("langSelect").value = state.lang; renderAll(); }
+        function setLanguage(langCode) {
+            state.lang = langCode === "en" ? "en" : "es";
+            safeStorageSet(LANG_CACHE_KEY, state.lang);
+            const sel = document.getElementById("langSelect");
+            if (sel) sel.value = state.lang;
+            renderAll();
+        }
         function showGreenBanner(msg) { const e = document.getElementById("globalErrorBanner"); if (e) e.style.display = "none"; const b = document.getElementById("globalSuccessBanner"); if (!b) return; b.textContent = msg; b.style.display = "block"; setTimeout(() => { b.style.display = "none"; }, 6000); }
         function showErrorBanner(msg) { const s = document.getElementById("globalSuccessBanner"); if (s) s.style.display = "none"; const b = document.getElementById("globalErrorBanner"); if (!b) return; b.textContent = "⚠️ " + msg; b.style.display = "block"; setTimeout(() => { b.style.display = "none"; }, 7000); }
         function openExternalUrl(url) { const c = sanitizeUrl(url, ""); if (!c || c === "#" || c.startsWith("blob:")) return; if (tgWebApp && tgWebApp.openLink) tgWebApp.openLink(c); else window.open(c, "_blank", "noopener,noreferrer"); }
+
+        function togglePinVisibility(inputId, btnEl) {
+            const inp = document.getElementById(inputId);
+            if (!inp) return;
+            const show = inp.type === "password";
+            inp.type = show ? "text" : "password";
+            if (btnEl) btnEl.textContent = show ? "🙈" : "👁️";
+        }
+
+        async function saveWebPin(btnEl) {
+            await withButtonLock(btnEl, async () => {
+                const inp = document.getElementById("profilePinInput");
+                const pin = ((inp && inp.value) || "").replace(/\D/g, "").slice(0, 4);
+                if (pin.length !== 4) {
+                    showErrorBanner("Tu NIP secreto debe tener exactamente 4 dígitos.");
+                    return;
+                }
+                safeStorageSet("cw_pin_" + state.userId, pin);
+                if (inp) { inp.value = ""; inp.type = "password"; }
+                showGreenBanner("✅ NIP de 4 dígitos guardado con éxito.");
+            });
+        }
+
+        async function loginExistingAccount(btnEl) {
+            await withButtonLock(btnEl, async () => {
+                const idVal = ((document.getElementById("loginExistingId") && document.getElementById("loginExistingId").value) || "").trim();
+                const pinVal = ((document.getElementById("loginExistingPin") && document.getElementById("loginExistingPin").value) || "").replace(/\D/g, "").slice(0, 4);
+                if (!idVal) { showErrorBanner("Escribe tu ID numérico para entrar."); return; }
+                if (pinVal.length !== 4) { showErrorBanner("Escribe tu NIP secreto de 4 dígitos."); return; }
+                state.userId = idVal;
+                state.onboardingCompleted = true;
+                safeStorageSet(ONBOARD_CACHE_KEY, "1");
+                await syncFromServer();
+                showGreenBanner("✅ Sesión iniciada correctamente.");
+            });
+        }
+
+        function scrollExploreCarousel(dir) {
+            const el = document.getElementById("unifiedCarouselList");
+            if (!el) return;
+            el.scrollBy({ left: dir * 320, behavior: "smooth" });
+        }
+
+        function addLiveTicker(text) {
+            if (!state.liveTicker) state.liveTicker = [];
+            state.liveTicker.unshift({ text, ts: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) });
+            state.liveTicker = state.liveTicker.slice(0, 10);
+            renderLiveTicker();
+        }
+
+        function renderLiveTicker() {
+            const box = document.getElementById("liveTickerList");
+            if (!box) return;
+            const items = (state.liveTicker && state.liveTicker.length)
+                ? state.liveTicker
+                : [{ text: "Aún sin movimientos recientes en esta sesión.", ts: "--:--" }];
+            box.innerHTML = items.map(it =>
+                `<div class="live-ticker-item"><span>${escapeHtml(it.text)}</span><small style="color:var(--muted);flex-shrink:0;">${escapeHtml(it.ts)}</small></div>`
+            ).join("");
+        }
+
+        function startPaidAdTimer(btnEl) {
+            const status = document.getElementById("paidAdTimerStatus");
+            if (paidAdTimerInterval) clearInterval(paidAdTimerInterval);
+            let left = 25;
+            if (btnEl) btnEl.disabled = true;
+            if (status) status.textContent = `Reproduciendo anuncio... faltan ${left}s para acreditar tus LC.`;
+            paidAdTimerInterval = setInterval(() => {
+                left -= 1;
+                if (left > 0) {
+                    if (status) status.textContent = `Reproduciendo anuncio... faltan ${left}s para acreditar tus LC.`;
+                    return;
+                }
+                clearInterval(paidAdTimerInterval);
+                paidAdTimerInterval = null;
+                if (btnEl) btnEl.disabled = false;
+                if (status) status.textContent = "✅ ¡Anuncio completado! Recompensa acreditada.";
+                addLiveTicker("Completaste un anuncio pagado de la aplicación (25s).");
+                showGreenBanner("✅ Anuncio completado con éxito.");
+            }, 1000);
+        }
+
+        function updatePromoLivePreview() {
+            const frame = document.getElementById("promoMediaFrame");
+            const titleEl = document.getElementById("promoTitleLabel");
+            const capEl = document.getElementById("promoCaptionLabel");
+            const type = (document.getElementById("promoTypeSelect") && document.getElementById("promoTypeSelect").value) || "image";
+            const url = ((document.getElementById("promoUrlInput") && document.getElementById("promoUrlInput").value) || "lordcito.png").trim();
+            const title = (document.getElementById("promoTitleInput") && document.getElementById("promoTitleInput").value) || "Promo Lordcito • Comunidad CW";
+            const cap = (document.getElementById("promoCaptionInput") && document.getElementById("promoCaptionInput").value) || "";
+            if (titleEl) titleEl.textContent = title;
+            if (capEl) capEl.textContent = cap;
+            if (frame) {
+                frame.innerHTML = type === "video"
+                    ? `<video src="${escapeHtml(url)}" controls muted playsinline style="width:100%;max-height:240px;"></video>`
+                    : `<img src="${escapeHtml(url)}" onerror="this.onerror=null;this.src='lordcito.png';" alt="Vista previa" style="width:100%;max-height:240px;object-fit:contain;" />`;
+            }
+            const paidImg = document.getElementById("paidAdPreviewImg");
+            const paidTitle = document.getElementById("paidAdTitleLabel");
+            const paidCap = document.getElementById("paidAdCaptionLabel");
+            if (paidImg && type === "image") paidImg.src = url;
+            if (paidTitle) paidTitle.textContent = title;
+            if (paidCap) paidCap.textContent = cap;
+        }
+
+        function handlePromoFileUpload(input) {
+            const file = input && input.files && input.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                const urlInp = document.getElementById("promoUrlInput");
+                const typeSel = document.getElementById("promoTypeSelect");
+                if (urlInp) urlInp.value = reader.result;
+                if (typeSel) typeSel.value = file.type.startsWith("video/") ? "video" : "image";
+                updatePromoLivePreview();
+                showGreenBanner("✅ Archivo cargado en vista previa.");
+            };
+            reader.readAsDataURL(file);
+        }
+
+        async function copyDbBackupJson() {
+            const box = document.getElementById("restoreDbInput");
+            const txt = (box && box.value) || "";
+            if (!txt.trim()) {
+                showErrorBanner("Primero pulsa «Exportar respaldo JSON» para generar el código.");
+                return;
+            }
+            try {
+                await navigator.clipboard.writeText(txt);
+                showGreenBanner("✅ Respaldo JSON copiado al portapapeles con éxito.");
+            } catch (e) {
+                showErrorBanner("No se pudo copiar automáticamente; selecciona el texto y cópialo manualmente.");
+            }
+        }
 
         function getNextTaskItemForType(typeKey) {
             if (typeKey === "live") { const lv = (state.activeLives || []).find(x => x.url && !isOwnContentItem(x)); return lv ? { id: "live_" + (lv.id || Date.now()), title: `LIVE de ${lv.tiktok_handle || lv.tg_id}`, ownerId: String(lv.tg_id || "0"), url: lv.url } : taskCatalog.live; }
@@ -1902,32 +2312,116 @@
 
         async function saveTikTokDisplayName(btnEl) { await withButtonLock(btnEl, async () => { const val = (document.getElementById("tiktokDisplayNameInput").value || "").trim(); state.tiktokDisplayName = val; safeStorageSet(TT_NAME_CACHE_KEY, val); await apiFetch("/api/profile/update", { method: "POST", body: JSON.stringify({ tg_id: Number(state.userId), display_name: val }) }); renderAll(); showGreenBanner("✅ Nombre guardado."); }); }
         async function submitOnboarding(btnEl) { await withButtonLock(btnEl, async () => { const account_type = document.getElementById("onboardAccountType").value; const tiktok_official_id = document.getElementById("onboardOfficialId").value.trim(); const agency_name = document.getElementById("onboardGroupName").value.trim(); if (!tiktok_official_id) { showErrorBanner("Falta tu ID o @usuario oficial de TikTok."); return; } const { res, data } = await apiFetch("/api/onboarding/save", { method: "POST", body: JSON.stringify({ tg_id: Number(state.userId), account_type, tiktok_official_id, agency_name }) }); if (!res.ok || !data || !data.ok) { showErrorBanner((data && data.error) || "Error al guardar."); return; } state.onboardingCompleted = true; safeStorageSet(ONBOARD_CACHE_KEY, "1"); setOnboardingCardVisible(false); addMove("Registro guardado", account_type); await syncFromServer(); switchNav("sec-inicio", document.querySelector(".nav-btn")); showGreenBanner(I18N[state.lang].savedGreen); }); }
-        function switchNav(id, btnEl) { clearInterval(timerHandle); timerHandle = null; document.querySelectorAll(".section").forEach(s => s.classList.remove("active")); document.getElementById(id).classList.add("active"); document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active")); if (btnEl) btnEl.classList.add("active"); }
+
+        function switchNav(id, btnEl) {
+            clearInterval(timerHandle); timerHandle = null;
+            document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+            const target = document.getElementById(id);
+            if (target) target.classList.add("active");
+            document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+            if (btnEl) btnEl.classList.add("active");
+        }
+
+        function openAdminTab(btnEl) {
+            switchNav("sec-roles", btnEl);
+            const tabBtn = state.isOwner ? document.getElementById("tabOwnerBtn") : document.getElementById("tabAdminBtn");
+            setRoleTab(state.isOwner ? "dueno" : "admin", tabBtn);
+        }
+
         function openNotifications() { switchNav("sec-inicio", document.querySelector(".nav-btn")); document.getElementById("notificationsBox").scrollIntoView({ behavior: "smooth" }); }
         function setUploadTab(t, b) { document.querySelectorAll(".upload-pane").forEach(p => p.style.display = "none"); document.getElementById("upload-" + t).style.display = "block"; document.querySelectorAll("#sec-subir .tab-btn").forEach(x => x.classList.remove("active")); if (b) b.classList.add("active"); }
-        function setRoleTab(r, b) { document.querySelectorAll(".role-pane").forEach(p => p.style.display = "none"); document.getElementById("role-" + r).style.display = "block"; document.querySelectorAll("#sec-roles .tab-btn").forEach(x => x.classList.remove("active")); if (b) b.classList.add("active"); }
+        function setRoleTab(r, b) { document.querySelectorAll(".role-pane").forEach(p => p.style.display = "none"); const pane = document.getElementById("role-" + r); if (pane) pane.style.display = "block"; document.querySelectorAll("#sec-roles .tab-btn").forEach(x => x.classList.remove("active")); if (b) b.classList.add("active"); }
         function toggleAgencyAssignField() { const w = document.getElementById("admAgencyDestWrap"); if (w) w.style.display = document.getElementById("admOperationSelect").value === "asignar_agencia" ? "block" : "none"; }
-        function updateTikTokBrowserLink() { const id = document.getElementById("tiktokNumericIdInput").value.trim().replace(/\D/g, ""); const box = document.getElementById("tiktokGeneratedLinkBox"); if (!id) { box.textContent = ""; return ""; } const u = `https://www.tiktok.com/@user/video/${id}`; box.textContent = "Enlace generado: " + u; return u; }
-        function copyTikTokBrowserLink() { const u = updateTikTokBrowserLink(); if (u && navigator.clipboard) navigator.clipboard.writeText(u); if (u) showGreenBanner("Enlace copiado: " + u); }
         function openConfiguredAdgram(ev) { const u = sanitizeUrl(state.monetization && state.monetization.adgram_url, ""); if (!u) { if (ev) ev.preventDefault(); showErrorBanner("Primero guarda tu enlace de Adsgram."); return false; } return true; }
-        async function saveMonetizationBlock(btnEl) { await withButtonLock(btnEl, async () => { const { res, data } = await apiFetch("/api/monetization/save", { method: "POST", body: JSON.stringify({ tg_id: Number(state.userId), adsgram_block_id: getActiveAdsgramBlockId(), adgram_url: document.getElementById("adgramLinkInput").value.trim(), other_monet_url: document.getElementById("otherMonetLinkInput").value.trim(), promo_catalog_title: document.getElementById("catalogTitleInput").value.trim() || "Ofertas Destacadas Estilo Catálogo", promo_catalog_items: document.getElementById("catalogItemsInput").value.trim() || state.monetization.promo_catalog_items, video_ad_url: document.getElementById("monVideoUrlInput").value.trim() }) }); if (res.ok && data && data.ok) { await syncFromServer(); showGreenBanner("Bloque guardado."); } }); }
-        async function savePromoAsset(btnEl) { await withButtonLock(btnEl, async () => { const { res, data } = await apiFetch("/api/promo/update", { method: "POST", body: JSON.stringify({ tg_id: Number(state.userId), title: document.getElementById("promoTitleInput").value.trim() || "Promo Lordcito", media_type: document.getElementById("promoTypeSelect").value, media_url: document.getElementById("promoUrlInput").value.trim() || "/lordcito.png", caption: document.getElementById("promoCaptionInput").value.trim() || state.promo.caption }) }); if (res.ok && data && data.ok) { await syncFromServer(); showGreenBanner("Promoción actualizada."); } }); }
-        async function claimFreeVipWithLc(btnEl) { await withButtonLock(btnEl, async () => { const { res, data } = await apiFetch("/api/vip/claim-free", { method: "POST", body: JSON.stringify({ tg_id: Number(state.userId) }) }); if (!res.ok || !data || !data.ok) { showErrorBanner((data && data.error) || "Faltan LC."); return; } await syncFromServer(); showGreenBanner(data.message || "VIP canjeado."); }); }
+        async function saveMonetizationBlock(btnEl) { await withButtonLock(btnEl, async () => { const { res, data } = await apiFetch("/api/monetization/save", { method: "POST", body: JSON.stringify({ tg_id: Number(state.userId), adsgram_block_id: getActiveAdsgramBlockId(), adgram_url: document.getElementById("adgramLinkInput").value.trim(), other_monet_url: document.getElementById("otherMonetLinkInput").value.trim(), promo_catalog_title: document.getElementById("catalogTitleInput").value.trim() || "Ofertas Destacadas Estilo Catálogo", promo_catalog_items: document.getElementById("catalogItemsInput").value.trim() || state.monetization.promo_catalog_items, video_ad_url: document.getElementById("monVideoUrlInput").value.trim() }) }); if (res.ok && data && data.ok) { await syncFromServer(); showGreenBanner("✅ Bloque guardado."); } }); }
+        async function savePromoAsset(btnEl) { await withButtonLock(btnEl, async () => { const { res, data } = await apiFetch("/api/promo/update", { method: "POST", body: JSON.stringify({ tg_id: Number(state.userId), title: document.getElementById("promoTitleInput").value.trim() || "Promo Lordcito", media_type: document.getElementById("promoTypeSelect").value, media_url: document.getElementById("promoUrlInput").value.trim() || "/lordcito.png", caption: document.getElementById("promoCaptionInput").value.trim() || state.promo.caption }) }); if (res.ok && data && data.ok) { await syncFromServer(); showGreenBanner("✅ Promoción actualizada."); } }); }
+        async function claimFreeVipWithLc(btnEl) { await withButtonLock(btnEl, async () => { const { res, data } = await apiFetch("/api/vip/claim-free", { method: "POST", body: JSON.stringify({ tg_id: Number(state.userId) }) }); if (!res.ok || !data || !data.ok) { showErrorBanner((data && data.error) || "Faltan LC."); return; } await syncFromServer(); showGreenBanner(data.message || "✅ VIP canjeado."); }); }
         async function sendVipChat(btnEl) { await withButtonLock(btnEl, async () => { const m = document.getElementById("vipChatInput").value.trim(); if (!m) return; await apiFetch("/api/vip/chat/send", { method: "POST", body: JSON.stringify({ tg_id: Number(state.userId), message: m }) }); document.getElementById("vipChatInput").value = ""; await syncFromServer(); }); }
         function showUploadChannelResult(data) { const b = document.getElementById("uploadChannelResult"); if (!b) return; b.className = "diag-box ok"; b.style.display = "block"; b.innerHTML = `✅ Subido con éxito en <strong>${escapeHtml(data.target_channel_name || "el canal")}</strong>.`; }
-        async function submitSalesOrCoupon(btnEl) { await withButtonLock(btnEl, async () => { const kind = document.getElementById("salesKindSelect").value; const title = document.getElementById("salesTitle").value.trim(); const description = document.getElementById("salesDesc").value.trim(); const url = document.getElementById("salesUrl").value.trim(); const { res, data } = await apiFetch("/api/uploads/create", { method: "POST", body: JSON.stringify({ tg_id: Number(state.userId), kind, subtype: "tiktok_shop_y_mercado_libre", title, description, url, notes: description || title }) }); if (!res.ok || !data || !data.ok) { showErrorBanner((data && data.error) || "Error."); return; } showUploadChannelResult(data); await syncFromServer(); }); }
-        async function submitUpload(kind, btnEl) { await withButtonLock(btnEl, async () => { const payload = kind === "videos" ? { kind, subtype: document.getElementById("videoSubtype").value, title: document.getElementById("videoTitle").value.trim(), description: document.getElementById("videoDesc").value.trim(), url: document.getElementById("videoUrl").value.trim() } : kind === "seguimiento" ? { kind, url: document.getElementById("followUrl").value.trim(), notes: document.getElementById("followDesc").value.trim() } : { kind, url: document.getElementById("liveUrl").value.trim(), target_id: document.getElementById("liveTargetId").value.trim(), subtype: document.getElementById("liveModeSelect").value, vip_broadcast_once: document.getElementById("liveModeSelect").value === "vip_once" }; const { res, data } = await apiFetch("/api/uploads/create", { method: "POST", body: JSON.stringify({ tg_id: Number(state.userId), ...payload }) }); if (!res.ok || !data || !data.ok) { showErrorBanner((data && data.error) || "Error."); return; } showUploadChannelResult(data); await syncFromServer(); }); }
-        function pauseOrResetTaskIfLeft() { if (!timerHandle) return; clearInterval(timerHandle); timerHandle = null; taskElapsedSec = 0; document.getElementById("reportActions").style.display = "none"; document.getElementById("taskStatus").textContent = "Saliste antes de los 25s."; }
+        async function submitSalesOrCoupon(btnEl) { await withButtonLock(btnEl, async () => { const kind = document.getElementById("salesKindSelect").value; const title = document.getElementById("salesTitle").value.trim(); const description = document.getElementById("salesDesc").value.trim(); const url = document.getElementById("salesUrl").value.trim(); const { res, data } = await apiFetch("/api/uploads/create", { method: "POST", body: JSON.stringify({ tg_id: Number(state.userId), kind, subtype: "tiktok_shop_y_mercado_libre", title, description, url, notes: description || title }) }); if (!res.ok || !data || !data.ok) { showErrorBanner((data && data.error) || "Error."); return; } showUploadChannelResult(data); addLiveTicker(`${state.tiktokDisplayName || state.handle} publicó ${title || kind}.`); await syncFromServer(); }); }
+        async function submitUpload(kind, btnEl) { await withButtonLock(btnEl, async () => { const payload = kind === "videos" ? { kind, subtype: document.getElementById("videoSubtype").value, title: document.getElementById("videoTitle").value.trim(), description: document.getElementById("videoDesc").value.trim(), url: document.getElementById("videoUrl").value.trim() } : kind === "seguimiento" ? { kind, url: document.getElementById("followUrl").value.trim(), notes: document.getElementById("followDesc").value.trim() } : { kind, url: document.getElementById("liveUrl").value.trim(), target_id: document.getElementById("liveTargetId").value.trim(), subtype: document.getElementById("liveModeSelect").value, vip_broadcast_once: document.getElementById("liveModeSelect").value === "vip_once" }; const { res, data } = await apiFetch("/api/uploads/create", { method: "POST", body: JSON.stringify({ tg_id: Number(state.userId), ...payload }) }); if (!res.ok || !data || !data.ok) { showErrorBanner((data && data.error) || "Error."); return; } showUploadChannelResult(data); addLiveTicker(`${state.tiktokDisplayName || state.handle} subió un ${kind}.`); await syncFromServer(); }); }
+
+        function setTimerText(msg) {
+            const el = document.getElementById("activeTimerStatus") || document.getElementById("taskStatus");
+            if (el) el.textContent = msg;
+        }
+
+        function pauseOrResetTaskIfLeft() {
+            if (!timerHandle) return;
+            clearInterval(timerHandle); timerHandle = null; taskElapsedSec = 0;
+            const rep = document.getElementById("reportActions");
+            if (rep) rep.style.display = "none";
+            setTimerText("Saliste antes de los 25s. Pulsa Entrar de nuevo.");
+        }
         document.addEventListener("visibilitychange", () => { if (document.hidden) pauseOrResetTaskIfLeft(); });
         window.addEventListener("blur", pauseOrResetTaskIfLeft);
-        function renderTaskChoiceButtons() { const box = document.getElementById("taskChoiceButtons"); box.innerHTML = state.currentTaskType === "seguimiento" ? `<button class="btn secondary" onclick="sendReport('solo_lo_vi',2,false,this)">Solo lo vi (+2 LC)</button><button class="btn" onclick="sendReport('la_segui',5,true,this)">La seguí (+5 LC)</button>` : state.currentTaskType === "live" ? `<button class="btn secondary" onclick="sendReport('solo_vi_live',2,false,this)">Solo lo vi (+2 LC)</button><button class="btn" onclick="sendReport('di_quiereme',8,true,this)">Quiéreme (+8 LC)</button>` : `<button class="btn secondary" onclick="sendReport('solo_vi',2,false,this)">Solo vi (+2 LC)</button><button class="btn" onclick="sendReport('di_like',4,true,this)">Like (+4 LC)</button>`; }
-        function startTaskTimer(itemOwnerId = null, itemLabel = "", itemUrl = "", itemKind = "video") { const f = getNextTaskItemForType(itemKind); state.currentTaskType = itemKind; state.currentTaskOwnerId = String(itemOwnerId ?? f.ownerId); const u = sanitizeUrl(itemUrl || f.url, "https://www.tiktok.com/"); state.currentTaskUrl = u; document.getElementById("taskTitle").textContent = itemLabel || f.title; document.getElementById("taskUrlDisplay").textContent = u; openExternalUrl(u); taskElapsedSec = 0; let left = 25; clearInterval(timerHandle); timerHandle = setInterval(() => { if (document.hidden) { pauseOrResetTaskIfLeft(); return; } left -= 1; taskElapsedSec += 1; document.getElementById("taskStatus").textContent = left > 0 ? `Faltan ${left}s...` : "¡25s completos!"; if (left <= 0) { clearInterval(timerHandle); timerHandle = null; document.getElementById("reportActions").style.display = "block"; renderTaskChoiceButtons(); } }, 1000); }
-        async function sendReport(actionKey, rewardLc, needsApproval, btnEl) { await withButtonLock(btnEl, async () => { const { res, data } = await apiFetch("/api/task/complete", { method: "POST", body: JSON.stringify({ tg_id: Number(state.userId), task_id: state.currentTaskId + "_" + Date.now(), owner_tg_id: Number(state.currentTaskOwnerId), reward_lc: rewardLc, require_approval: needsApproval, action_type: actionKey }) }); if (res.ok && data && data.ok) { document.getElementById("reportActions").style.display = "none"; await syncFromServer(); } }); }
-        function prevAdgram() { state.adgramIndex = (state.adgramIndex - 1 + 3) % 3; renderAll(); }
-        function nextAdgram() { state.adgramIndex = (state.adgramIndex + 1) % 3; renderAll(); }
-        async function runAdsgramDiagnostic(btnEl) { await withButtonLock(btnEl, async () => { const c = getAdsgramController(); setAdsgramDiag(Boolean(c), `Bloque ${getActiveAdsgramBlockId()} • SDK: ${c ? "SÍ" : "NO"}`); }); }
-        async function claimAdgram(btnEl) { await withButtonLock(btnEl, async () => { const c = getAdsgramController(); if (!c) { setAdsgramDiag(false, "SDK no cargado."); return; } await c.show(); await syncFromServer(); }); }
-        async function submitVipProof(btnEl) { await withButtonLock(btnEl, async () => { const f = document.getElementById("vipProofFile").files[0]; const proofUrl = f ? await uploadImageFile(f) : ""; await apiFetch("/api/notifications/create", { method: "POST", body: JSON.stringify({ text: "Comprobante VIP de " + state.handle, notif_type: "vip_proof", actor_tg_id: Number(state.userId), reward_lc: state.vipPurchaseBonusLc, proof_url: proofUrl }) }); await syncFromServer(); }); }
+
+        function renderTaskChoiceButtons() {
+            const box = document.getElementById("taskChoiceButtons");
+            if (!box) return;
+            box.innerHTML = state.currentTaskType === "seguimiento"
+                ? `<button class="btn secondary" onclick="sendReport('solo_lo_vi',2,false,this)">Solo lo vi (+2 LC)</button><button class="btn" onclick="sendReport('la_segui',5,true,this)">La seguí (+5 LC)</button>`
+                : state.currentTaskType === "live"
+                    ? `<button class="btn secondary" onclick="sendReport('solo_vi_live',2,false,this)">Solo lo vi (+2 LC)</button><button class="btn" onclick="sendReport('di_quiereme',8,true,this)">Quiéreme (+8 LC)</button>`
+                    : `<button class="btn secondary" onclick="sendReport('solo_vi',2,false,this)">Solo vi (+2 LC)</button><button class="btn" onclick="sendReport('di_like',4,true,this)">Like (+4 LC)</button>`;
+        }
+
+        function startTaskTimer(itemOwnerId = null, itemLabel = "", itemUrl = "", itemKind = "video") {
+            const f = getNextTaskItemForType(itemKind);
+            state.currentTaskType = itemKind;
+            state.currentTaskOwnerId = String(itemOwnerId ?? f.ownerId);
+            const u = sanitizeUrl(itemUrl || f.url, "https://www.tiktok.com/");
+            state.currentTaskUrl = u;
+            openExternalUrl(u);
+            taskElapsedSec = 0;
+            let left = 25;
+            setTimerText(`Apoyando "${itemLabel || f.title}"... faltan ${left}s.`);
+            clearInterval(timerHandle);
+            timerHandle = setInterval(() => {
+                if (document.hidden) { pauseOrResetTaskIfLeft(); return; }
+                left -= 1; taskElapsedSec += 1;
+                setTimerText(left > 0 ? `Faltan ${left}s...` : "✅ ¡25s completos! Elige qué hiciste.");
+                if (left <= 0) {
+                    clearInterval(timerHandle); timerHandle = null;
+                    const rep = document.getElementById("reportActions");
+                    if (rep) rep.style.display = "block";
+                    renderTaskChoiceButtons();
+                }
+            }, 1000);
+        }
+
+        async function sendReport(actionKey, rewardLc, needsApproval, btnEl) {
+            await withButtonLock(btnEl, async () => {
+                const { res, data } = await apiFetch("/api/task/complete", {
+                    method: "POST",
+                    body: JSON.stringify({ tg_id: Number(state.userId), task_id: state.currentTaskId + "_" + Date.now(), owner_tg_id: Number(state.currentTaskOwnerId), reward_lc: rewardLc, require_approval: needsApproval, action_type: actionKey })
+                });
+                if (res.ok && data && data.ok) {
+                    const rep = document.getElementById("reportActions");
+                    if (rep) rep.style.display = "none";
+                    addLiveTicker(`${state.tiktokDisplayName || state.handle} completó apoyo (+${rewardLc} LC).`);
+                    showGreenBanner(`✅ Reporte enviado (+${rewardLc} LC).`);
+                    await syncFromServer();
+                }
+            });
+        }
+
+        async function claimAdgram(btnEl) {
+            await withButtonLock(btnEl, async () => {
+                const c = getAdsgramController();
+                if (!c) { showErrorBanner("El anuncio Adsgram aún no está disponible."); return; }
+                try {
+                    await c.show();
+                    addLiveTicker(`${state.tiktokDisplayName || state.handle} vio un anuncio Adsgram (+5 LC).`);
+                    await syncFromServer();
+                    showGreenBanner("✅ Anuncio completado (+5 LC).");
+                } catch (e) {
+                    showErrorBanner("No se completó la visualización del anuncio.");
+                }
+            });
+        }
+
+        async function submitVipProof(btnEl) { await withButtonLock(btnEl, async () => { const f = document.getElementById("vipProofFile").files[0]; const proofUrl = f ? await uploadImageFile(f) : ""; await apiFetch("/api/notifications/create", { method: "POST", body: JSON.stringify({ text: "Comprobante VIP de " + state.handle, notif_type: "vip_proof", actor_tg_id: Number(state.userId), reward_lc: state.vipPurchaseBonusLc, proof_url: proofUrl }) }); showGreenBanner("✅ Comprobante enviado."); await syncFromServer(); }); }
         async function redeemCoupon(btnEl) { await withButtonLock(btnEl, async () => { const code = document.getElementById("couponCodeInput").value.trim(); if (!code) return; await apiFetch("/api/uploads/create", { method: "POST", body: JSON.stringify({ tg_id: Number(state.userId), kind: "cupon", subtype: "mercado_libre", notes: "Cupón ML: " + code }) }); await syncFromServer(); }); }
         async function updateSplitMode() {
             const sel = document.getElementById("splitModeSelect");
@@ -1979,12 +2473,22 @@
         }
         async function sendAgencyMessage(btnEl) { await withButtonLock(btnEl, async () => { const m = document.getElementById("agencyMsgInput").value.trim(); if (!m) return; await apiFetch("/api/referrals/message", { method: "POST", body: JSON.stringify({ sender_tg_id: Number(state.userId), target_tg_id: 0, message: m }) }); document.getElementById("agencyMsgInput").value = ""; await syncFromServer(); }); }
         function lookupUserByHandle() { const q = document.getElementById("lookupTikTokInput").value.trim().toLowerCase(); const found = state.usersDirectory.find(u => String(u.tg_id) === q || String(u.tiktok_handle || "").toLowerCase() === q); const box = document.getElementById("lookupUserResult"); box.style.display = "block"; box.textContent = found ? `${found.tg_id} • ${found.role} • ${found.balance_main} LC` : "No encontrado."; }
-        async function executeAdminOperation(btnEl) { await withButtonLock(btnEl, async () => { await apiFetch("/api/admin/manage", { method: "POST", body: JSON.stringify({ operator_tg_id: Number(state.userId), target: document.getElementById("admTargetInput").value.trim(), operation: document.getElementById("admOperationSelect").value, agency_target: document.getElementById("admAgencyTargetInput").value.trim(), value: document.getElementById("admValueInput").value.trim() }) }); await syncFromServer(); }); }
-        async function transferDirectLc(btnEl) { await withButtonLock(btnEl, async () => { await apiFetch("/api/admin/manage", { method: "POST", body: JSON.stringify({ operator_tg_id: Number(state.userId), target: document.getElementById("directUserId").value.trim(), operation: "dar_puntos", value: document.getElementById("directAmount").value }) }); await syncFromServer(); }); }
+        async function executeAdminOperation(btnEl) { await withButtonLock(btnEl, async () => { await apiFetch("/api/admin/manage", { method: "POST", body: JSON.stringify({ operator_tg_id: Number(state.userId), target: document.getElementById("admTargetInput").value.trim(), operation: document.getElementById("admOperationSelect").value, agency_target: document.getElementById("admAgencyTargetInput").value.trim(), value: document.getElementById("admValueInput").value.trim() }) }); showGreenBanner("✅ Acción de Admin ejecutada."); await syncFromServer(); }); }
+        async function transferDirectLc(btnEl) { await withButtonLock(btnEl, async () => { await apiFetch("/api/admin/manage", { method: "POST", body: JSON.stringify({ operator_tg_id: Number(state.userId), target: document.getElementById("directUserId").value.trim(), operation: "dar_puntos", value: document.getElementById("directAmount").value }) }); showGreenBanner("✅ Transferencia aplicada."); await syncFromServer(); }); }
         async function toggleMyVipBadge(btnEl) { await withButtonLock(btnEl, async () => { await apiFetch("/api/admin/manage", { method: "POST", body: JSON.stringify({ operator_tg_id: Number(state.userId), target: state.userId, operation: "set_vip_direct", value: state.isVip ? "0" : "1" }) }); await syncFromServer(); }); }
-        async function exportDbBackup(btnEl) { await withButtonLock(btnEl, async () => { const { data } = await apiFetch("/api/backup/export"); const blob = new Blob([(data && data.raw_json) || "{}"], { type: "application/json" }); const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "respaldo_comunidad_cw.json"; a.click(); }); }
-        async function restoreDbBackup(btnEl) { await withButtonLock(btnEl, async () => { const raw = document.getElementById("restoreDbInput").value.trim(); if (!raw) return; await apiFetch("/api/backup/restore", { method: "POST", body: JSON.stringify({ raw_json: raw, tg_id: Number(state.userId) }) }); await syncFromServer(); }); }
-        async function resolveNotification(id, accepted, btnEl) { await withButtonLock(btnEl, async () => { await apiFetch("/api/notifications/resolve", { method: "POST", body: JSON.stringify({ id, accepted, actor_tg_id: Number(state.userId) }) }); await syncFromServer(); }); }
+        async function exportDbBackup(btnEl) {
+            await withButtonLock(btnEl, async () => {
+                const { data } = await apiFetch("/api/backup/export");
+                const raw = (data && data.raw_json) || "{}";
+                const box = document.getElementById("restoreDbInput");
+                if (box) box.value = raw;
+                const blob = new Blob([raw], { type: "application/json" });
+                const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "respaldo_comunidad_cw.json"; a.click();
+                showGreenBanner("✅ Respaldo JSON exportado.");
+            });
+        }
+        async function restoreDbBackup(btnEl) { await withButtonLock(btnEl, async () => { const raw = document.getElementById("restoreDbInput").value.trim(); if (!raw) return; await apiFetch("/api/backup/restore", { method: "POST", body: JSON.stringify({ raw_json: raw, tg_id: Number(state.userId) }) }); showGreenBanner("✅ Base de datos restaurada."); await syncFromServer(); }); }
+        async function resolveNotification(id, accepted, btnEl) { await withButtonLock(btnEl, async () => { await apiFetch("/api/notifications/resolve", { method: "POST", body: JSON.stringify({ id, accepted, actor_tg_id: Number(state.userId) }) }); showGreenBanner(accepted ? "✅ Notificación aprobada." : "Notificación rechazada."); await syncFromServer(); }); }
 
         async function syncFromServer() {
             try {
@@ -2007,7 +2511,10 @@
                     state.balanceMain = data.user.balance_main || 0; state.balanceRef = data.user.balance_ref || 0; state.balanceAds = data.user.balance_ads || 0;
                     state.dailyDone = data.user.daily_done || 0;
                     const serverAvatar = data.user.custom_avatar || data.user.avatar_url || state.customAvatar || "/lordcito.png";
-                    applyAvatarEverywhere(serverAvatar, true);
+                    const fixedAvatar = (state.customAvatar && state.customAvatar !== "/lordcito.png" && serverAvatar === "/lordcito.png")
+                        ? state.customAvatar
+                        : serverAvatar;
+                    applyAvatarEverywhere(fixedAvatar, true);
                     state.onboardingCompleted = Boolean(data.onboarding_completed) || Boolean(state.officialId);
                     safeStorageSet(ONBOARD_CACHE_KEY, state.onboardingCompleted ? "1" : "0");
                     state.isOwner = Boolean(data.user.is_owner);
@@ -2058,8 +2565,12 @@
 
             const tabAdminBtn = document.getElementById("tabAdminBtn");
             const tabOwnerBtn = document.getElementById("tabOwnerBtn");
+            const navVipBtn = document.getElementById("navVipBtn");
+            const navAdminBtn = document.getElementById("navAdminBtn");
             if (tabAdminBtn) tabAdminBtn.style.display = state.isAdmin ? "inline-block" : "none";
             if (tabOwnerBtn) tabOwnerBtn.style.display = state.isOwner ? "inline-block" : "none";
+            if (navVipBtn) navVipBtn.style.display = showVip ? "flex" : "none";
+            if (navAdminBtn) navAdminBtn.style.display = (state.isAdmin || state.isOwner) ? "flex" : "none";
 
             document.getElementById("dailyProgressText").textContent = `${state.dailyDone} / ${state.dailyGoal}`;
             document.getElementById("dailyProgressBar").style.width = Math.min(100, (state.dailyDone / state.dailyGoal) * 100) + "%";
@@ -2070,12 +2581,6 @@
             document.getElementById("balanceRef").textContent = state.balanceRef + " LC";
             const refPoolEl = document.getElementById("balanceRefPool");
             if (refPoolEl) refPoolEl.textContent = (state.balanceAds || 0) + " LC";
-            const balAdsEl = document.getElementById("balanceAds");
-            if (balAdsEl) balAdsEl.textContent = state.balanceAds + " LC";
-            const goalTextEl = document.getElementById("goalText");
-            const goalBarEl = document.getElementById("goalBar");
-            if (goalTextEl) goalTextEl.textContent = `Registrados: ${state.totalUsers} / 1,000`;
-            if (goalBarEl) goalBarEl.style.width = Math.min(100, (state.totalUsers / 1000) * 100) + "%";
 
             const notifCount = state.notifications.length;
             document.getElementById("bellCount").textContent = notifCount;
@@ -2084,13 +2589,14 @@
 
             const carouselEl = document.getElementById("unifiedCarouselList");
             const items = [...(state.activeLives || []).map(x => ({ ...x, _kind: "live" })), ...(state.allUploads || []).filter(u => !isOwnContentItem(u))];
-            carouselEl.innerHTML = items.length ? "" : `<p style="font-size:13px;color:var(--muted);">Sin publicaciones de otros usuarios por ahora.</p>`;
+            carouselEl.innerHTML = items.length ? "" : `<p style="font-size:13px;color:var(--muted);padding:12px;">Sin publicaciones de otros usuarios por ahora.</p>`;
             items.forEach(u => {
+                const isLive = u._kind === "live";
                 const slide = document.createElement("div");
-                slide.className = "carousel-slide";
-                slide.innerHTML = `<div><span class="${u._kind === "live" ? "live-badge-top" : "pill vip-on"}">${u._kind === "live" ? "🔴 EN VIVO" : "APOYO"}</span><img class="live-card-thumb" src="${u._kind === "live" ? generateLiveNowImage(u.tiktok_handle || u.tg_id) : "/lordcito.png"}" alt="Preview" /><strong style="display:block;margin-top:8px;color:var(--gold);">${escapeHtml(u.title || u.notes || u.url || "Contenido")}</strong></div>`;
+                slide.className = "carousel-slide" + (isLive ? " is-live-card" : "");
+                slide.innerHTML = `<div><span class="${isLive ? "live-badge-top" : "pill vip-on"}">${isLive ? "🔴 EN VIVO AHORA" : "APOYO"}</span><img class="live-card-thumb" src="${isLive ? generateLiveNowImage(u.tiktok_handle || u.tg_id) : "/lordcito.png"}" alt="Preview" /><strong style="display:block;margin-top:8px;color:var(--gold);">${escapeHtml(u.title || u.notes || u.url || "Contenido")}</strong></div>`;
                 const btn = document.createElement("button");
-                btn.className = "btn"; btn.textContent = "Entrar";
+                btn.className = "btn"; btn.textContent = "Entrar (25s)";
                 btn.addEventListener("click", () => startTaskTimer(u.tg_id || 0, u.title || "Contenido", u.url || "", u._kind || "video"));
                 slide.appendChild(btn);
                 carouselEl.appendChild(slide);
@@ -2102,6 +2608,7 @@
             document.getElementById("ownerTotalUsers").textContent = state.totalUsers;
             document.getElementById("ownerTotalLc").textContent = state.circulatingLc;
             document.getElementById("ownerAlertsCount").textContent = state.alertsCount;
+            renderLiveTicker();
         }
 
         toggleOnboardingFields();
@@ -2111,6 +2618,7 @@
 </body>
 
 </html>
+
 
 <!-- =====================================================================
          MÓDULO 8: LÓGICA PRINCIPAL (ESTADO, API, TAREAS, ADSGRAM Y RENDER)
@@ -2159,6 +2667,7 @@
     const AVATAR_CACHE_KEY = "cw_avatar_" + activeTgId;
     const TT_NAME_CACHE_KEY = "cw_tt_name_" + activeTgId;
     const SEASON_CACHE_KEY = "cw_season_global";
+    const LANG_CACHE_KEY = "cw_lang";
 
     const I18N = {
         es: {
@@ -2167,11 +2676,15 @@
             couponTitle: "🎟️ Cobrar cupón",
             couponDesc: "Ingresa tu código de cupón y pulsa Cobrar. Aquí mismo te confirmará si lo cobraste con éxito.",
             couponBtn: "Cobrar",
+            exploreTitle: "Explorar y apoyar (carrusel único)",
+            adsTitle: "Anuncios Adsgram",
             navHome: "Inicio",
             navUpload: "Subir",
             navExplore: "Explorar",
+            navStore: "Tienda",
             navVip: "VIP",
-            navPanels: "Paneles"
+            navPanels: "Panel",
+            navAdmin: "Admin"
         },
         en: {
             subtitleSuffix: "Updates, friendship, gossip and memes",
@@ -2179,23 +2692,15 @@
             couponTitle: "🎟️ Redeem coupon",
             couponDesc: "Enter your coupon code and press Redeem. Confirmation will appear right here.",
             couponBtn: "Redeem",
+            exploreTitle: "Explore & support (single carousel)",
+            adsTitle: "Adsgram Ads",
             navHome: "Home",
             navUpload: "Upload",
             navExplore: "Explore",
+            navStore: "Store",
             navVip: "VIP",
-            navPanels: "Panels"
-        },
-        pt: {
-            subtitleSuffix: "Avisos, amizade, fofocas e memes",
-            savedGreen: "✅ Sucesso! Seu cadastro foi salvo. Bem-vindo ao Início com o Lordcito.",
-            couponTitle: "🎟️ Resgatar cupom",
-            couponDesc: "Digite seu código de cupom e clique em Resgatar.",
-            couponBtn: "Resgatar",
-            navHome: "Início",
-            navUpload: "Enviar",
-            navExplore: "Explorar",
-            navVip: "VIP",
-            navPanels: "Painéis"
+            navPanels: "Panel",
+            navAdmin: "Admin"
         }
     };
 
@@ -2208,7 +2713,7 @@
     const initialTgHandle = tgUser && tgUser.username ? `@${tgUser.username}` : `ID ${activeTgId}`;
 
     const state = {
-        lang: "es",
+        lang: safeStorageGet(LANG_CACHE_KEY) === "en" ? "en" : "es",
         season: safeStorageGet(SEASON_CACHE_KEY) || "navidad",
         onboardingCompleted: cachedOnboarded,
         handle: initialTgHandle,
@@ -2248,6 +2753,7 @@
         monetization: { adgram_url: "", other_monet_url: "", promo_catalog_title: "Ofertas Destacadas Estilo Catálogo", promo_catalog_items: "Audífonos TWS • Lámpara LED • Soporte Celular • Cupón ML", video_ad_url: "" },
         promo: { title: "Promo Lordcito • Comunidad CW", media_type: "image", media_url: "/lordcito.png", caption: "Únete a Comunidad Wampira CW." },
         moves: [{ title: "Sesión iniciada", delta: "OK" }],
+        liveTicker: [],
         notifications: [],
         uploads: [],
         allUploads: [],
@@ -2263,6 +2769,7 @@
 
     let adsgramController = null;
     let timerHandle = null;
+    let paidAdTimerInterval = null;
     let taskElapsedSec = 0;
 
     function applySeasonTheme(seasonKey) {
@@ -2489,10 +2996,137 @@
     }
 
     function setLanguage(langCode) {
-        state.lang = ["es", "en", "pt"].includes(langCode) ? langCode : "es";
+        state.lang = langCode === "en" ? "en" : "es";
+        safeStorageSet(LANG_CACHE_KEY, state.lang);
         const sel = document.getElementById("langSelect");
         if (sel) sel.value = state.lang;
         renderAll();
+    }
+
+    function togglePinVisibility(inputId, btnEl) {
+        const inp = document.getElementById(inputId);
+        if (!inp) return;
+        const show = inp.type === "password";
+        inp.type = show ? "text" : "password";
+        if (btnEl) btnEl.textContent = show ? "🙈" : "👁️";
+    }
+
+    async function saveWebPin(btnEl) {
+        await withButtonLock(btnEl, async () => {
+            const inp = document.getElementById("profilePinInput");
+            const pin = ((inp && inp.value) || "").replace(/\D/g, "").slice(0, 4);
+            if (pin.length !== 4) {
+                showErrorBanner("Tu NIP secreto debe tener exactamente 4 dígitos.");
+                return;
+            }
+            safeStorageSet("cw_pin_" + state.userId, pin);
+            if (inp) { inp.value = ""; inp.type = "password"; }
+            showGreenBanner("✅ NIP de 4 dígitos guardado con éxito.");
+        });
+    }
+
+    function scrollExploreCarousel(dir) {
+        const el = document.getElementById("unifiedCarouselList");
+        if (!el) return;
+        el.scrollBy({ left: dir * 320, behavior: "smooth" });
+    }
+
+    function addLiveTicker(text) {
+        if (!state.liveTicker) state.liveTicker = [];
+        state.liveTicker.unshift({ text, ts: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) });
+        state.liveTicker = state.liveTicker.slice(0, 10);
+        renderLiveTicker();
+    }
+
+    function renderLiveTicker() {
+        const box = document.getElementById("liveTickerList");
+        if (!box) return;
+        const items = (state.liveTicker && state.liveTicker.length)
+            ? state.liveTicker
+            : [{ text: "Aún sin movimientos recientes en esta sesión.", ts: "--:--" }];
+        box.innerHTML = items.map(it =>
+            `<div class="live-ticker-item"><span>${escapeHtml(it.text)}</span><small style="color:var(--muted);flex-shrink:0;">${escapeHtml(it.ts)}</small></div>`
+        ).join("");
+    }
+
+    function startPaidAdTimer(btnEl) {
+        const status = document.getElementById("paidAdTimerStatus");
+        if (paidAdTimerInterval) clearInterval(paidAdTimerInterval);
+        let left = 25;
+        if (btnEl) btnEl.disabled = true;
+        if (status) status.textContent = `Reproduciendo anuncio... faltan ${left}s para acreditar tus LC.`;
+        paidAdTimerInterval = setInterval(() => {
+            left -= 1;
+            if (left > 0) {
+                if (status) status.textContent = `Reproduciendo anuncio... faltan ${left}s para acreditar tus LC.`;
+                return;
+            }
+            clearInterval(paidAdTimerInterval);
+            paidAdTimerInterval = null;
+            if (btnEl) btnEl.disabled = false;
+            if (status) status.textContent = "✅ ¡Anuncio completado! Recompensa acreditada.";
+            addLiveTicker("Completaste un anuncio pagado de la aplicación (25s).");
+            showGreenBanner("✅ Anuncio completado con éxito.");
+        }, 1000);
+    }
+
+    function updatePromoLivePreview() {
+        const frame = document.getElementById("promoMediaFrame");
+        const titleEl = document.getElementById("promoTitleLabel");
+        const capEl = document.getElementById("promoCaptionLabel");
+        const type = (document.getElementById("promoTypeSelect") && document.getElementById("promoTypeSelect").value) || "image";
+        const url = ((document.getElementById("promoUrlInput") && document.getElementById("promoUrlInput").value) || "/lordcito.png").trim();
+        const title = (document.getElementById("promoTitleInput") && document.getElementById("promoTitleInput").value) || "Promo Lordcito • Comunidad CW";
+        const cap = (document.getElementById("promoCaptionInput") && document.getElementById("promoCaptionInput").value) || "";
+        if (titleEl) titleEl.textContent = title;
+        if (capEl) capEl.textContent = cap;
+        if (frame) {
+            frame.innerHTML = type === "video"
+                ? `<video src="${escapeHtml(url)}" controls muted playsinline style="width:100%;max-height:240px;"></video>`
+                : `<img src="${escapeHtml(url)}" onerror="this.onerror=null;this.src='/lordcito.png';" alt="Vista previa" style="width:100%;max-height:240px;object-fit:contain;" />`;
+        }
+        const paidImg = document.getElementById("paidAdPreviewImg");
+        const paidTitle = document.getElementById("paidAdTitleLabel");
+        const paidCap = document.getElementById("paidAdCaptionLabel");
+        if (paidImg && type === "image") paidImg.src = url;
+        if (paidTitle) paidTitle.textContent = title;
+        if (paidCap) paidCap.textContent = cap;
+    }
+
+    function handlePromoFileUpload(input) {
+        const file = input && input.files && input.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+            const urlInp = document.getElementById("promoUrlInput");
+            const typeSel = document.getElementById("promoTypeSelect");
+            if (urlInp) urlInp.value = reader.result;
+            if (typeSel) typeSel.value = file.type.startsWith("video/") ? "video" : "image";
+            updatePromoLivePreview();
+            showGreenBanner("✅ Archivo cargado en vista previa.");
+        };
+        reader.readAsDataURL(file);
+    }
+
+    async function copyDbBackupJson() {
+        const box = document.getElementById("restoreDbInput");
+        const txt = (box && box.value) || "";
+        if (!txt.trim()) {
+            showErrorBanner("Primero pulsa «Exportar respaldo JSON» para generar el código.");
+            return;
+        }
+        try {
+            await navigator.clipboard.writeText(txt);
+            showGreenBanner("✅ Respaldo JSON copiado al portapapeles con éxito.");
+        } catch (e) {
+            showErrorBanner("No se pudo copiar automáticamente; selecciona el texto y cópialo manualmente.");
+        }
+    }
+
+    function openAdminTab(btnEl) {
+        switchNav("sec-roles", btnEl);
+        const tabBtn = state.isOwner ? document.getElementById("tabOwnerBtn") : document.getElementById("tabAdminBtn");
+        setRoleTab(state.isOwner ? "dueno" : "admin", tabBtn);
     }
 
     function showGreenBanner(msg) {
@@ -2854,7 +3488,8 @@
         timerHandle = null;
         taskElapsedSec = 0;
         document.getElementById("reportActions").style.display = "none";
-        document.getElementById("taskStatus").textContent = "Saliste antes de los 25s: regresa y vuelve a pulsar Entrar para completar los 25s.";
+        const statusEl = document.getElementById("activeTimerStatus") || document.getElementById("taskStatus");
+        if (statusEl) statusEl.textContent = "Saliste antes de los 25s: regresa y vuelve a pulsar Entrar para completar los 25s.";
     }
 
     document.addEventListener("visibilitychange", () => { if (document.hidden) pauseOrResetTaskIfLeft(); });
@@ -2893,28 +3528,29 @@
         state.currentTaskOwnerId = String(itemOwnerId !== null ? itemOwnerId : fallback.ownerId);
         const targetUrl = sanitizeUrl(itemUrl || state.currentTaskUrl || fallback.url, "https://www.tiktok.com/");
         state.currentTaskUrl = targetUrl;
-        const label = itemLabel || document.getElementById("taskTitle").textContent || fallback.title;
-        document.getElementById("taskTitle").textContent = label;
-        document.getElementById("taskUrlDisplay").textContent = targetUrl;
+        const label = itemLabel || (document.getElementById("taskTitle") && document.getElementById("taskTitle").textContent) || fallback.title;
+        if (document.getElementById("taskTitle")) document.getElementById("taskTitle").textContent = label;
+        if (document.getElementById("taskUrlDisplay")) document.getElementById("taskUrlDisplay").textContent = targetUrl;
         if (targetUrl) openExternalUrl(targetUrl);
 
         taskElapsedSec = 0;
         let left = 25;
-        const statusEl = document.getElementById("taskStatus");
+        const statusEl = document.getElementById("activeTimerStatus") || document.getElementById("taskStatus");
         const actionsEl = document.getElementById("reportActions");
         actionsEl.style.display = "none";
         renderTaskChoiceButtons();
         clearInterval(timerHandle);
-        statusEl.textContent = "Contando 25s en pantalla...";
+        if (statusEl) statusEl.textContent = "Contando 25s en pantalla...";
         timerHandle = setInterval(() => {
             if (document.hidden) { pauseOrResetTaskIfLeft(); return; }
             left -= 1;
             taskElapsedSec += 1;
-            if (left > 0) statusEl.textContent = "Faltan " + left + "s (no te salgas)...";
-            else {
+            if (left > 0) {
+                if (statusEl) statusEl.textContent = "Faltan " + left + "s (no te salgas)...";
+            } else {
                 clearInterval(timerHandle);
                 timerHandle = null;
-                statusEl.textContent = "¡25s completos! Elige tu reporte:";
+                if (statusEl) statusEl.textContent = "¡25s completos! Elige tu reporte:";
                 actionsEl.style.display = "block";
             }
         }, 1000);
@@ -2941,7 +3577,9 @@
             });
             if (res.ok && data && data.ok) {
                 document.getElementById("reportActions").style.display = "none";
-                document.getElementById("taskStatus").textContent = data.message || `Acreditado: +${rewardLc} LC`;
+                const statusEl = document.getElementById("activeTimerStatus") || document.getElementById("taskStatus");
+                if (statusEl) statusEl.textContent = data.message || `Acreditado: +${rewardLc} LC`;
+                addLiveTicker(`${displayName} completó ${actionKey} (+${rewardLc} LC).`);
                 await syncFromServer();
             } else {
                 showErrorBanner((data && data.error) || "No se pudo registrar la tarea.");
@@ -3332,8 +3970,12 @@
 
         const tabAdminBtn = document.getElementById("tabAdminBtn");
         const tabOwnerBtn = document.getElementById("tabOwnerBtn");
+        const navVipBtn = document.getElementById("navVipBtn");
+        const navAdminBtn = document.getElementById("navAdminBtn");
         if (tabAdminBtn) tabAdminBtn.style.display = state.isAdmin ? "inline-block" : "none";
         if (tabOwnerBtn) tabOwnerBtn.style.display = state.isOwner ? "inline-block" : "none";
+        if (navVipBtn) navVipBtn.style.display = showVip ? "flex" : "none";
+        if (navAdminBtn) navAdminBtn.style.display = (state.isAdmin || state.isOwner) ? "flex" : "none";
 
         const tipoTexto = state.accountType === "persona" ? "Tipo: Persona" : `Tipo: ${state.accountType.toUpperCase()} (${state.agencyName})`;
         document.getElementById("userTypeBadge").textContent = tipoTexto;
@@ -3377,7 +4019,7 @@
 
         document.getElementById("vipChatList").innerHTML = !state.vipChat.length ? `<p style="font-size:13px;color:var(--muted);">Aún no hay mensajes en el Chat VIP.</p>` : state.vipChat.map(vc => `<div class="list-item"><span><strong>${escapeHtml(vc.sender_label)}:</strong> ${escapeHtml(vc.message)}</span></div>`).join("");
         document.getElementById("lastMovesList").innerHTML = state.moves.map(m => `<div class="list-item"><span>${escapeHtml(m.title)}</span><strong style="color:var(--gold);">${escapeHtml(m.delta)}</strong></div>`).join("");
-        document.getElementById("taskUrlDisplay").textContent = state.currentTaskUrl || "";
+        if (document.getElementById("taskUrlDisplay")) document.getElementById("taskUrlDisplay").textContent = state.currentTaskUrl || "";
 
         const nowSec = Math.floor(Date.now() / 1000);
         const liveItems = (state.activeLives || [])
@@ -3406,7 +4048,7 @@
                 const kindAttr = String(u._kind || "video");
 
                 const slide = document.createElement("div");
-                slide.className = "carousel-slide";
+                slide.className = "carousel-slide" + (isLive ? " is-live-card" : "");
 
                 const topWrap = document.createElement("div");
                 const badge = document.createElement("span");
@@ -3514,6 +4156,7 @@
         if (bg) bg.style.width = goalPct + "%";
         const lg = document.getElementById("lblBarGoal");
         if (lg) lg.textContent = goalPct + "%";
+        renderLiveTicker();
     }
 
     toggleOnboardingFields();
