@@ -268,6 +268,11 @@ def resolve_request_actor_id(payload: Optional[Dict[str, Any]] = None) -> int:
     return 0
 
 
+def hash_web_pin(pin: str) -> str:
+    clean = "".join(ch for ch in str(pin or "") if ch.isdigit())[:4]
+    return hashlib.sha256(f"cw_pin_salt:{clean}".encode("utf-8")).hexdigest()
+
+
 try:
     import psycopg2
     from psycopg2.extras import RealDictCursor
@@ -295,6 +300,7 @@ _RESET_TABLES_IN_ORDER: Tuple[str, ...] = (
     "activity_logs",
     "uploads",
     "completed_tasks",
+    "coupons",
     "users",
 )
 
@@ -489,6 +495,7 @@ def init_db() -> None:
                 is_banned INTEGER DEFAULT 0,
                 no_telegram INTEGER DEFAULT 0,
                 access_code TEXT DEFAULT '',
+                web_pin_hash TEXT DEFAULT '',
                 updated_at BIGINT DEFAULT 0
             )
             """
@@ -523,6 +530,7 @@ def init_db() -> None:
             ("is_banned", "ALTER TABLE users ADD COLUMN is_banned INTEGER DEFAULT 0"),
             ("no_telegram", "ALTER TABLE users ADD COLUMN no_telegram INTEGER DEFAULT 0"),
             ("access_code", "ALTER TABLE users ADD COLUMN access_code TEXT DEFAULT ''"),
+            ("web_pin_hash", "ALTER TABLE users ADD COLUMN web_pin_hash TEXT DEFAULT ''"),
             ("updated_at", "ALTER TABLE users ADD COLUMN updated_at BIGINT DEFAULT 0"),
         ]:
             if not _column_exists(conn, "users", col_name):
@@ -713,20 +721,31 @@ def init_db() -> None:
             )
             """
         )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS coupons (
+                code TEXT PRIMARY KEY,
+                creator_tg_id BIGINT,
+                coupon_type TEXT DEFAULT 'lc',
+                uses_total INTEGER DEFAULT 1,
+                uses_left INTEGER DEFAULT 1,
+                total_lc INTEGER DEFAULT 0,
+                per_winner_lc INTEGER DEFAULT 0,
+                expires_at BIGINT DEFAULT 0,
+                created_at BIGINT DEFAULT 0
+            )
+            """
+        )
         conn.commit()
         run_startup_reset_if_requested()
 
 
 # ------------------------------------------------------------------------------
 # COMANDO OCULTO SOLO PARA EL DUEÑO: /vaciarbd
-# Vacía el contenido de las tablas operativas SIN borrar la BD ni su estructura.
-# Regístralo donde haces application.add_handler(...) con:
-#   application.add_handler(CommandHandler("vaciarbd", cmd_vaciar_bd))
 # ------------------------------------------------------------------------------
 async def cmd_vaciar_bd(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     user = update.effective_user
     if not user or not is_owner(user.id):
-        # Silencioso para cualquier otro usuario: no confirma ni que existe
         return
     try:
         with get_conn() as conn:
@@ -1333,8 +1352,8 @@ def restore_database_json(raw_json: str) -> Tuple[bool, str]:
                         role, vip_active, agency_name, group_image, custom_avatar,
                         referred_by, split_mode, balance_main, balance_ref, balance_ads,
                         daily_done, reports_against, disapprovals_count, capture_required_left,
-                        lc_last_hour, hour_window_start, is_banned, no_telegram, access_code, updated_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        lc_last_hour, hour_window_start, is_banned, no_telegram, access_code, web_pin_hash, updated_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         int(u["tg_id"]),
@@ -1361,6 +1380,7 @@ def restore_database_json(raw_json: str) -> Tuple[bool, str]:
                         int(u.get("is_banned", 0)),
                         int(u.get("no_telegram", 0)),
                         str(u.get("access_code", "")),
+                        str(u.get("web_pin_hash", "")),
                         int(u.get("updated_at", int(time.time()))),
                     ),
                 )
@@ -2094,6 +2114,7 @@ def web_state(tg_id: int):
     return jsonify(
         {
             "ok": True,
+            "theme_season": str(mon_dict.get("theme_season") or "navidad").strip() or "navidad",
             "onboarding_completed": onboarding_completed,
             "account_types": list(VALID_ACCOUNT_TYPES),
             "role_modules": build_role_modules(user),
@@ -2158,6 +2179,124 @@ def web_state(tg_id: int):
             "channel_urls": CHANNEL_URLS,
         }
     )
+
+
+@flask_app.route("/api/theme/season", methods=["POST"])
+def web_theme_season_save():
+    ensure_db_ready()
+    data = request.get_json(silent=True) or {}
+    tg_id = int(data.get("tg_id") or resolve_request_actor_id(data) or 0)
+    if not is_owner(tg_id):
+        return jsonify({"ok": False, "error": "Solo el Dueño puede cambiar la temporada global."}), 403
+    season = str(data.get("theme_season") or "navidad").strip() or "navidad"
+    now = int(time.time())
+    with get_conn() as conn:
+        conn.execute(
+            "UPDATE mon_config SET theme_season = ?, updated_at = ? WHERE id = 1",
+            (season, now),
+        )
+        conn.commit()
+    return jsonify({"ok": True, "theme_season": season, "message": f"Temporada global actualizada a: {season}."})
+
+
+@flask_app.route("/api/profile/pin", methods=["POST"])
+def web_profile_pin_save():
+    ensure_db_ready()
+    data = request.get_json(silent=True) or {}
+    tg_id = int(data.get("tg_id") or resolve_request_actor_id(data) or 0)
+    pin = "".join(ch for ch in str(data.get("pin") or "") if ch.isdigit())
+    if not tg_id or len(pin) != 4:
+        return jsonify({"ok": False, "error": "El NIP debe tener exactamente 4 dígitos."}), 400
+    ensure_user(tg_id)
+    with get_conn() as conn:
+        conn.execute(
+            "UPDATE users SET web_pin_hash = ?, updated_at = ? WHERE tg_id = ?",
+            (hash_web_pin(pin), int(time.time()), tg_id),
+        )
+        conn.commit()
+    return jsonify({"ok": True, "message": "NIP de 4 dígitos guardado con éxito."})
+
+
+@flask_app.route("/api/auth/login-pin", methods=["POST"])
+def web_auth_login_pin():
+    ensure_db_ready()
+    data = request.get_json(silent=True) or {}
+    identifier = str(data.get("identifier") or "").strip()
+    pin = "".join(ch for ch in str(data.get("pin") or "") if ch.isdigit())
+    if not identifier or len(pin) != 4:
+        return jsonify({"ok": False, "error": "Ingresa tu ID y tu NIP de 4 dígitos."}), 400
+    with get_conn() as conn:
+        row = None
+        if identifier.isdigit():
+            row = conn.execute(
+                "SELECT tg_id, web_pin_hash FROM users WHERE tg_id = ? LIMIT 1",
+                (int(identifier),),
+            ).fetchone()
+        if not row:
+            norm = normalize_tiktok_handle(
+                identifier if identifier.startswith("@") else f"@{identifier}")
+            row = conn.execute(
+                """
+                SELECT tg_id, web_pin_hash FROM users
+                WHERE LOWER(COALESCE(tiktok_official_id, '')) = LOWER(?)
+                   OR LOWER(COALESCE(tiktok_handle, '')) = LOWER(?)
+                LIMIT 1
+                """,
+                (identifier, norm or identifier),
+            ).fetchone()
+    if not row:
+        return jsonify({"ok": False, "error": "No se encontró esa cuenta."}), 404
+    stored_hash = str(row["web_pin_hash"] or "").strip()
+    if stored_hash and stored_hash != hash_web_pin(pin):
+        return jsonify({"ok": False, "error": "NIP incorrecto."}), 401
+    return jsonify({"ok": True, "tg_id": int(row["tg_id"])})
+
+
+@flask_app.route("/api/coupons/create", methods=["POST"])
+def web_coupons_create():
+    ensure_db_ready()
+    data = request.get_json(silent=True) or {}
+    tg_id = int(data.get("tg_id") or resolve_request_actor_id(data) or 0)
+    if not tg_id:
+        return jsonify({"ok": False, "error": "Falta tg_id del usuario."}), 400
+    user = ensure_user(tg_id)
+    ctype = str(data.get("coupon_type") or "lc").strip().lower()
+    uses = max(1, int(data.get("uses") or 1))
+    total_lc = int(data.get("total_lc") or 0)
+    now = int(time.time())
+    expires_at = now + 86400
+
+    if ctype == "vip5":
+        if not (has_vip_active(user) or is_owner_or_admin(user)):
+            return jsonify({"ok": False, "error": "Solo los usuarios VIP pueden crear cupones de VIP por 5 días."}), 403
+        per_winner = 0
+        total_lc = 0
+    else:
+        ctype = "lc"
+        if total_lc < uses:
+            return jsonify({"ok": False, "error": f"Debes repartir mínimo {uses} LC (1 LC por cada ganador)."}), 400
+        if not is_owner(tg_id) and int(user["balance_main"] or 0) < total_lc:
+            return jsonify({"ok": False, "error": f"No tienes suficientes LC (necesitas {total_lc} LC)."}), 402
+        per_winner = total_lc // uses
+
+    code = f"CW-{uuid.uuid4().hex[:6].upper()}"
+    with get_conn() as conn:
+        if ctype == "lc" and not is_owner(tg_id):
+            conn.execute(
+                "UPDATE users SET balance_main = balance_main - ?, updated_at = ? WHERE tg_id = ?",
+                (total_lc, now, tg_id),
+            )
+        conn.execute(
+            """
+            INSERT INTO coupons (code, creator_tg_id, coupon_type, uses_total, uses_left, total_lc, per_winner_lc, expires_at, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (code, tg_id, ctype, uses, uses, total_lc, per_winner, expires_at, now),
+        )
+        log_activity(conn, tg_id, user["tiktok_handle"]
+                     or f"ID:{tg_id}", "cupon_creado", f"Creó cupón {code} ({ctype})", -total_lc, now)
+        conn.commit()
+    return jsonify({"ok": True, "code": code, "coupon_type": ctype, "uses": uses, "per_winner_lc": per_winner})
 
 
 @flask_app.route("/api/uploads/create", methods=["POST"])
@@ -2923,11 +3062,11 @@ async def on_verify_callback(update: Update, context: ContextTypes.DEFAULT_TYPE)
             parse_mode=ParseMode.HTML,
             reply_markup=kb,
         )
+
+
 # ==============================================================================
 # BLOQUE 5: COMANDOS DEL BOT Y MENSAJES
 # ==============================================================================
-
-
 async def on_telegram_error(update: object, context: ContextTypes.DEFAULT_TYPE) -> None:
     if isinstance(context.error, Conflict):
         logger.warning(
