@@ -91,6 +91,7 @@ VALID_ACCOUNT_TYPES = ("persona", "agencia", "comunidad", "familia")
 VALID_THEME_SEASONS = (
     "default",
     "navidad",
+    "anio_nuevo",
     "reyes",
     "san_valentin",
     "dia_madres",
