@@ -185,7 +185,6 @@
             display: block;
         }
 
-        /* Luces globales: activas para Gratis, VIP y Dueño */
         .frame-lights-strip {
             display: flex;
             justify-content: space-between;
@@ -1060,7 +1059,6 @@
     </style>
 </head>
 
-
 <!-- =====================================================================
      MÓDULO 2: ENCABEZADO SUPERIOR (LOGO LN ARRIBA) Y BANNERS GLOBALES
      ===================================================================== -->
@@ -1122,13 +1120,11 @@
         <div id="globalSuccessBanner" class="success-banner" role="status" aria-live="polite"></div>
         <div id="globalErrorBanner" class="error-banner" role="alert" aria-live="assertive"></div>
 
-
         <!-- =================================================================
              MÓDULO 3: SECCIONES (INICIO, SUBIR, EXPLORAR, VIP, TIENDA, PANELES)
              ================================================================= -->
         <!-- INICIO -->
         <section id="sec-inicio" class="section active">
-            <!-- Acceso desde navegador privado / sin sesión de Telegram con ID TikTok + NIP de 4 dígitos -->
             <div id="browserPinAuthCard" class="card gold-frame" style="display:none;">
                 <h3 style="margin-bottom:6px;">🔐 Acceso desde navegador con NIP de 4 dígitos</h3>
                 <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">
@@ -1778,7 +1774,6 @@
         <button type="button" id="navAdminBtn" class="nav-btn" style="display:none;"
             onclick="openAdminTab(this)">⚙️<span data-i18n="navAdmin">Admin</span></button>
     </nav>
-
 
     <!-- =====================================================================
      MÓDULO 5: ESTADO, TEMPORADAS, API Y RENDERIZADO (COMPLETO Y ALINEADO)
@@ -2641,6 +2636,101 @@
             setText("balanceMain", state.balanceMain + " LC");
             setText("balanceRef", state.balanceRef + " LC");
             setText("balanceRefPool", (state.balanceAds || 0) + " LC");
+
+            const splitSelect = document.getElementById("splitModeSelect");
+            if (splitSelect && document.activeElement !== splitSelect) splitSelect.value = state.splitMode || "rendimiento";
+            const btnAct = document.getElementById("btnSplitActivity");
+            const btnEq = document.getElementById("btnSplitEqual");
+            const splitHint = document.getElementById("splitModeHint");
+            if (btnAct && btnEq) {
+                const isEqual = state.splitMode === "igual";
+                btnAct.className = isEqual ? "btn secondary" : "btn";
+                btnEq.className = isEqual ? "btn" : "btn secondary";
+                if (splitHint) {
+                    splitHint.textContent = isEqual
+                        ? "Equitativo: el saldo se divide parejo entre todos tus referidos."
+                        : "Por rendimiento: el que más haga más gana; si no hace nada, no gana.";
+                }
+            }
+
+            // Estadísticas, Agencia, Monetización y Promo sincronizados con state
+            setText("stFreeDaily", `${state.dailyDone} / ${state.dailyGoal}`);
+            setText("stFreeLc", `${state.balanceMain} LC`);
+            setText("stEcoCirculating", `${state.circulatingLc} LC`);
+            setText("stFreeSales", `${state.salesUploadsUsed} / ${state.salesUploadsFreeLimit}`);
+            setText("stVipRef", `${state.balanceRef} LC`);
+            setText("stGlobalUsersCombo", `${state.totalUsers} / ${state.alertsCount}`);
+
+            const maxBal = Math.max(1, state.balanceMain, state.balanceRef, state.balanceAds);
+            setText("lblBarMain", `${state.balanceMain} LC`);
+            setText("lblBarRef", `${state.balanceRef} LC`);
+            setText("lblBarAds", `${state.balanceAds} LC`);
+            const barMain = document.getElementById("barMain");
+            const barRef = document.getElementById("barRef");
+            const barAds = document.getElementById("barAds");
+            if (barMain) barMain.style.width = Math.min(100, (state.balanceMain / maxBal) * 100) + "%";
+            if (barRef) barRef.style.width = Math.min(100, (state.balanceRef / maxBal) * 100) + "%";
+            if (barAds) barAds.style.width = Math.min(100, (state.balanceAds / maxBal) * 100) + "%";
+
+            setText("lblBarDaily", `${state.dailyDone}/${state.dailyGoal}`);
+            const barDaily = document.getElementById("barDaily");
+            if (barDaily) barDaily.style.width = Math.min(100, (state.dailyDone / state.dailyGoal) * 100) + "%";
+            const goalPct = Math.min(100, Math.round((state.totalUsers / 1000) * 100));
+            setText("lblBarGoal", `${goalPct}%`);
+            const barGoal = document.getElementById("barGoal");
+            if (barGoal) barGoal.style.width = goalPct + "%";
+
+            setText("agAgencyName", state.agencyName || "Comunidad CW");
+            setText("agRefCount", state.referralsCount || 0);
+            setText("agSplitMode", state.splitMode === "igual" ? "Equitativo" : "Rendimiento");
+
+            const refMsgsBox = document.getElementById("refMessagesList");
+            if (refMsgsBox) {
+                refMsgsBox.innerHTML = (state.referralMessages && state.referralMessages.length)
+                    ? state.referralMessages.map(rm => `<div class="list-item"><span><strong>${escapeHtml(rm.sender_label || rm.sender_tg_id || "Agencia")}:</strong> ${escapeHtml(rm.message || rm.text || "")}</span></div>`).join("")
+                    : `<p style="font-size:13px;color:var(--muted);">Sin mensajes de agencia/referidos por ahora.</p>`;
+            }
+
+            const mon = state.monetization || {};
+            const adLinkInp = document.getElementById("adgramLinkInput");
+            const otherMonInp = document.getElementById("otherMonetLinkInput");
+            const catTitleInp = document.getElementById("catalogTitleInput");
+            const catItemsInp = document.getElementById("catalogItemsInput");
+            const monVidInp = document.getElementById("monVideoUrlInput");
+            const adOpenBtn = document.getElementById("adgramOpenBtn");
+            if (adLinkInp && document.activeElement !== adLinkInp) adLinkInp.value = mon.adgram_url || "";
+            if (otherMonInp && document.activeElement !== otherMonInp) otherMonInp.value = mon.other_monet_url || "";
+            if (catTitleInp && document.activeElement !== catTitleInp) catTitleInp.value = mon.promo_catalog_title || "";
+            if (catItemsInp && document.activeElement !== catItemsInp) catItemsInp.value = mon.promo_catalog_items || "";
+            if (monVidInp && document.activeElement !== monVidInp) monVidInp.value = mon.video_ad_url || "";
+            if (adOpenBtn) adOpenBtn.href = sanitizeUrl(mon.adgram_url, "#") || "#";
+
+            const catGrid = document.getElementById("catalogPreviewGrid");
+            if (catGrid) {
+                const items = String(mon.promo_catalog_items || "").split("•").map(s => s.trim()).filter(Boolean);
+                catGrid.innerHTML = items.map(it => `<div class="catalog-chip">${escapeHtml(it)}</div>`).join("");
+            }
+
+            const promo = state.promo || {};
+            setText("promoTitleLabel", promo.title || "Promo Lordcito • Comunidad CW");
+            setText("promoCaptionLabel", promo.caption || "");
+            const promoFrame = document.getElementById("promoMediaFrame");
+            const promoUrl = sanitizeUrl(promo.media_url, "/lordcito.png") || "/lordcito.png";
+            if (promoFrame) {
+                if (promo.media_type === "video") {
+                    promoFrame.innerHTML = `<video src="${escapeHtml(promoUrl)}" controls playsinline muted loop></video>`;
+                } else {
+                    promoFrame.innerHTML = `<img id="promoPreviewImg" src="${escapeHtml(promoUrl)}" onerror="this.onerror=null;this.src='/logo.png';" alt="Promo Lordcito" />`;
+                }
+            }
+            const pTitle = document.getElementById("promoTitleInput");
+            const pType = document.getElementById("promoTypeSelect");
+            const pUrl = document.getElementById("promoUrlInput");
+            const pCap = document.getElementById("promoCaptionInput");
+            if (pTitle && document.activeElement !== pTitle) pTitle.value = promo.title || "";
+            if (pType && document.activeElement !== pType) pType.value = promo.media_type || "image";
+            if (pUrl && document.activeElement !== pUrl) pUrl.value = promo.media_url || "";
+            if (pCap && document.activeElement !== pCap) pCap.value = promo.caption || "";
 
             const notifCount = state.notifications.length;
             setText("bellCount", notifCount);
