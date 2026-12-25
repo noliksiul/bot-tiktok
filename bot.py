@@ -88,6 +88,15 @@ DISAPPROVAL_WARN_THRESHOLD: int = 10
 CAPTURE_PENALTY_TASKS: int = 5
 
 VALID_ACCOUNT_TYPES = ("persona", "agencia", "comunidad", "familia")
+VALID_THEME_SEASONS = (
+    "default",
+    "navidad",
+    "reyes",
+    "san_valentin",
+    "dia_madres",
+    "patrio",
+    "halloween",
+)
 ALLOWED_IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
 MAX_IMAGE_BYTES = 5 * 1024 * 1024  # 5 MB
 
@@ -271,6 +280,11 @@ def resolve_request_actor_id(payload: Optional[Dict[str, Any]] = None) -> int:
 def hash_web_pin(pin: str) -> str:
     clean = "".join(ch for ch in str(pin or "") if ch.isdigit())[:4]
     return hashlib.sha256(f"cw_pin_salt:{clean}".encode("utf-8")).hexdigest()
+
+
+def normalize_pin_4(raw_pin: Any) -> Optional[str]:
+    digits = "".join(ch for ch in str(raw_pin or "") if ch.isdigit())
+    return digits if len(digits) == 4 else None
 
 
 try:
@@ -1239,6 +1253,7 @@ def save_account_onboarding(
     tiktok_handle: str = "",
     agency_name: str = "",
     image_url: str = "",
+    pin: str = "",
 ) -> Tuple[bool, str]:
     acc_type = (account_type or "persona").strip().lower()
     if acc_type not in VALID_ACCOUNT_TYPES:
@@ -1247,6 +1262,12 @@ def save_account_onboarding(
     clean_id = clean_tiktok_official_id(tiktok_official_id)
     if not clean_id:
         return False, "Debes indicar tu ID o @usuario oficial de TikTok."
+
+    pin_norm: Optional[str] = None
+    if str(pin or "").strip():
+        pin_norm = normalize_pin_4(pin)
+        if not pin_norm:
+            return False, "El NIP debe tener exactamente 4 dígitos."
 
     handle_norm = normalize_tiktok_handle(
         tiktok_handle) if tiktok_handle else None
@@ -1275,6 +1296,7 @@ def save_account_onboarding(
         avatar_val = img_clean if acc_type == "persona" else ""
         group_img_val = img_clean if acc_type in (
             "agencia", "comunidad", "familia") else ""
+        pin_hash_val = hash_web_pin(pin_norm) if pin_norm else ""
 
         conn.execute(
             """
@@ -1285,11 +1307,12 @@ def save_account_onboarding(
                 agency_name = ?,
                 custom_avatar = CASE WHEN ? != '' THEN ? ELSE custom_avatar END,
                 group_image = CASE WHEN ? != '' THEN ? ELSE group_image END,
+                web_pin_hash = CASE WHEN ? != '' THEN ? ELSE web_pin_hash END,
                 updated_at = ?
             WHERE tg_id = ?
             """,
             (acc_type, clean_id, handle_norm, clean_agency, avatar_val,
-             avatar_val, group_img_val, group_img_val, now, tg_id),
+             avatar_val, group_img_val, group_img_val, pin_hash_val, pin_hash_val, now, tg_id),
         )
         log_activity(conn, tg_id, handle_norm, "perfil_actualizado",
                      f"Registro {acc_type}: {clean_agency} ({clean_id})", 0, now)
@@ -1670,6 +1693,7 @@ def web_onboarding_save():
         tiktok_handle=str(data.get("tiktok_handle") or "").strip(),
         agency_name=display_name,
         image_url=str(data.get("image_url") or "").strip(),
+        pin=str(data.get("pin") or "").strip(),
     )
     if not ok:
         return jsonify({"ok": False, "error": msg}), 400
@@ -1693,6 +1717,13 @@ def web_profile_update():
     new_name = str(data.get("display_name") or "").strip()
     new_handle_raw = str(data.get("tiktok_handle") or "").strip()
     new_img = str(data.get("image_url") or "").strip()
+    pin_raw = str(data.get("pin") or "").strip()
+    pin_hash_val = ""
+    if pin_raw:
+        pin_norm = normalize_pin_4(pin_raw)
+        if not pin_norm:
+            return jsonify({"ok": False, "error": "El NIP debe tener exactamente 4 dígitos."}), 400
+        pin_hash_val = hash_web_pin(pin_norm)
     if "?" in new_img:
         new_img = new_img.split("?", 1)[0]
     now = int(time.time())
@@ -1720,6 +1751,7 @@ def web_profile_update():
                     agency_name = CASE WHEN ? != '' THEN ? ELSE agency_name END,
                     custom_avatar = ?,
                     group_image = ?,
+                    web_pin_hash = CASE WHEN ? != '' THEN ? ELSE web_pin_hash END,
                     updated_at = ?
                 WHERE tg_id = ?
                 """,
@@ -1731,6 +1763,8 @@ def web_profile_update():
                         user["custom_avatar"] or new_img),
                     new_img if acc_type != "persona" else (
                         user["group_image"] or ""),
+                    pin_hash_val,
+                    pin_hash_val,
                     now,
                     tg_id,
                 ),
@@ -1741,10 +1775,12 @@ def web_profile_update():
                 UPDATE users
                 SET tiktok_handle = ?,
                     agency_name = CASE WHEN ? != '' THEN ? ELSE agency_name END,
+                    web_pin_hash = CASE WHEN ? != '' THEN ? ELSE web_pin_hash END,
                     updated_at = ?
                 WHERE tg_id = ?
                 """,
-                (handle_final, new_name, new_name, now, tg_id),
+                (handle_final, new_name, new_name,
+                 pin_hash_val, pin_hash_val, now, tg_id),
             )
         log_activity(conn, tg_id, handle_final, "perfil_editado",
                      "Actualizó su nombre o imagen en la Mini App", 0, now)
@@ -1832,6 +1868,11 @@ def web_create_no_telegram_user():
 @flask_app.route("/api/owner/user-history/<string:query_val>")
 def web_owner_user_history(query_val: str):
     ensure_db_ready()
+    actor = resolve_request_actor_id()
+    if not actor and not ALLOW_INSECURE_DEV_AUTH:
+        return jsonify({"ok": False, "error": "No autorizado"}), 401
+    if actor and not is_owner_or_admin(ensure_user(actor)) and not ALLOW_INSECURE_DEV_AUTH:
+        return jsonify({"ok": False, "error": "Solo admin o dueño puede consultar historiales."}), 403
     q = query_val.strip()
     with get_conn() as conn:
         user_row = None
@@ -1855,7 +1896,9 @@ def web_owner_user_history(query_val: str):
             "SELECT * FROM activity_logs WHERE tg_id = ? ORDER BY id DESC LIMIT 25", (uid,)).fetchall()]
         user_uploads = [dict(r) for r in conn.execute(
             "SELECT * FROM uploads WHERE tg_id = ? ORDER BY id DESC LIMIT 15", (uid,)).fetchall()]
-    return jsonify({"ok": True, "user": dict(user_row), "history": logs, "uploads": user_uploads})
+    safe_user = dict(user_row)
+    safe_user.pop("web_pin_hash", None)
+    return jsonify({"ok": True, "user": safe_user, "history": logs, "uploads": user_uploads})
 
 
 @flask_app.route("/api/promo/update", methods=["POST"])
@@ -2097,6 +2140,8 @@ def web_state(tg_id: int):
         ]
 
     user_dict = dict(user)
+    user_dict.pop("web_pin_hash", None)
+    user_dict["has_pin"] = bool((user["web_pin_hash"] or "").strip())
     user_dict["is_owner"] = is_owner(tg_id)
     user_dict["is_admin"] = is_owner_or_admin(user)
     user_dict["has_vip"] = has_vip_active(user)
@@ -2115,6 +2160,7 @@ def web_state(tg_id: int):
         {
             "ok": True,
             "theme_season": str(mon_dict.get("theme_season") or "navidad").strip() or "navidad",
+            "valid_theme_seasons": list(VALID_THEME_SEASONS),
             "onboarding_completed": onboarding_completed,
             "account_types": list(VALID_ACCOUNT_TYPES),
             "role_modules": build_role_modules(user),
@@ -2188,7 +2234,16 @@ def web_theme_season_save():
     tg_id = int(data.get("tg_id") or resolve_request_actor_id(data) or 0)
     if not is_owner(tg_id):
         return jsonify({"ok": False, "error": "Solo el Dueño puede cambiar la temporada global."}), 403
-    season = str(data.get("theme_season") or "navidad").strip() or "navidad"
+    season = re.sub(
+        r"[^a-z0-9_-]",
+        "",
+        str(data.get("theme_season") or "default").strip().lower(),
+    )
+    if season not in VALID_THEME_SEASONS:
+        return jsonify({
+            "ok": False,
+            "error": f"Temporada no válida. Usa una de: {', '.join(VALID_THEME_SEASONS)}.",
+        }), 400
     now = int(time.time())
     with get_conn() as conn:
         conn.execute(
@@ -2196,7 +2251,11 @@ def web_theme_season_save():
             (season, now),
         )
         conn.commit()
-    return jsonify({"ok": True, "theme_season": season, "message": f"Temporada global actualizada a: {season}."})
+    return jsonify({
+        "ok": True,
+        "theme_season": season,
+        "message": f"Temporada global actualizada a: {season}.",
+    })
 
 
 @flask_app.route("/api/profile/pin", methods=["POST"])
@@ -2204,8 +2263,8 @@ def web_profile_pin_save():
     ensure_db_ready()
     data = request.get_json(silent=True) or {}
     tg_id = int(data.get("tg_id") or resolve_request_actor_id(data) or 0)
-    pin = "".join(ch for ch in str(data.get("pin") or "") if ch.isdigit())
-    if not tg_id or len(pin) != 4:
+    pin = normalize_pin_4(data.get("pin"))
+    if not tg_id or not pin:
         return jsonify({"ok": False, "error": "El NIP debe tener exactamente 4 dígitos."}), 400
     ensure_user(tg_id)
     with get_conn() as conn:
@@ -2217,13 +2276,81 @@ def web_profile_pin_save():
     return jsonify({"ok": True, "message": "NIP de 4 dígitos guardado con éxito."})
 
 
+@flask_app.route("/api/auth/register-web", methods=["POST"])
+def web_auth_register_web():
+    ensure_db_ready()
+    data = request.get_json(silent=True) or {}
+    identifier = str(data.get("identifier") or "").strip()
+    pin = normalize_pin_4(data.get("pin"))
+    account_type = str(data.get("account_type") or "persona").strip().lower()
+    display_name = str(data.get("display_name") or "").strip()
+    if account_type not in VALID_ACCOUNT_TYPES:
+        account_type = "persona"
+    if not identifier or not pin:
+        return jsonify({"ok": False, "error": "Indica tu @usuario o ID y un NIP de 4 dígitos."}), 400
+
+    handle_norm = normalize_tiktok_handle(
+        identifier if identifier.startswith("@") else f"@{identifier}")
+    clean_id = clean_tiktok_official_id(identifier)
+    now = int(time.time())
+
+    with get_conn() as conn:
+        existing = conn.execute(
+            """
+            SELECT tg_id FROM users
+            WHERE LOWER(COALESCE(tiktok_handle, '')) = LOWER(?)
+               OR LOWER(COALESCE(tiktok_official_id, '')) = LOWER(?)
+            LIMIT 1
+            """,
+            (handle_norm or "", clean_id),
+        ).fetchone()
+        if existing:
+            return jsonify({"ok": False, "error": "Esa cuenta ya existe; inicia sesión con tu NIP."}), 409
+
+        digits_only = re.sub(r"\D", "", clean_id)
+        synthetic_id = int(digits_only[-12:]) if digits_only else (
+            abs(hash(clean_id)) % 899999999 + 100000000)
+        if synthetic_id == OWNER_TELEGRAM_ID:
+            synthetic_id += 77
+        while conn.execute("SELECT 1 FROM users WHERE tg_id = ?", (synthetic_id,)).fetchone():
+            synthetic_id += 1
+
+        final_handle = handle_norm or f"@web_{synthetic_id}"
+        ref_val = _pick_no_referrer_assignee(conn, False)
+        conn.execute(
+            """
+            INSERT INTO users (
+                tg_id, tg_username, tiktok_handle, tiktok_official_id, account_type,
+                role, vip_active, agency_name, referred_by, no_telegram, web_pin_hash,
+                hour_window_start, updated_at
+            ) VALUES (?, '', ?, ?, ?, 'gratis', 0, ?, ?, 1, ?, ?, ?)
+            """,
+            (
+                synthetic_id,
+                final_handle,
+                clean_id,
+                account_type,
+                display_name or "Comunidad CW",
+                ref_val,
+                hash_web_pin(pin),
+                now,
+                now,
+            ),
+        )
+        log_activity(conn, synthetic_id, final_handle,
+                     "registro_web", "Registro desde navegador con NIP", 0, now)
+        conn.commit()
+
+    return jsonify({"ok": True, "tg_id": synthetic_id, "tiktok_handle": final_handle})
+
+
 @flask_app.route("/api/auth/login-pin", methods=["POST"])
 def web_auth_login_pin():
     ensure_db_ready()
     data = request.get_json(silent=True) or {}
     identifier = str(data.get("identifier") or "").strip()
-    pin = "".join(ch for ch in str(data.get("pin") or "") if ch.isdigit())
-    if not identifier or len(pin) != 4:
+    pin = normalize_pin_4(data.get("pin"))
+    if not identifier or not pin:
         return jsonify({"ok": False, "error": "Ingresa tu ID y tu NIP de 4 dígitos."}), 400
     with get_conn() as conn:
         row = None
@@ -2247,7 +2374,14 @@ def web_auth_login_pin():
     if not row:
         return jsonify({"ok": False, "error": "No se encontró esa cuenta."}), 404
     stored_hash = str(row["web_pin_hash"] or "").strip()
-    if stored_hash and stored_hash != hash_web_pin(pin):
+    if not stored_hash:
+        return jsonify({
+            "ok": False,
+            "needs_pin_setup": True,
+            "tg_id": int(row["tg_id"]),
+            "error": "Esta cuenta aún no tiene NIP de 4 dígitos; configúralo en tu perfil o en Telegram.",
+        }), 428
+    if stored_hash != hash_web_pin(pin):
         return jsonify({"ok": False, "error": "NIP incorrecto."}), 401
     return jsonify({"ok": True, "tg_id": int(row["tg_id"])})
 
