@@ -185,12 +185,13 @@
             display: block;
         }
 
+        /* Luces globales: activas para Gratis, VIP y Dueño */
         .frame-lights-strip {
             display: flex;
             justify-content: space-between;
             align-items: center;
             width: 100%;
-            padding: 0 6px 8px;
+            padding: 2px 6px 8px;
             pointer-events: none;
         }
 
@@ -251,7 +252,7 @@
         }
 
         .season-garland {
-            display: none;
+            display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
@@ -268,19 +269,6 @@
             box-shadow: 0 0 18px var(--season-glow), inset 0 2px 0 rgba(255, 255, 255, 0.45);
             position: relative;
             overflow: hidden;
-        }
-
-        body[data-season="navidad"] .season-garland,
-        body[data-season="ano_nuevo"] .season-garland,
-        body[data-season="reyes_magos"] .season-garland,
-        body[data-season="san_valentin"] .season-garland,
-        body[data-season="cumple_nolik"] .season-garland,
-        body[data-season="dia_madres"] .season-garland,
-        body[data-season="dia_padre"] .season-garland,
-        body[data-season="independencia_mx"] .season-garland,
-        body[data-season="dia_muertos"] .season-garland,
-        body[data-season="buen_fin"] .season-garland {
-            display: flex;
         }
 
         @keyframes twinkle {
@@ -301,6 +289,9 @@
             max-width: 980px;
             margin: 0 auto;
             padding: 14px 14px 28px;
+            border-radius: 24px;
+            border: 1.5px dashed rgba(250, 204, 21, 0.55);
+            box-shadow: 0 0 28px var(--season-glow);
         }
 
         .topbar {
@@ -330,11 +321,6 @@
             padding: 1px 8px;
             border-radius: 999px;
             letter-spacing: 0.4px;
-        }
-
-        body[data-season="none"] .topbar::before,
-        body[data-season="estandar"] .topbar::before {
-            display: none;
         }
 
         .brand-center {
@@ -469,23 +455,24 @@
 
         .card {
             background: rgba(22, 16, 40, 0.95);
-            border: 1px solid var(--border);
+            border: 1.5px solid rgba(250, 204, 21, 0.42);
             border-radius: 18px;
             padding: 16px;
             margin-bottom: 14px;
+            box-shadow: inset 0 0 0 1px rgba(239, 68, 68, 0.25), 0 0 16px var(--season-glow);
         }
 
         .card.gold-frame {
             border: 2px solid var(--season-accent);
-            box-shadow: 0 0 24px var(--season-glow);
+            box-shadow: 0 0 24px var(--season-glow), inset 0 0 0 1px rgba(34, 197, 94, 0.35);
         }
 
         body.tier-free #profileCard {
-            border: 1.5px solid rgba(167, 139, 250, 0.45);
+            border: 2px solid rgba(167, 139, 250, 0.65);
             background:
                 radial-gradient(circle at top right, rgba(124, 58, 237, 0.22), transparent 48%),
                 linear-gradient(155deg, rgba(28, 20, 52, 0.96) 0%, rgba(16, 12, 32, 0.98) 100%);
-            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45), 0 0 22px var(--season-glow), inset 0 1px 0 rgba(255, 255, 255, 0.14);
         }
 
         body.tier-vip #profileCard,
@@ -651,6 +638,12 @@
             background: var(--gold-soft);
             color: var(--gold);
             border: 1px solid var(--gold);
+        }
+
+        .pill.free-tag {
+            background: rgba(148, 163, 184, 0.16);
+            color: #e2e8f0;
+            border: 1px solid rgba(148, 163, 184, 0.45);
         }
 
         .progress-track {
@@ -1043,6 +1036,27 @@
             color: var(--gold);
             font-weight: 600;
         }
+
+        .tier-compare-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .tier-box {
+            background: #0d0818;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 12px;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        .tier-box.vip-box {
+            border-color: var(--gold);
+            box-shadow: 0 0 14px rgba(245, 183, 49, 0.22);
+        }
     </style>
 </head>
 
@@ -1114,6 +1128,25 @@
              ================================================================= -->
         <!-- INICIO -->
         <section id="sec-inicio" class="section active">
+            <!-- Acceso desde navegador privado / sin sesión de Telegram con ID TikTok + NIP de 4 dígitos -->
+            <div id="browserPinAuthCard" class="card gold-frame" style="display:none;">
+                <h3 style="margin-bottom:6px;">🔐 Acceso desde navegador con NIP de 4 dígitos</h3>
+                <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">
+                    Entra con tu <strong>ID o @usuario de TikTok</strong> y tu <strong>NIP de 4 dígitos</strong>, o
+                    regístrate abajo si es tu primera vez.
+                </p>
+                <label>ID o @usuario oficial de TikTok</label>
+                <input id="browserAuthTikTokId" type="text" placeholder="Ej. @lordnolik o 7123456789012345678" />
+                <label>NIP de 4 dígitos</label>
+                <input id="browserAuthPin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}"
+                    placeholder="****" />
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <button type="button" class="btn" onclick="loginWithBrowserPin(this)">Entrar con NIP</button>
+                    <button type="button" class="btn secondary"
+                        onclick="focusOnboardingFromBrowser()">Registrarme</button>
+                </div>
+            </div>
+
             <div id="onboardingCard" class="card gold-frame">
                 <div class="lorcito-greeting">
                     <img src="lordcito.png" onerror="this.onerror=null;this.src='logo.png';" alt="Lordcito" />
@@ -1140,6 +1173,10 @@
                 <label>ID o @usuario oficial de TikTok (obligatorio)</label>
                 <input id="onboardOfficialId" type="text" placeholder="Ej. 7123456789012345678 o @lordnolik" />
 
+                <label>NIP de 4 dígitos para navegador (opcional aquí, editable en perfil)</label>
+                <input id="onboardPin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}"
+                    placeholder="****" />
+
                 <div id="onboardGroupNameWrap" style="display:none;">
                     <label id="onboardGroupNameLabel">Nombre de la Agencia, Comunidad o Familia</label>
                     <input id="onboardGroupName" type="text" placeholder="Escribe el nombre" />
@@ -1149,12 +1186,18 @@
             </div>
 
             <div id="profileCard" class="card gold-frame">
+                <div class="frame-lights-strip" aria-hidden="true" style="margin-bottom:8px;">
+                    <span></span><span></span><span></span><span></span><span></span><span></span>
+                    <span></span><span></span><span></span><span></span><span></span><span></span>
+                </div>
+
                 <div class="cw-mission-box" style="margin-bottom:14px;">
                     <div style="display:flex;align-items:center;gap:12px;">
                         <img src="/lordcito.png" onerror="this.onerror=null;this.src='/logo.png';" alt="Lordcito"
                             style="width:54px;height:54px;border-radius:14px;object-fit:cover;border:2px solid #f5b731;flex-shrink:0;" />
                         <div>
-                            <strong style="font-size:13.5px;">🦇 Red de Apoyo Orgánico • Comunidad Wampira CW</strong>
+                            <strong id="missionTitleBadge" style="font-size:13.5px;">🦇 Red de Apoyo Orgánico •
+                                Comunidad Wampira CW</strong>
                             <p style="margin-top:4px;color:#e2e8f0;">
                                 Esta plataforma está hecha para impulsar <strong>nuevos talentos, emprendimientos,
                                     creadores y tutoriales</strong>,
@@ -1185,10 +1228,16 @@
                                 style="margin:0;flex:1;min-width:165px;padding:7px 10px;font-size:12.5px;" />
                             <button class="btn secondary" onclick="saveTikTokDisplayName(this)">Guardar nombre</button>
                         </div>
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
+                            <input id="profilePinInput" type="password" inputmode="numeric" maxlength="4"
+                                pattern="[0-9]{4}" placeholder="NIP de 4 dígitos (****)"
+                                style="margin:0;flex:1;min-width:165px;padding:7px 10px;font-size:12.5px;" />
+                            <button class="btn secondary" onclick="saveProfilePin(this)">Guardar NIP</button>
+                        </div>
                         <div class="pill-row">
                             <span id="userRoleBadge" class="pill owner">Usuario gratis</span>
                             <span id="userTypeBadge" class="pill vip-on">Tipo: Persona</span>
-                            <span id="userVipStatusBadge" class="pill vip-on">VIP: Inactivo</span>
+                            <span id="userVipStatusBadge" class="pill free-tag">VIP: Inactivo</span>
                         </div>
                         <p id="userIdLabel" style="font-size:12px;color:var(--muted);margin-top:6px;">ID oficial TikTok:
                             --</p>
@@ -1249,6 +1298,11 @@
                     Apoya y sigue a los creadores cuyo <strong>talento y contenido realmente te muevan, te gusten y te
                         aporten</strong>.
                 </div>
+
+                <div class="frame-lights-strip" aria-hidden="true" style="margin-top:10px;padding-bottom:0;">
+                    <span></span><span></span><span></span><span></span><span></span><span></span>
+                    <span></span><span></span><span></span><span></span><span></span><span></span>
+                </div>
             </div>
 
             <div class="card">
@@ -1300,20 +1354,32 @@
             <div class="card gold-frame">
                 <h2 style="margin-bottom:10px;">Subir a la comunidad</h2>
                 <div class="tabs">
-                    <button class="tab-btn active" onclick="setUploadTab('videos', this)">Videos</button>
-                    <button class="tab-btn" onclick="setUploadTab('ventas', this)">Cupones / Productos (Shop &
-                        ML)</button>
+                    <button id="tabUploadVideos" class="tab-btn active" onclick="setUploadTab('videos', this)">Videos /
+                        Shop</button>
+                    <button id="tabUploadVentas" class="tab-btn" style="display:none;"
+                        onclick="setUploadTab('ventas', this)">Cupones / Productos (Shop & ML)</button>
                     <button class="tab-btn" onclick="setUploadTab('seguimiento', this)">Seguimiento</button>
                     <button class="tab-btn" onclick="setUploadTab('live', this)">LIVE (1h)</button>
                 </div>
 
                 <div id="upload-videos" class="upload-pane">
                     <label>Tipo de video</label>
-                    <select id="videoSubtype">
+                    <select id="videoSubtype" onchange="toggleShopChannelField()">
                         <option value="normal">Video normal</option>
                         <option value="evento">Evento</option>
                         <option value="colaboracion">Colaboración</option>
+                        <option value="shop">Shop (TikTok Shop / Mercado Libre VIP)</option>
                     </select>
+                    <div id="shopChannelWrap" style="display:none;">
+                        <label>Canal de Shop</label>
+                        <select id="shopChannelSelect">
+                            <option value="tiktok_shop">TikTok Shop (Disponible para todos)</option>
+                            <option value="mercado_libre_vip">Mercado Libre (Solo VIP)</option>
+                        </select>
+                        <small id="shopVipNotice" style="display:block;color:var(--gold);margin-bottom:10px;">
+                            Mercado Libre está habilitado únicamente para miembros VIP.
+                        </small>
+                    </div>
                     <label>Título del video</label>
                     <input id="videoTitle" type="text" placeholder="Ej. Clip del en vivo / Reto / Evento" />
                     <label>Descripción del video</label>
@@ -1325,9 +1391,8 @@
 
                 <div id="upload-ventas" class="upload-pane" style="display:none;">
                     <div class="notice-warn">
-                        Elige <strong>Cupón / Cupones del día</strong> o <strong>Subir producto</strong> con
-                        <strong>título</strong>, <strong>descripción</strong> y <strong>enlace</strong>: se refleja en
-                        <strong>TikTok Shop</strong>, <strong>Mercado Libre</strong> y en el grupo general de subidas.
+                        Sección exclusiva del Dueño: publica <strong>Cupones</strong> o <strong>Productos</strong> de
+                        TikTok Shop y Mercado Libre.
                     </div>
                     <label>Tipo de publicación</label>
                     <select id="salesKindSelect">
@@ -1369,7 +1434,7 @@
             </div>
 
             <div class="card">
-                <h3>Feed general de subidas (videos, cupones, productos y LIVEs)</h3>
+                <h3>Feed general de subidas (videos, Shop y LIVEs)</h3>
                 <div id="communityUploadsList" style="margin-top:8px;"></div>
             </div>
         </section>
@@ -1408,17 +1473,23 @@
         <!-- TIENDA (STORE: MEMBRESÍA VIP Y BENEFICIOS PARA CANJEAR) -->
         <section id="sec-tienda" class="section">
             <div class="card gold-frame">
-                <h2>Tienda • Membresía VIP y beneficios</h2>
-                <div class="notice-warn" style="margin-top:10px;">
-                    <strong>Beneficios VIP:</strong><br>
-                    - <strong>30% de descuento</strong> en costos de publicación de video y seguimiento.<br>
-                    - <strong>+300 LC</strong> al confirmar compra VIP o canje con <strong>500 LC</strong>.<br>
-                    - Comisión VIP del <strong>25%</strong> (50% para quien refiere/creador y 50% para repartir entre
-                    referidos).<br>
-                    - Chat VIP para dudas, dar opiniones que mejoran el sistema, hablar directo contigo y dinámicas de
-                    comunidad.
+                <h2>Tienda • Gratis vs. Membresía VIP</h2>
+                <div class="tier-compare-grid">
+                    <div class="tier-box">
+                        <strong style="color:#e2e8f0;">🆓 Plan Gratis</strong><br>
+                        • Explorar, apoyar y ganar LC en Adsgram.<br>
+                        • Publicar videos, Shop (TikTok Shop) y seguimientos.<br>
+                        • Canje VIP disponible al juntar <strong>500 LC</strong>.
+                    </div>
+                    <div class="tier-box vip-box">
+                        <strong style="color:var(--gold);">👑 Plan VIP</strong><br>
+                        • <strong>30% de descuento</strong> en costos de publicación.<br>
+                        • <strong>Mercado Libre Shop</strong> habilitado.<br>
+                        • <strong>+300 LC</strong> al confirmar compra VIP.<br>
+                        • Comisión VIP del <strong>25%</strong> y acceso a <strong>Chat VIP</strong>.
+                    </div>
                 </div>
-                <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;">
+                <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;">
                     <a href="https://vt.tiktok.com/ZS9a6NA4SJEAD-6AsR0/" target="_blank" rel="noopener noreferrer"
                         class="btn" style="text-decoration:none;">Comprar VIP (+300 LC)</a>
                     <button type="button" class="btn secondary" onclick="claimFreeVipWithLc(this)">Canjear VIP (500
@@ -1438,6 +1509,7 @@
                 <div class="notice-warn" style="margin-top:10px;">
                     <strong>Beneficios VIP:</strong><br>
                     - <strong>30% de descuento</strong> en costos de publicación de video y seguimiento.<br>
+                    - <strong>Mercado Libre Shop</strong> habilitado para VIP.<br>
                     - <strong>+300 LC</strong> al confirmar compra VIP o canje con <strong>500 LC</strong>.<br>
                     - Comisión VIP del <strong>25%</strong> (50% para quien refiere/creador y 50% para repartir entre
                     referidos).<br>
@@ -1447,7 +1519,8 @@
                 <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;">
                     <a href="https://vt.tiktok.com/ZS9a6NA4SJEAD-6AsR0/" target="_blank" rel="noopener noreferrer"
                         class="btn" style="text-decoration:none;">Comprar VIP (+300 LC)</a>
-                    <button class="btn secondary" onclick="claimFreeVipWithLc(this)">Canjear VIP (500 LC)</button>
+                    <button type="button" class="btn secondary" onclick="claimFreeVipWithLc(this)">Canjear VIP (500
+                        LC)</button>
                 </div>
                 <label style="margin-top:14px;">Subir captura de membresía (+300 LC al aprobar)</label>
                 <input id="vipProofFile" type="file" accept="image/*" />
@@ -1577,6 +1650,11 @@
                 </div>
 
                 <div id="role-admin" class="role-pane" style="display:none;">
+                    <div class="notice-warn">
+                        <strong>Panel Admin VIP:</strong> soporta a usuarios VIP y Gratis (consulta por ID/@usuario,
+                        ajuste de puntos LC, vinculación de agencia y propuestas VIP). Los cambios de rol/VIP
+                        definitivos y respaldos globales quedan en Dueño.
+                    </div>
                     <label>Consultar por ID o @usuario de TikTok</label>
                     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
                         <input id="lookupTikTokInput" type="text" placeholder="Ej. @lordnolik o 890166032"
@@ -1734,6 +1812,7 @@
         const ONBOARD_CACHE_KEY = "cw_onboarded_" + activeTgId;
         const AVATAR_CACHE_KEY = "cw_avatar_" + activeTgId;
         const TT_NAME_CACHE_KEY = "cw_tt_name_" + activeTgId;
+        const PIN_CACHE_KEY = "cw_pin_set_" + activeTgId;
         const SEASON_CACHE_KEY = "cw_season_global";
         const LANG_CACHE_KEY = "cw_lang";
 
@@ -1964,6 +2043,7 @@
         }
 
         function setOnboardingCardVisible(show) { const card = document.getElementById("onboardingCard"); if (card) card.style.display = show ? "block" : "none"; }
+        function focusOnboardingFromBrowser() { const el = document.getElementById("onboardingCard"); if (el) { el.style.display = "block"; el.scrollIntoView({ behavior: "smooth" }); } }
         function setLanguage(langCode) {
             state.lang = langCode === "en" ? "en" : "es";
             safeStorageSet(LANG_CACHE_KEY, state.lang);
@@ -1986,7 +2066,7 @@
             }).filter(Boolean);
 
             const localItems = (state.liveTicker || []).map(it => it.text).filter(Boolean);
-            const combined = [...mappedServer, ...localItems];
+            const combined = [...localItems, ...mappedServer];
             return combined.length ? combined : [
                 "Membresía VIP: usuario canjeó 500 LC",
                 "Video: creador gastó LC al subir video",
@@ -2032,7 +2112,7 @@
             if (!carouselEl) return;
 
             const lives = (state.activeLives || []).filter(lv => !isOwnContentItem(lv)).map(x => ({ ...x, _kind: "live" }));
-            const uploads = (state.allUploads || []).filter(u => !isOwnContentItem(u)).map(u => ({ ...u, _kind: u.kind === "seguimiento" ? "seguimiento" : "video" }));
+            const uploads = (state.allUploads || []).filter(u => !isOwnContentItem(u) && u.kind !== "cupon" && u.kind !== "producto").map(u => ({ ...u, _kind: u.kind === "seguimiento" ? "seguimiento" : "video" }));
             exploreCarouselItems = [...lives, ...uploads];
 
             if (!exploreCarouselItems.length) {
@@ -2069,6 +2149,7 @@
             if (!state.liveTicker) state.liveTicker = [];
             state.liveTicker.unshift({ text, ts: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) });
             state.liveTicker = state.liveTicker.slice(0, 10);
+            coinRotatorIndex = 0;
             renderCoinActivityRotator();
         }
 
@@ -2091,6 +2172,21 @@
             else if (t === "familia") l.textContent = "Nombre de la Familia";
         }
 
+        function toggleShopChannelField() {
+            const sel = document.getElementById("videoSubtype");
+            const wrap = document.getElementById("shopChannelWrap");
+            const mlOpt = document.querySelector('#shopChannelSelect option[value="mercado_libre_vip"]');
+            const notice = document.getElementById("shopVipNotice");
+            const showVip = Boolean(state.isVip || state.isAdmin || state.isOwner);
+            if (wrap) wrap.style.display = sel && sel.value === "shop" ? "block" : "none";
+            if (mlOpt) mlOpt.disabled = !showVip;
+            if (notice) {
+                notice.textContent = showVip
+                    ? "VIP activo: puedes publicar en TikTok Shop y Mercado Libre."
+                    : "Mercado Libre está bloqueado para cuentas normales (solo VIP).";
+            }
+        }
+
         function addMove(title, deltaStr) { state.moves.unshift({ title, delta: deltaStr }); state.moves = state.moves.slice(0, 5); }
         async function uploadImageFile(file) { const fd = new FormData(); fd.append("file", file); const { res, data } = await apiFetch("/api/upload/image", { method: "POST", body: fd }); if (!res.ok || !data || !data.ok || !data.url) throw new Error((data && data.error) || "No se pudo subir la imagen."); return data.url; }
 
@@ -2103,18 +2199,19 @@
                 const url = await uploadImageFile(file);
                 const { res, data } = await apiFetch("/api/profile/update", {
                     method: "POST",
-                    body: JSON.stringify({ tg_id: Number(state.userId), image_url: url })
+                    body: JSON.stringify({ tg_id: Number(state.userId), image_url: url, avatar_url: url })
                 });
                 if (!res.ok || !data || !data.ok) {
                     showErrorBanner((data && data.error) || "Error al guardar foto.");
                     await syncFromServer();
                     return;
                 }
-                const savedUrl = (data.avatar_url || url) + (String(data.avatar_url || url).includes("?") ? "" : `?v=${Date.now()}`);
+                const baseUrl = data.avatar_url || data.custom_avatar || url;
+                const savedUrl = baseUrl + (String(baseUrl).includes("?") ? "" : `?v=${Date.now()}`);
                 applyAvatarEverywhere(savedUrl, true);
                 inputEl.value = "";
                 await syncFromServer();
-                showGreenBanner("✅ Foto de perfil actualizada.");
+                showGreenBanner("✅ Foto de perfil guardada permanentemente.");
             } catch (e) {
                 showErrorBanner(e.message);
                 await syncFromServer();
@@ -2124,7 +2221,80 @@
         }
 
         async function saveTikTokDisplayName(btnEl) { await withButtonLock(btnEl, async () => { const val = (document.getElementById("tiktokDisplayNameInput").value || "").trim(); state.tiktokDisplayName = val; safeStorageSet(TT_NAME_CACHE_KEY, val); await apiFetch("/api/profile/update", { method: "POST", body: JSON.stringify({ tg_id: Number(state.userId), display_name: val }) }); renderAll(); showGreenBanner("✅ Nombre guardado."); }); }
-        async function submitOnboarding(btnEl) { await withButtonLock(btnEl, async () => { const account_type = document.getElementById("onboardAccountType").value; const tiktok_official_id = document.getElementById("onboardOfficialId").value.trim(); const agency_name = document.getElementById("onboardGroupName").value.trim(); if (!tiktok_official_id) { showErrorBanner("Falta tu ID o @usuario oficial de TikTok."); return; } const { res, data } = await apiFetch("/api/onboarding/save", { method: "POST", body: JSON.stringify({ tg_id: Number(state.userId), account_type, tiktok_official_id, agency_name }) }); if (!res.ok || !data || !data.ok) { showErrorBanner((data && data.error) || "Error al guardar."); return; } state.onboardingCompleted = true; safeStorageSet(ONBOARD_CACHE_KEY, "1"); setOnboardingCardVisible(false); addMove("Registro guardado", account_type); await syncFromServer(); switchNav("sec-inicio", document.querySelector(".nav-btn")); showGreenBanner(I18N[state.lang].savedGreen); }); }
+
+        async function saveProfilePin(btnEl) {
+            await withButtonLock(btnEl, async () => {
+                const pin = (document.getElementById("profilePinInput").value || "").trim();
+                if (!/^\d{4}$/.test(pin)) {
+                    showErrorBanner("El NIP debe tener exactamente 4 dígitos numéricos.");
+                    return;
+                }
+                const { res, data } = await apiFetch("/api/profile/pin", {
+                    method: "POST",
+                    body: JSON.stringify({
+                        tg_id: Number(state.userId),
+                        tiktok_official_id: state.officialId || state.handle,
+                        pin
+                    })
+                });
+                if (!res.ok || !data || !data.ok) {
+                    showErrorBanner((data && data.error) || "No se pudo guardar el NIP.");
+                    return;
+                }
+                safeStorageSet(PIN_CACHE_KEY, "1");
+                document.getElementById("profilePinInput").value = "";
+                addMove("NIP de 4 dígitos", "Guardado");
+                renderAll();
+                showGreenBanner("✅ NIP de 4 dígitos guardado para entrar desde cualquier navegador.");
+            });
+        }
+
+        async function loginWithBrowserPin(btnEl) {
+            await withButtonLock(btnEl, async () => {
+                const tiktokId = (document.getElementById("browserAuthTikTokId").value || "").trim();
+                const pin = (document.getElementById("browserAuthPin").value || "").trim();
+                if (!tiktokId || !/^\d{4}$/.test(pin)) {
+                    showErrorBanner("Ingresa tu ID/@usuario de TikTok y tu NIP de 4 dígitos.");
+                    return;
+                }
+                const { res, data } = await apiFetch("/api/auth/pin-login", {
+                    method: "POST",
+                    body: JSON.stringify({ tiktok_id: tiktokId, pin })
+                });
+                if (!res.ok || !data || !data.ok) {
+                    showErrorBanner((data && data.error) || "ID o NIP incorrecto.");
+                    return;
+                }
+                if (data.tg_id) {
+                    state.userId = String(data.tg_id);
+                    safeStorageSet("cw_onboarded_" + state.userId, "1");
+                }
+                state.onboardingCompleted = true;
+                await syncFromServer();
+                showGreenBanner("✅ Sesión iniciada con tu ID de TikTok y NIP.");
+            });
+        }
+
+        async function submitOnboarding(btnEl) {
+            await withButtonLock(btnEl, async () => {
+                const account_type = document.getElementById("onboardAccountType").value;
+                const tiktok_official_id = document.getElementById("onboardOfficialId").value.trim();
+                const pin = (document.getElementById("onboardPin").value || "").trim();
+                const agency_name = document.getElementById("onboardGroupName").value.trim();
+                if (!tiktok_official_id) { showErrorBanner("Falta tu ID o @usuario oficial de TikTok."); return; }
+                if (pin && !/^\d{4}$/.test(pin)) { showErrorBanner("El NIP debe ser de 4 dígitos."); return; }
+                const { res, data } = await apiFetch("/api/onboarding/save", { method: "POST", body: JSON.stringify({ tg_id: Number(state.userId), account_type, tiktok_official_id, agency_name, pin }) });
+                if (!res.ok || !data || !data.ok) { showErrorBanner((data && data.error) || "Error al guardar."); return; }
+                if (pin) safeStorageSet(PIN_CACHE_KEY, "1");
+                state.onboardingCompleted = true;
+                safeStorageSet(ONBOARD_CACHE_KEY, "1");
+                setOnboardingCardVisible(false);
+                addMove("Registro guardado", account_type);
+                await syncFromServer();
+                switchNav("sec-inicio", document.querySelector(".nav-btn"));
+                showGreenBanner(I18N[state.lang].savedGreen);
+            });
+        }
 
         function switchNav(id, btnEl) {
             clearInterval(timerHandle); timerHandle = null;
@@ -2151,8 +2321,52 @@
         async function claimFreeVipWithLc(btnEl) { await withButtonLock(btnEl, async () => { const { res, data } = await apiFetch("/api/vip/claim-free", { method: "POST", body: JSON.stringify({ tg_id: Number(state.userId) }) }); if (!res.ok || !data || !data.ok) { showErrorBanner((data && data.error) || "Faltan LC."); return; } addLiveTicker("Canje de membresía VIP (500 LC)"); await syncFromServer(); showGreenBanner(data.message || "✅ VIP canjeado."); }); }
         async function sendVipChat(btnEl) { await withButtonLock(btnEl, async () => { const m = document.getElementById("vipChatInput").value.trim(); if (!m) return; await apiFetch("/api/vip/chat/send", { method: "POST", body: JSON.stringify({ tg_id: Number(state.userId), message: m }) }); document.getElementById("vipChatInput").value = ""; await syncFromServer(); }); }
         function showUploadChannelResult(data) { const b = document.getElementById("uploadChannelResult"); if (!b) return; b.className = "diag-box ok"; b.style.display = "block"; b.innerHTML = `✅ Subido con éxito en <strong>${escapeHtml(data.target_channel_name || "el canal")}</strong>.`; }
-        async function submitSalesOrCoupon(btnEl) { await withButtonLock(btnEl, async () => { const kind = document.getElementById("salesKindSelect").value; const title = document.getElementById("salesTitle").value.trim(); const description = document.getElementById("salesDesc").value.trim(); const url = document.getElementById("salesUrl").value.trim(); const { res, data } = await apiFetch("/api/uploads/create", { method: "POST", body: JSON.stringify({ tg_id: Number(state.userId), kind, subtype: "tiktok_shop_y_mercado_libre", title, description, url, notes: description || title }) }); if (!res.ok || !data || !data.ok) { showErrorBanner((data && data.error) || "Error."); return; } showUploadChannelResult(data); addLiveTicker(`${state.tiktokDisplayName || state.handle} publicó ${title || kind}.`); await syncFromServer(); }); }
-        async function submitUpload(kind, btnEl) { await withButtonLock(btnEl, async () => { const payload = kind === "videos" ? { kind, subtype: document.getElementById("videoSubtype").value, title: document.getElementById("videoTitle").value.trim(), description: document.getElementById("videoDesc").value.trim(), url: document.getElementById("videoUrl").value.trim() } : kind === "seguimiento" ? { kind, url: document.getElementById("followUrl").value.trim(), notes: document.getElementById("followDesc").value.trim() } : { kind, url: document.getElementById("liveUrl").value.trim(), target_id: document.getElementById("liveTargetId").value.trim(), subtype: document.getElementById("liveModeSelect").value, vip_broadcast_once: document.getElementById("liveModeSelect").value === "vip_once" }; const { res, data } = await apiFetch("/api/uploads/create", { method: "POST", body: JSON.stringify({ tg_id: Number(state.userId), ...payload }) }); if (!res.ok || !data || !data.ok) { showErrorBanner((data && data.error) || "Error."); return; } showUploadChannelResult(data); addLiveTicker(`${state.tiktokDisplayName || state.handle} subió un ${kind} (uso de LC).`); await syncFromServer(); }); }
+
+        async function submitSalesOrCoupon(btnEl) {
+            if (!state.isOwner) { showErrorBanner("Solo el Dueño puede publicar cupones o productos en el hall."); return; }
+            await withButtonLock(btnEl, async () => {
+                const kind = document.getElementById("salesKindSelect").value;
+                const title = document.getElementById("salesTitle").value.trim();
+                const description = document.getElementById("salesDesc").value.trim();
+                const url = document.getElementById("salesUrl").value.trim();
+                const { res, data } = await apiFetch("/api/uploads/create", { method: "POST", body: JSON.stringify({ tg_id: Number(state.userId), kind, subtype: "tiktok_shop_y_mercado_libre", title, description, url, notes: description || title }) });
+                if (!res.ok || !data || !data.ok) { showErrorBanner((data && data.error) || "Error."); return; }
+                showUploadChannelResult(data);
+                addLiveTicker(`${state.tiktokDisplayName || state.handle} publicó ${title || kind}.`);
+                await syncFromServer();
+            });
+        }
+
+        async function submitUpload(kind, btnEl) {
+            await withButtonLock(btnEl, async () => {
+                let payload;
+                if (kind === "videos") {
+                    const subtype = document.getElementById("videoSubtype").value;
+                    const shopChannel = document.getElementById("shopChannelSelect") ? document.getElementById("shopChannelSelect").value : "tiktok_shop";
+                    const showVip = Boolean(state.isVip || state.isAdmin || state.isOwner);
+                    if (subtype === "shop" && shopChannel === "mercado_libre_vip" && !showVip) {
+                        showErrorBanner("Mercado Libre en Shop es exclusivo para miembros VIP.");
+                        return;
+                    }
+                    payload = {
+                        kind,
+                        subtype: subtype === "shop" ? `shop_${shopChannel}` : subtype,
+                        title: document.getElementById("videoTitle").value.trim(),
+                        description: document.getElementById("videoDesc").value.trim(),
+                        url: document.getElementById("videoUrl").value.trim()
+                    };
+                } else if (kind === "seguimiento") {
+                    payload = { kind, url: document.getElementById("followUrl").value.trim(), notes: document.getElementById("followDesc").value.trim() };
+                } else {
+                    payload = { kind, url: document.getElementById("liveUrl").value.trim(), target_id: document.getElementById("liveTargetId").value.trim(), subtype: document.getElementById("liveModeSelect").value, vip_broadcast_once: document.getElementById("liveModeSelect").value === "vip_once" };
+                }
+                const { res, data } = await apiFetch("/api/uploads/create", { method: "POST", body: JSON.stringify({ tg_id: Number(state.userId), ...payload }) });
+                if (!res.ok || !data || !data.ok) { showErrorBanner((data && data.error) || "Error."); return; }
+                showUploadChannelResult(data);
+                addLiveTicker(`${state.tiktokDisplayName || state.handle} subió un ${kind} (uso de LC).`);
+                await syncFromServer();
+            });
+        }
 
         function pauseOrResetTaskIfLeft() {
             if (!timerHandle) return;
@@ -2319,11 +2533,12 @@
                     state.agencyName = data.user.agency_name || "Comunidad CW";
                     state.balanceMain = data.user.balance_main || 0; state.balanceRef = data.user.balance_ref || 0; state.balanceAds = data.user.balance_ads || 0;
                     state.dailyDone = data.user.daily_done || 0;
-                    const serverAvatar = data.user.custom_avatar || data.user.avatar_url || state.customAvatar || "/lordcito.png";
-                    const fixedAvatar = (state.customAvatar && state.customAvatar !== "/lordcito.png" && serverAvatar === "/lordcito.png")
-                        ? state.customAvatar
-                        : serverAvatar;
-                    applyAvatarEverywhere(fixedAvatar, true);
+                    const serverAvatar = data.user.custom_avatar || data.user.avatar_url || "";
+                    const localAvatar = safeStorageGet(AVATAR_CACHE_KEY);
+                    const chosenAvatar = (serverAvatar && serverAvatar !== "/lordcito.png")
+                        ? serverAvatar
+                        : (localAvatar && localAvatar !== "/lordcito.png" ? localAvatar : (state.customAvatar || "/lordcito.png"));
+                    applyAvatarEverywhere(chosenAvatar, true);
                     state.onboardingCompleted = Boolean(data.onboarding_completed) || Boolean(state.officialId);
                     safeStorageSet(ONBOARD_CACHE_KEY, state.onboardingCompleted ? "1" : "0");
                     state.isOwner = Boolean(data.user.is_owner);
@@ -2347,7 +2562,21 @@
                 if (dict[k]) el.textContent = dict[k];
             });
 
+            const isBrowserWithoutTg = !tgInitData && !tgUser;
+            const browserAuthCard = document.getElementById("browserPinAuthCard");
+            if (browserAuthCard) browserAuthCard.style.display = (isBrowserWithoutTg && !state.onboardingCompleted) ? "block" : "none";
             setOnboardingCardVisible(!state.onboardingCompleted);
+
+            const missionBadge = document.getElementById("missionTitleBadge");
+            if (missionBadge) {
+                missionBadge.textContent = showVip
+                    ? "🦇 Red de Apoyo Orgánico • Comunidad CW VIP"
+                    : "🦇 Red de Apoyo Orgánico • Comunidad Wampira CW (Gratis)";
+            }
+
+            const tabUploadVentas = document.getElementById("tabUploadVentas");
+            if (tabUploadVentas) tabUploadVentas.style.display = state.isOwner ? "inline-block" : "none";
+            toggleShopChannelField();
 
             const ring = document.getElementById("userAvatarRing") || document.querySelector("#profileCard .avatar-ring");
             const ribbon = document.getElementById("avatarVipRibbon");
@@ -2359,8 +2588,8 @@
 
             const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
             setText("userHandle", state.tiktokDisplayName ? state.tiktokDisplayName : state.handle);
-            setText("userRoleBadge", `${state.isOwner ? "Dueño • VIP" : (showVip ? "VIP" : "Normal")} • ${state.accountType.toUpperCase()}`);
-            setText("userVipStatusBadge", showVip ? "Estado: VIP" : "Estado: Normal");
+            setText("userRoleBadge", `${state.isOwner ? "Dueño • VIP" : (showVip ? "VIP" : "Gratis")} • ${state.accountType.toUpperCase()}`);
+            setText("userVipStatusBadge", showVip ? "Estado: VIP" : "Estado: Gratis");
             setText("userTypeBadge", `Tipo: ${state.accountType.toUpperCase()}`);
             setText("userIdLabel", `ID oficial TikTok: ${state.officialId || state.userId || "Pendiente"}`);
 
@@ -2390,6 +2619,14 @@
             if (bellBtn) bellBtn.classList.toggle("has-pending", notifCount > 0);
 
             renderExploreCarousel();
+
+            const uploadsBox = document.getElementById("communityUploadsList");
+            if (uploadsBox) {
+                const visibleUploads = (state.allUploads || []).filter(u => state.isOwner || (u.kind !== "cupon" && u.kind !== "producto"));
+                uploadsBox.innerHTML = visibleUploads.length
+                    ? visibleUploads.slice(0, 12).map(u => `<div class="list-item"><span><strong>${escapeHtml(u.kind || "video")}</strong> • ${escapeHtml(u.title || u.notes || u.url || "")}</span><small style="color:var(--gold);">${escapeHtml(u.subtype || "")}</small></div>`).join("")
+                    : `<p style="font-size:13px;color:var(--muted);">Sin subidas en el feed por ahora.</p>`;
+            }
 
             const notifList = document.getElementById("notificationsList");
             if (notifList) notifList.innerHTML = notifCount ? state.notifications.map(n => `<div class="list-item"><span>${escapeHtml(n.text)}</span><div style="display:flex;gap:6px;"><button type="button" class="btn approve" onclick="resolveNotification(${Number(n.id)},true,this)">Aprobar</button><button type="button" class="btn reject" onclick="resolveNotification(${Number(n.id)},false,this)">No aprobar</button></div></div>`).join("") : `<p style="font-size:13px;color:var(--muted);">Sin notificaciones pendientes.</p>`;
