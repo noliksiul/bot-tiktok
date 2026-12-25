@@ -2,6 +2,7 @@
 # BLOQUE 1: CONFIGURACIÓN, AUTH, BD UNIFICADA Y ADSGRAM
 # ==============================================================================
 import asyncio
+import base64
 import hashlib
 import hmac
 import io
@@ -98,6 +99,18 @@ VALID_THEME_SEASONS = (
     "patrio",
     "halloween",
 )
+SEASON_ALIASES: Dict[str, str] = {
+    "estandar": "default",
+    "standard": "default",
+    "ano_nuevo": "anio_nuevo",
+    "anio_nuevo": "anio_nuevo",
+    "reyes_magos": "reyes",
+    "reyes": "reyes",
+    "independencia_mx": "patrio",
+    "patrio": "patrio",
+    "dia_muertos": "halloween",
+    "halloween": "halloween",
+}
 ALLOWED_IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
 MAX_IMAGE_BYTES = 5 * 1024 * 1024  # 5 MB
 
@@ -144,6 +157,50 @@ VIP_MEMBERSHIP_URL: str = os.getenv(
 LORDCOIN_PACKS: List[Dict[str, Any]] = []
 HOURLY_ALERT_THRESHOLD: int = 1000
 REPORT_ALERT_THRESHOLD: int = 3
+
+
+def normalize_theme_season(raw_season: Any) -> str:
+    cleaned = re.sub(r"[^a-z0-9_-]", "",
+                     str(raw_season or "default").strip().lower())
+    mapped = SEASON_ALIASES.get(cleaned, cleaned)
+    return mapped if mapped in VALID_THEME_SEASONS else "default"
+
+
+def _web_auth_secret() -> bytes:
+    seed = BOT_TOKEN or os.getenv(
+        "WEB_SESSION_SECRET") or f"cw_fallback_{OWNER_TELEGRAM_ID}"
+    return hashlib.sha256(f"cw_web_session:{seed}".encode("utf-8")).digest()
+
+
+def issue_web_session_token(tg_id: int) -> str:
+    exp = int(time.time()) + 86400 * 7
+    payload_raw = json.dumps(
+        {"uid": int(tg_id), "exp": exp}, separators=(",", ":")).encode("utf-8")
+    payload_b64 = base64.urlsafe_b64encode(
+        payload_raw).decode("ascii").rstrip("=")
+    sig = hmac.new(_web_auth_secret(), payload_b64.encode(
+        "ascii"), hashlib.sha256).hexdigest()
+    return f"{payload_b64}.{sig}"
+
+
+def verify_web_session_token(token: str) -> Optional[int]:
+    if not token or "." not in token:
+        return None
+    try:
+        payload_b64, sig = token.strip().split(".", 1)
+        expected_sig = hmac.new(_web_auth_secret(), payload_b64.encode(
+            "ascii"), hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(expected_sig, sig):
+            return None
+        padded = payload_b64 + "=" * (-len(payload_b64) % 4)
+        data = json.loads(base64.urlsafe_b64decode(
+            padded.encode("ascii")).decode("utf-8"))
+        if int(data.get("exp") or 0) < int(time.time()):
+            return None
+        uid = int(data.get("uid") or 0)
+        return uid or None
+    except Exception:
+        return None
 
 
 def _row_get(row: Any, key: str, default: Any = None) -> Any:
@@ -266,6 +323,16 @@ def resolve_request_actor_id(payload: Optional[Dict[str, Any]] = None) -> int:
     verified_uid = verify_telegram_init_data(init_data)
     if verified_uid:
         return verified_uid
+
+    auth_header = (request.headers.get("Authorization") or "").strip()
+    bearer = auth_header[7:].strip(
+    ) if auth_header.lower().startswith("bearer ") else ""
+    web_token = (request.headers.get("X-Web-Session")
+                 or bearer or request.cookies.get("cw_web_token") or "").strip()
+    token_uid = verify_web_session_token(web_token)
+    if token_uid:
+        return token_uid
+
     if ALLOW_INSECURE_DEV_AUTH:
         body = payload or {}
         for key in ("tg_id", "operator_tg_id", "sender_tg_id", "actor_tg_id"):
@@ -325,6 +392,7 @@ _RESET_TABLES_IN_ORDER: Tuple[str, ...] = (
     "activity_logs",
     "uploads",
     "completed_tasks",
+    "coupon_redemptions",
     "coupons",
     "users",
 )
@@ -522,6 +590,7 @@ def init_db() -> None:
                 no_telegram INTEGER DEFAULT 0,
                 access_code TEXT DEFAULT '',
                 web_pin_hash TEXT DEFAULT '',
+                vip_expires_at BIGINT DEFAULT 0,
                 updated_at BIGINT DEFAULT 0
             )
             """
@@ -557,6 +626,8 @@ def init_db() -> None:
             ("no_telegram", "ALTER TABLE users ADD COLUMN no_telegram INTEGER DEFAULT 0"),
             ("access_code", "ALTER TABLE users ADD COLUMN access_code TEXT DEFAULT ''"),
             ("web_pin_hash", "ALTER TABLE users ADD COLUMN web_pin_hash TEXT DEFAULT ''"),
+            ("vip_expires_at",
+             "ALTER TABLE users ADD COLUMN vip_expires_at BIGINT DEFAULT 0"),
             ("updated_at", "ALTER TABLE users ADD COLUMN updated_at BIGINT DEFAULT 0"),
         ]:
             if not _column_exists(conn, "users", col_name):
@@ -759,6 +830,16 @@ def init_db() -> None:
                 per_winner_lc INTEGER DEFAULT 0,
                 expires_at BIGINT DEFAULT 0,
                 created_at BIGINT DEFAULT 0
+            )
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS coupon_redemptions (
+                code TEXT,
+                tg_id BIGINT,
+                redeemed_at BIGINT,
+                PRIMARY KEY (code, tg_id)
             )
             """
         )
@@ -1045,6 +1126,11 @@ def ensure_user(tg_id: int, tg_username: str = "", referrer_id: int = 0) -> Any:
             if referrer_id and not _row_get(row, "referred_by") and referrer_id != tg_id:
                 updates.append("referred_by = ?")
                 params.append(referrer_id)
+            vip_exp = int(_row_get(row, "vip_expires_at", 0) or 0)
+            if vip_exp > 0 and now >= vip_exp and not owner_flag and str(_row_get(row, "role", "")).lower() == "vip":
+                updates.append("vip_active = 0")
+                updates.append("role = 'gratis'")
+                updates.append("vip_expires_at = 0")
             if updates:
                 updates.append("updated_at = ?")
                 params.append(now)
@@ -1200,6 +1286,12 @@ def credit_adsgram_reward(userid_raw: str, tx_id: str = "") -> Tuple[bool, str, 
         ).fetchone():
             return True, f"Recompensa ya acreditada para tx {clean_tx} (+{reward} LC).", 0
 
+        if not clean_tx and conn.execute(
+            "SELECT 1 FROM completed_tasks WHERE tg_id = ? AND task_id LIKE 'adsgram_req_%' AND completed_at >= ?",
+            (tg_id, now - 15),
+        ).fetchone():
+            return True, "Recompensa ya procesada recientemente.", 0
+
         win_start = int(_row_get(user, "hour_window_start", now) or now)
         lc_hour = int(_row_get(user, "lc_last_hour", 0) or 0)
         if now - win_start >= 3600:
@@ -1349,6 +1441,8 @@ def export_database_json() -> str:
             "SELECT * FROM notifications").fetchall()]
         alerts = [dict(r) for r in conn.execute(
             "SELECT * FROM alerts").fetchall()]
+        coupons = [dict(r) for r in conn.execute(
+            "SELECT * FROM coupons").fetchall()]
     return json.dumps(
         {
             "exported_at": int(time.time()),
@@ -1358,6 +1452,7 @@ def export_database_json() -> str:
             "admin_requests": reqs,
             "notifications": notifs,
             "alerts": alerts,
+            "coupons": coupons,
         },
         indent=2,
         ensure_ascii=False,
@@ -1374,9 +1469,12 @@ def restore_database_json(raw_json: str) -> Tuple[bool, str]:
         reqs = payload.get("admin_requests", [])
         notifs = payload.get("notifications", [])
         alerts = payload.get("alerts", [])
+        coupons = payload.get("coupons", [])
         if not all(isinstance(x, list) for x in (users, uploads, reqs, notifs, alerts)):
             return False, "Estructura JSON inválida para restaurar."
         with get_conn() as conn:
+            conn.execute("DELETE FROM coupon_redemptions")
+            conn.execute("DELETE FROM coupons")
             conn.execute("DELETE FROM users")
             conn.execute("DELETE FROM uploads")
             conn.execute("DELETE FROM admin_requests")
@@ -1390,8 +1488,9 @@ def restore_database_json(raw_json: str) -> Tuple[bool, str]:
                         role, vip_active, agency_name, group_image, custom_avatar,
                         referred_by, split_mode, balance_main, balance_ref, balance_ads,
                         daily_done, reports_against, disapprovals_count, capture_required_left,
-                        lc_last_hour, hour_window_start, is_banned, no_telegram, access_code, web_pin_hash, updated_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        lc_last_hour, hour_window_start, is_banned, no_telegram, access_code,
+                        web_pin_hash, vip_expires_at, updated_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         int(u["tg_id"]),
@@ -1419,6 +1518,7 @@ def restore_database_json(raw_json: str) -> Tuple[bool, str]:
                         int(u.get("no_telegram", 0)),
                         str(u.get("access_code", "")),
                         str(u.get("web_pin_hash", "")),
+                        int(u.get("vip_expires_at", 0)),
                         int(u.get("updated_at", int(time.time()))),
                     ),
                 )
@@ -1449,6 +1549,27 @@ def restore_database_json(raw_json: str) -> Tuple[bool, str]:
                         int(up.get("created_at", int(time.time()))),
                     ),
                 )
+            if isinstance(coupons, list):
+                for cp in coupons:
+                    conn.execute(
+                        """
+                        INSERT INTO coupons (
+                            code, creator_tg_id, coupon_type, uses_total, uses_left,
+                            total_lc, per_winner_lc, expires_at, created_at
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        """,
+                        (
+                            str(cp.get("code", "")),
+                            int(cp.get("creator_tg_id", 0)),
+                            str(cp.get("coupon_type", "lc")),
+                            int(cp.get("uses_total", 1)),
+                            int(cp.get("uses_left", 1)),
+                            int(cp.get("total_lc", 0)),
+                            int(cp.get("per_winner_lc", 0)),
+                            int(cp.get("expires_at", 0)),
+                            int(cp.get("created_at", int(time.time()))),
+                        ),
+                    )
             promos = payload.get("promo_assets")
             if isinstance(promos, list) and promos:
                 conn.execute("DELETE FROM promo_assets")
@@ -1484,7 +1605,7 @@ def add_cors_and_cache_headers(response):
     allowed_origin = WEBAPP_URL if WEBAPP_URL.startswith("http") else "*"
     response.headers["Access-Control-Allow-Origin"] = allowed_origin
     response.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
-    response.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization, X-Telegram-Init-Data"
+    response.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization, X-Telegram-Init-Data, X-Web-Session"
     if request.path.startswith("/api/") or request.path.startswith("/uploads/") or request.path in ("/health", "/reward"):
         response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
     return response
@@ -2185,7 +2306,7 @@ def web_state(tg_id: int):
     return jsonify(
         {
             "ok": True,
-            "theme_season": str(mon_dict.get("theme_season") or "navidad").strip() or "navidad",
+            "theme_season": normalize_theme_season(mon_dict.get("theme_season") or "navidad"),
             "valid_theme_seasons": list(VALID_THEME_SEASONS),
             "onboarding_completed": onboarding_completed,
             "account_types": list(VALID_ACCOUNT_TYPES),
@@ -2260,16 +2381,14 @@ def web_theme_season_save():
     tg_id = _resolve_operator_id(data)
     if not is_owner(tg_id):
         return jsonify({"ok": False, "error": "Solo el Dueño puede cambiar la temporada global."}), 403
-    season = re.sub(
-        r"[^a-z0-9_-]",
-        "",
-        str(data.get("theme_season") or "default").strip().lower(),
-    )
-    if season not in VALID_THEME_SEASONS:
+    raw_season = str(data.get("theme_season") or "default").strip().lower()
+    cleaned_raw = re.sub(r"[^a-z0-9_-]", "", raw_season)
+    if cleaned_raw not in VALID_THEME_SEASONS and cleaned_raw not in SEASON_ALIASES:
         return jsonify({
             "ok": False,
             "error": f"Temporada no válida. Usa una de: {', '.join(VALID_THEME_SEASONS)}.",
         }), 400
+    season = normalize_theme_season(cleaned_raw)
     now = int(time.time())
     with get_conn() as conn:
         conn.execute(
@@ -2367,10 +2486,16 @@ def web_auth_register_web():
                      "registro_web", "Registro desde navegador con NIP", 0, now)
         conn.commit()
 
-    return jsonify({"ok": True, "tg_id": synthetic_id, "tiktok_handle": final_handle})
+    token = issue_web_session_token(synthetic_id)
+    resp = jsonify({"ok": True, "tg_id": synthetic_id,
+                   "tiktok_handle": final_handle, "session_token": token})
+    resp.set_cookie("cw_web_token", token, httponly=True,
+                    samesite="Lax", max_age=86400 * 7)
+    return resp
 
 
 @flask_app.route("/api/auth/login-pin", methods=["POST"])
+@flask_app.route("/api/auth/pin-login", methods=["POST"])
 def web_auth_login_pin():
     ensure_db_ready()
     data = request.get_json(silent=True) or {}
@@ -2382,7 +2507,7 @@ def web_auth_login_pin():
         row = None
         if identifier.isdigit():
             row = conn.execute(
-                "SELECT tg_id, web_pin_hash FROM users WHERE tg_id = ? LIMIT 1",
+                "SELECT tg_id, tiktok_handle, web_pin_hash FROM users WHERE tg_id = ? LIMIT 1",
                 (int(identifier),),
             ).fetchone()
         if not row:
@@ -2390,7 +2515,7 @@ def web_auth_login_pin():
                 identifier if identifier.startswith("@") else f"@{identifier}")
             row = conn.execute(
                 """
-                SELECT tg_id, web_pin_hash FROM users
+                SELECT tg_id, tiktok_handle, web_pin_hash FROM users
                 WHERE LOWER(COALESCE(tiktok_official_id, '')) = LOWER(?)
                    OR LOWER(COALESCE(tiktok_handle, '')) = LOWER(?)
                 LIMIT 1
@@ -2409,7 +2534,17 @@ def web_auth_login_pin():
         }), 428
     if stored_hash != hash_web_pin(pin):
         return jsonify({"ok": False, "error": "NIP incorrecto."}), 401
-    return jsonify({"ok": True, "tg_id": int(_row_get(row, "tg_id", 0))})
+    uid = int(_row_get(row, "tg_id", 0))
+    token = issue_web_session_token(uid)
+    resp = jsonify({
+        "ok": True,
+        "tg_id": uid,
+        "tiktok_handle": _row_get(row, "tiktok_handle", "") or "",
+        "session_token": token,
+    })
+    resp.set_cookie("cw_web_token", token, httponly=True,
+                    samesite="Lax", max_age=86400 * 7)
+    return resp
 
 
 @flask_app.route("/api/coupons/create", methods=["POST"])
@@ -2457,6 +2592,90 @@ def web_coupons_create():
                      or f"ID:{tg_id}", "cupon_creado", f"Creó cupón {code} ({ctype})", -total_lc, now)
         conn.commit()
     return jsonify({"ok": True, "code": code, "coupon_type": ctype, "uses": uses, "per_winner_lc": per_winner})
+
+
+@flask_app.route("/api/coupons/redeem", methods=["POST"])
+def web_coupons_redeem():
+    ensure_db_ready()
+    data = request.get_json(silent=True) or {}
+    tg_id = int(data.get("tg_id") or resolve_request_actor_id(data) or 0)
+    code = re.sub(r"[^A-Za-z0-9_-]", "",
+                  str(data.get("code") or "").strip().upper())
+    if not tg_id or not code:
+        return jsonify({"ok": False, "error": "Indica tu usuario y el código del cupón."}), 400
+    user = ensure_user(tg_id)
+    now = int(time.time())
+
+    with get_conn() as conn:
+        coupon = conn.execute(
+            "SELECT * FROM coupons WHERE UPPER(code) = ? LIMIT 1", (code,)
+        ).fetchone()
+        if not coupon:
+            return jsonify({"ok": False, "error": "El cupón no existe."}), 404
+        expires_at = int(_row_get(coupon, "expires_at", 0) or 0)
+        if expires_at and now > expires_at:
+            return jsonify({"ok": False, "error": "Este cupón ya expiró."}), 410
+        uses_left = int(_row_get(coupon, "uses_left", 0) or 0)
+        if uses_left <= 0:
+            return jsonify({"ok": False, "error": "Este cupón ya agotó todos sus usos."}), 409
+        already = conn.execute(
+            "SELECT 1 FROM coupon_redemptions WHERE UPPER(code) = ? AND tg_id = ?",
+            (code, tg_id),
+        ).fetchone()
+        if already:
+            return jsonify({"ok": False, "error": "Ya canjeaste este cupón anteriormente."}), 409
+
+        upd = conn.execute(
+            "UPDATE coupons SET uses_left = uses_left - 1 WHERE UPPER(code) = ? AND uses_left > 0",
+            (code,),
+        )
+        if getattr(upd, "rowcount", 1) == 0:
+            return jsonify({"ok": False, "error": "No se pudo reservar el cupón."}), 409
+
+        conn.execute(
+            "INSERT INTO coupon_redemptions (code, tg_id, redeemed_at) VALUES (?, ?, ?)",
+            (code, tg_id, now),
+        )
+
+        ctype = str(_row_get(coupon, "coupon_type", "lc") or "lc").lower()
+        reward_lc = int(_row_get(coupon, "per_winner_lc", 0) or 0)
+        handle = _row_get(user, "tiktok_handle") or f"ID:{tg_id}"
+
+        if ctype == "vip5":
+            cur_exp = int(_row_get(user, "vip_expires_at", 0) or 0)
+            base_ts = cur_exp if cur_exp > now else now
+            new_exp = base_ts + (5 * 86400)
+            conn.execute(
+                """
+                UPDATE users
+                SET vip_active = 1,
+                    role = CASE WHEN role = 'gratis' THEN 'vip' ELSE role END,
+                    vip_expires_at = ?,
+                    updated_at = ?
+                WHERE tg_id = ?
+                """,
+                (new_exp, now, tg_id),
+            )
+            log_activity(conn, tg_id, handle, "cupon_vip5",
+                         f"Canjeó cupón VIP 5 días ({code})", 0, now)
+            msg = f"¡Cupón {code} canjeado! VIP activado por 5 días."
+        else:
+            conn.execute(
+                "UPDATE users SET balance_main = balance_main + ?, updated_at = ? WHERE tg_id = ?",
+                (reward_lc, now, tg_id),
+            )
+            log_activity(conn, tg_id, handle, "cupon_lc",
+                         f"Canjeó cupón {code} (+{reward_lc} LC)", reward_lc, now)
+            msg = f"¡Cupón {code} canjeado! Recibiste +{reward_lc} LordCoins."
+
+        conn.commit()
+    return jsonify({
+        "ok": True,
+        "code": code,
+        "coupon_type": ctype,
+        "reward_lc": reward_lc if ctype != "vip5" else 0,
+        "message": msg,
+    })
 
 
 @flask_app.route("/api/uploads/create", methods=["POST"])
