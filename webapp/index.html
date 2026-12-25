@@ -1149,7 +1149,7 @@
 
             <div id="onboardingCard" class="card gold-frame">
                 <div class="lorcito-greeting">
-                    <img src="lordcito.png" onerror="this.onerror=null;this.src='logo.png';" alt="Lordcito" />
+                    <img src="/lordcito.png" onerror="this.onerror=null;this.src='/logo.png';" alt="Lordcito" />
                     <div>
                         <strong style="color:var(--gold);font-size:14px;">¡Hola! Soy Lordcito 🦇✨</strong>
                         <p style="font-size:12px;color:var(--muted);margin-top:3px;">
@@ -1210,8 +1210,8 @@
 
                 <div class="profile-box">
                     <div class="avatar-column">
-                        <div class="avatar-ring">
-                            <img id="userAvatar" src="lordcito.png" onerror="this.onerror=null;this.src='logo.png';"
+                        <div id="userAvatarRing" class="avatar-ring">
+                            <img id="userAvatar" src="/lordcito.png" onerror="this.onerror=null;this.src='/logo.png';"
                                 alt="Foto de perfil" />
                         </div>
                         <span id="avatarVipRibbon" class="avatar-vip-ribbon">VIP</span>
@@ -1477,16 +1477,16 @@
                 <div class="tier-compare-grid">
                     <div class="tier-box">
                         <strong style="color:#e2e8f0;">🆓 Plan Gratis</strong><br>
-                        • Explorar, apoyar y ganar LC en Adsgram.<br>
-                        • Publicar videos, Shop (TikTok Shop) y seguimientos.<br>
-                        • Canje VIP disponible al juntar <strong>500 LC</strong>.
+                        - Explorar, apoyar y ganar LC en Adsgram.<br>
+                        - Publicar videos, Shop (TikTok Shop) y seguimientos.<br>
+                        - Canje VIP disponible al juntar <strong>500 LC</strong>.
                     </div>
                     <div class="tier-box vip-box">
                         <strong style="color:var(--gold);">👑 Plan VIP</strong><br>
-                        • <strong>30% de descuento</strong> en costos de publicación.<br>
-                        • <strong>Mercado Libre Shop</strong> habilitado.<br>
-                        • <strong>+300 LC</strong> al confirmar compra VIP.<br>
-                        • Comisión VIP del <strong>25%</strong> y acceso a <strong>Chat VIP</strong>.
+                        - <strong>30% de descuento</strong> en costos de publicación.<br>
+                        - <strong>Mercado Libre Shop</strong> habilitado.<br>
+                        - <strong>+300 LC</strong> al confirmar compra VIP.<br>
+                        - Comisión VIP del <strong>25%</strong> y acceso a <strong>Chat VIP</strong>.
                     </div>
                 </div>
                 <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;">
@@ -1539,7 +1539,7 @@
                 <h3>Imagen o videíto corto promocional</h3>
                 <div class="promo-showcase">
                     <div class="promo-media-frame" id="promoMediaFrame">
-                        <img id="promoPreviewImg" src="lordcito.png" onerror="this.onerror=null;this.src='logo.png';"
+                        <img id="promoPreviewImg" src="/lordcito.png" onerror="this.onerror=null;this.src='/logo.png';"
                             alt="Promo Lordcito" />
                     </div>
                     <strong id="promoTitleLabel" style="color:var(--gold);font-size:14px;">Promo Lordcito • Comunidad
@@ -1554,7 +1554,7 @@
                     <option value="video">Videíto corto (.mp4 / enlace)</option>
                 </select>
                 <label>URL o archivo</label>
-                <input id="promoUrlInput" type="text" placeholder="lordcito.png o https://.../promo.mp4" />
+                <input id="promoUrlInput" type="text" placeholder="/lordcito.png o https://.../promo.mp4" />
                 <label>Texto promocional</label>
                 <input id="promoCaptionInput" type="text" placeholder="Mensaje promocional" />
                 <button class="btn" onclick="savePromoAsset(this)">Actualizar imagen / videíto promocional</button>
@@ -1799,6 +1799,12 @@
             dia_muertos: { label: "🕯️ Día de Muertos", mark: "DÍA DE MUERTOS", emblem: "🕯️", garland: "🕯️🌼 DÍA DE MUERTOS • COMUNIDAD WAMPIRA CW • 🌼🕯️" },
             buen_fin: { label: "🏷️ Buen Fin", mark: "BUEN FIN", emblem: "🏷️", garland: "🏷️✨ BUEN FIN • COMUNIDAD WAMPIRA CW • ✨🏷️" }
         };
+        const SEASON_ALIASES = {
+            default: "estandar",
+            reyes: "reyes_magos",
+            patrio: "independencia_mx",
+            halloween: "dia_muertos"
+        };
 
         const urlParams = new URLSearchParams(window.location.search || "");
         const tgWebApp = (window.Telegram && window.Telegram.WebApp) || null;
@@ -1918,8 +1924,14 @@
         let coinRotatorIndex = 0;
         const liveBannerCache = {};
 
+        function normalizeSeasonKey(seasonKey) {
+            const raw = String(seasonKey || "").trim().toLowerCase();
+            const aliased = SEASON_ALIASES[raw] || raw;
+            return SEASON_META[aliased] ? aliased : "estandar";
+        }
+
         function applySeasonTheme(seasonKey) {
-            const key = SEASON_META[seasonKey] ? seasonKey : "estandar";
+            const key = normalizeSeasonKey(seasonKey);
             state.season = key;
             safeStorageSet(SEASON_CACHE_KEY, key);
             document.body.setAttribute("data-season", key === "estandar" ? "none" : key);
@@ -1936,7 +1948,7 @@
 
         async function saveGlobalSeasonTheme(btnEl) {
             await withButtonLock(btnEl, async () => {
-                const chosen = (document.getElementById("seasonSelect") && document.getElementById("seasonSelect").value) || "estandar";
+                const chosen = normalizeSeasonKey((document.getElementById("seasonSelect") && document.getElementById("seasonSelect").value) || "estandar");
                 applySeasonTheme(chosen);
                 try {
                     const { res, data } = await apiFetch("/api/theme/season", {
@@ -1946,10 +1958,10 @@
                     if (res.ok && data && data.ok) {
                         showGreenBanner(`✅ Temporada "${SEASON_META[chosen].label}" guardada para toda la comunidad.`);
                     } else {
-                        showGreenBanner(`✅ Temporada "${SEASON_META[chosen].label}" aplicada localmente.`);
+                        showErrorBanner((data && data.error) || "No se pudo guardar en el servidor.");
                     }
                 } catch (e) {
-                    showGreenBanner(`✅ Temporada "${SEASON_META[chosen].label}" aplicada localmente.`);
+                    showErrorBanner("Error de red al guardar la temporada.");
                 }
             });
         }
@@ -1984,7 +1996,10 @@
             const headers = new Headers(options.headers || {});
             if (tgInitData && !headers.has("X-Telegram-Init-Data")) headers.set("X-Telegram-Init-Data", tgInitData);
             if (!(options.body instanceof FormData) && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
-            const res = await fetch(path, { ...options, headers });
+            const method = (options.method || "GET").toUpperCase();
+            const sep = path.includes("?") ? "&" : "?";
+            const finalPath = method === "GET" ? `${path}${sep}_t=${Date.now()}` : path;
+            const res = await fetch(finalPath, { ...options, headers, cache: "no-store" });
             let data = null;
             try { data = await res.json(); } catch (e) { data = null; }
             return { res, data };
@@ -2251,15 +2266,15 @@
 
         async function loginWithBrowserPin(btnEl) {
             await withButtonLock(btnEl, async () => {
-                const tiktokId = (document.getElementById("browserAuthTikTokId").value || "").trim();
+                const identifier = (document.getElementById("browserAuthTikTokId").value || "").trim();
                 const pin = (document.getElementById("browserAuthPin").value || "").trim();
-                if (!tiktokId || !/^\d{4}$/.test(pin)) {
+                if (!identifier || !/^\d{4}$/.test(pin)) {
                     showErrorBanner("Ingresa tu ID/@usuario de TikTok y tu NIP de 4 dígitos.");
                     return;
                 }
                 const { res, data } = await apiFetch("/api/auth/pin-login", {
                     method: "POST",
-                    body: JSON.stringify({ tiktok_id: tiktokId, pin })
+                    body: JSON.stringify({ identifier, tiktok_id: identifier, pin })
                 });
                 if (!res.ok || !data || !data.ok) {
                     showErrorBanner((data && data.error) || "ID o NIP incorrecto.");
@@ -2495,6 +2510,20 @@
         }
         async function sendAgencyMessage(btnEl) { await withButtonLock(btnEl, async () => { const m = document.getElementById("agencyMsgInput").value.trim(); if (!m) return; await apiFetch("/api/referrals/message", { method: "POST", body: JSON.stringify({ sender_tg_id: Number(state.userId), target_tg_id: 0, message: m }) }); document.getElementById("agencyMsgInput").value = ""; await syncFromServer(); }); }
         function lookupUserByHandle() { const q = document.getElementById("lookupTikTokInput").value.trim().toLowerCase(); const found = state.usersDirectory.find(u => String(u.tg_id) === q || String(u.tiktok_handle || "").toLowerCase() === q); const box = document.getElementById("lookupUserResult"); if (!box) return; box.style.display = "block"; box.textContent = found ? `${found.tg_id} • ${found.role} • ${found.balance_main} LC` : "No encontrado."; }
+        function updateTikTokBrowserLink() {
+            const inp = document.getElementById("tiktokNumericIdInput");
+            const box = document.getElementById("tiktokGeneratedLinkBox");
+            if (!inp || !box) return;
+            const digits = inp.value.replace(/\D/g, "");
+            box.textContent = digits ? `https://www.tiktok.com/@user/${digits}` : "";
+        }
+        function copyTikTokBrowserLink() {
+            const box = document.getElementById("tiktokGeneratedLinkBox");
+            const text = box ? box.textContent.trim() : "";
+            if (!text) { showErrorBanner("Primero pega un ID numérico de TikTok."); return; }
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).catch(() => { });
+            showGreenBanner("✅ Enlace copiado: " + text);
+        }
         async function executeAdminOperation(btnEl) { await withButtonLock(btnEl, async () => { await apiFetch("/api/admin/manage", { method: "POST", body: JSON.stringify({ operator_tg_id: Number(state.userId), target: document.getElementById("admTargetInput").value.trim(), operation: document.getElementById("admOperationSelect").value, agency_target: document.getElementById("admAgencyTargetInput").value.trim(), value: document.getElementById("admValueInput").value.trim() }) }); showGreenBanner("✅ Acción de Admin ejecutada."); await syncFromServer(); }); }
         async function transferDirectLc(btnEl) { await withButtonLock(btnEl, async () => { await apiFetch("/api/admin/manage", { method: "POST", body: JSON.stringify({ operator_tg_id: Number(state.userId), target: document.getElementById("directUserId").value.trim(), operation: "dar_puntos", value: document.getElementById("directAmount").value }) }); showGreenBanner("✅ Transferencia aplicada."); await syncFromServer(); }); }
         async function toggleMyVipBadge(btnEl) { await withButtonLock(btnEl, async () => { await apiFetch("/api/admin/manage", { method: "POST", body: JSON.stringify({ operator_tg_id: Number(state.userId), target: state.userId, operation: "set_vip_direct", value: state.isVip ? "0" : "1" }) }); await syncFromServer(); }); }
