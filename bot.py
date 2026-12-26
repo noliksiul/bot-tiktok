@@ -175,6 +175,26 @@ HOURLY_ALERT_THRESHOLD: int = 1000
 REPORT_ALERT_THRESHOLD: int = 3
 
 
+def _safe_int(value: Any, default: int = 0) -> int:
+    if value is None or isinstance(value, bool):
+        return default
+    if isinstance(value, int):
+        return value
+    s = str(value).strip()
+    if not s:
+        return default
+    try:
+        return int(s)
+    except ValueError:
+        digits = re.sub(r"[^0-9-]", "", s)
+        if digits and digits not in ("-",):
+            try:
+                return int(digits)
+            except ValueError:
+                return default
+        return default
+
+
 def normalize_theme_season(raw_season: Any) -> str:
     cleaned = re.sub(r"[^a-z0-9_-]", "",
                      str(raw_season or "default").strip().lower())
@@ -454,7 +474,8 @@ class UnifiedDBWrapper:
             self.conn = psycopg2.connect(pg_url, cursor_factory=RealDictCursor)
             self.conn.autocommit = False
         else:
-            self.conn = sqlite3.connect(DB_PATH, check_same_thread=False)
+            self.conn = sqlite3.connect(
+                DB_PATH, timeout=15.0, check_same_thread=False)
             self.conn.row_factory = sqlite3.Row
 
     def _adapt_sql(self, sql: str) -> str:
@@ -559,8 +580,6 @@ def reset_database_to_zero(conn: UnifiedDBWrapper, keep_owner: bool = True) -> N
     """Vacía las tablas operativas y reinicia secuencias; opcionalmente deja al dueño en 0."""
     with conn.conn.cursor() as cur:
         for table in _RESET_TABLES_IN_ORDER:
-            if table not in _RESET_TABLES_IN_ORDER:
-                continue
             if conn.use_pg:
                 cur.execute(
                     f"TRUNCATE TABLE {table} RESTART IDENTITY CASCADE;")
@@ -1600,6 +1619,8 @@ def restore_database_json(raw_json: str) -> Tuple[bool, str]:
         notifs = payload.get("notifications", [])
         alerts = payload.get("alerts", [])
         coupons = payload.get("coupons", [])
+        promos_data = payload.get("promo_assets")
+        banners_data = payload.get("ad_banners")
         if not all(isinstance(x, list) for x in (users, uploads, reqs, notifs, alerts)):
             return False, "Estructura JSON inválida para restaurar."
         with get_conn() as conn:
@@ -1718,16 +1739,9 @@ def restore_database_json(raw_json: str) -> Tuple[bool, str]:
                 )
             for al in alerts:
                 conn.execute(
-                    """
-                    INSERT INTO alerts (tg_id, alert_type, detail, created_at)
-                    VALUES (?, ?, ?, ?)
-                    """,
-                    (
-                        int(al.get("tg_id", 0)),
-                        str(al.get("alert_type", "")),
-                        str(al.get("detail", "")),
-                        int(al.get("created_at", int(time.time()))),
-                    ),
+                    "INSERT INTO alerts (tg_id, alert_type, detail, created_at) VALUES (?, ?, ?, ?)",
+                    (int(al.get("tg_id", 0)), str(al.get("alert_type", "")), str(
+                        al.get("detail", "")), int(al.get("created_at", int(time.time())))),
                 )
             for cp in coupons:
                 conn.execute(
@@ -1749,40 +1763,21 @@ def restore_database_json(raw_json: str) -> Tuple[bool, str]:
                         int(cp.get("created_at", int(time.time()))),
                     ),
                 )
-            promos = payload.get("promo_assets")
-            if isinstance(promos, list) and promos:
+            if isinstance(promos_data, list) and promos_data:
                 conn.execute("DELETE FROM promo_assets")
-                for p in promos:
+                for p in promos_data:
                     conn.execute(
-                        """
-                        INSERT INTO promo_assets (title, media_type, media_url, caption, updated_at)
-                        VALUES (?, ?, ?, ?, ?)
-                        """,
-                        (
-                            str(p.get("title", "Promo Comunidad Wampira CW")),
-                            str(p.get("media_type", "image")),
-                            str(p.get("media_url", "/lordcito.png")),
-                            str(p.get("caption", "")),
-                            int(p.get("updated_at", int(time.time()))),
-                        ),
+                        "INSERT INTO promo_assets (title, media_type, media_url, caption, updated_at) VALUES (?, ?, ?, ?, ?)",
+                        (str(p.get("title", "Promo Comunidad Wampira CW")), str(p.get("media_type", "image")), str(p.get(
+                            "media_url", "/lordcito.png")), str(p.get("caption", "")), int(p.get("updated_at", int(time.time())))),
                     )
-            banners = payload.get("ad_banners")
-            if isinstance(banners, list) and banners:
+            if isinstance(banners_data, list) and banners_data:
                 conn.execute("DELETE FROM ad_banners")
-                for b in banners:
+                for b in banners_data:
                     conn.execute(
-                        """
-                        INSERT INTO ad_banners (title, media_url, target_url, placement, active, created_at)
-                        VALUES (?, ?, ?, ?, ?, ?)
-                        """,
-                        (
-                            str(b.get("title", "Banner CW")),
-                            str(b.get("media_url", "/lordcito.png")),
-                            str(b.get("target_url", "")),
-                            str(b.get("placement", "both")),
-                            int(b.get("active", 1)),
-                            int(b.get("created_at", int(time.time()))),
-                        ),
+                        "INSERT INTO ad_banners (title, media_url, target_url, placement, active, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+                        (str(b.get("title", "Banner CW")), str(b.get("media_url", "/lordcito.png")), str(b.get("target_url", "")),
+                         str(b.get("placement", "both")), int(b.get("active", 1)), int(b.get("created_at", int(time.time())))),
                     )
             conn.commit()
         return True, f"Base de datos restaurada ({len(users)} usuarios)."
@@ -1812,6 +1807,7 @@ def add_cors_and_cache_headers(response):
 def handle_options_preflight():
     if request.method == "OPTIONS":
         return ("", 204)
+    return None
 
 
 def _find_static_file(filename: str) -> Optional[Tuple[str, str]]:
@@ -1970,7 +1966,7 @@ def web_upload_image():
         return jsonify({"ok": False, "error": f"Error al guardar la imagen: {exc}"}), 500
 
     ver = int(time.time())
-    tg_id = int(request.form.get("tg_id") or resolve_request_actor_id() or 0)
+    tg_id = _safe_int(request.form.get("tg_id")) or resolve_request_actor_id()
     slot = str(request.form.get("slot") or "avatar").strip().lower()
     image_url = f"/uploads/{safe_name}"
 
@@ -2007,7 +2003,7 @@ def web_upload_image():
 def web_onboarding_save():
     ensure_db_ready()
     data = request.get_json(silent=True) or {}
-    tg_id = int(data.get("tg_id") or resolve_request_actor_id(data) or 0)
+    tg_id = _safe_int(data.get("tg_id")) or resolve_request_actor_id(data)
     if not tg_id:
         return jsonify({"ok": False, "error": "Falta tg_id del usuario"}), 400
     ensure_user(tg_id)
@@ -2045,7 +2041,7 @@ def web_onboarding_save():
 def web_profile_update():
     ensure_db_ready()
     data = request.get_json(silent=True) or {}
-    tg_id = int(data.get("tg_id") or resolve_request_actor_id(data) or 0)
+    tg_id = _safe_int(data.get("tg_id")) or resolve_request_actor_id(data)
     if not tg_id:
         return jsonify({"ok": False, "error": "Falta tg_id del usuario"}), 400
     user = ensure_user(tg_id)
@@ -2378,7 +2374,7 @@ def web_monetization_save():
 def web_vip_chat_send():
     ensure_db_ready()
     data = request.get_json(silent=True) or {}
-    tg_id = int(data.get("tg_id") or resolve_request_actor_id(data) or 0)
+    tg_id = _safe_int(data.get("tg_id")) or resolve_request_actor_id(data)
     message = str(data.get("message") or "").strip()
     if not tg_id or not message:
         return jsonify({"ok": False, "error": "Mensaje vacío"}), 400
@@ -2400,7 +2396,7 @@ def web_vip_chat_send():
 def web_referrals_config():
     ensure_db_ready()
     data = request.get_json(silent=True) or {}
-    tg_id = int(data.get("tg_id") or resolve_request_actor_id(data) or 0)
+    tg_id = _safe_int(data.get("tg_id")) or resolve_request_actor_id(data)
     if not tg_id:
         return jsonify({"ok": False, "error": "Falta tg_id del usuario"}), 400
     split_mode = str(data.get("split_mode") or "rendimiento").strip()
@@ -2418,9 +2414,9 @@ def web_referrals_config():
 def web_referrals_message():
     ensure_db_ready()
     data = request.get_json(silent=True) or {}
-    sender_id = int(data.get("sender_tg_id")
-                    or resolve_request_actor_id(data) or 0)
-    target_id = int(data.get("target_tg_id") or 0)
+    sender_id = _safe_int(data.get("sender_tg_id")
+                          ) or resolve_request_actor_id(data)
+    target_id = _safe_int(data.get("target_tg_id"))
     message = str(data.get("message") or "").strip()
     if not sender_id or not message:
         return jsonify({"ok": False, "error": "Mensaje vacío"}), 400
@@ -2442,7 +2438,7 @@ def web_referrals_message():
 def web_vip_claim_free():
     ensure_db_ready()
     data = request.get_json(silent=True) or {}
-    tg_id = int(data.get("tg_id") or resolve_request_actor_id(data) or 0)
+    tg_id = _safe_int(data.get("tg_id")) or resolve_request_actor_id(data)
     if not tg_id:
         return jsonify({"ok": False, "error": "ID inválido"}), 400
     user = ensure_user(tg_id)
@@ -2715,7 +2711,7 @@ def web_theme_season_save():
 def web_profile_pin_save():
     ensure_db_ready()
     data = request.get_json(silent=True) or {}
-    tg_id = int(data.get("tg_id") or resolve_request_actor_id(data) or 0)
+    tg_id = _safe_int(data.get("tg_id")) or resolve_request_actor_id(data)
     pin = normalize_pin_4(data.get("pin"))
     if not tg_id or not pin:
         return jsonify({"ok": False, "error": "El NIP debe tener exactamente 4 dígitos."}), 400
@@ -2876,7 +2872,7 @@ def web_auth_login_pin():
 def web_coupons_create():
     ensure_db_ready()
     data = request.get_json(silent=True) or {}
-    tg_id = int(data.get("tg_id") or resolve_request_actor_id(data) or 0)
+    tg_id = _safe_int(data.get("tg_id")) or resolve_request_actor_id(data)
     if not tg_id:
         return jsonify({"ok": False, "error": "Falta tg_id del usuario."}), 400
     user = ensure_user(tg_id)
@@ -2923,7 +2919,7 @@ def web_coupons_create():
 def web_coupons_redeem():
     ensure_db_ready()
     data = request.get_json(silent=True) or {}
-    tg_id = int(data.get("tg_id") or resolve_request_actor_id(data) or 0)
+    tg_id = _safe_int(data.get("tg_id")) or resolve_request_actor_id(data)
     code = re.sub(r"[^A-Za-z0-9_-]", "",
                   str(data.get("code") or "").strip().upper())
     if not tg_id or not code:
@@ -3004,7 +3000,7 @@ def web_coupons_redeem():
 def web_uploads_create():
     ensure_db_ready()
     data: Dict[str, Any] = request.get_json(silent=True) or {}
-    tg_id = int(data.get("tg_id") or resolve_request_actor_id(data) or 0)
+    tg_id = _safe_int(data.get("tg_id")) or resolve_request_actor_id(data)
     if not tg_id:
         return jsonify({"ok": False, "error": "Falta tg_id del usuario"}), 400
     user = ensure_user(tg_id)
@@ -3168,10 +3164,10 @@ def web_uploads_create():
 def web_task_complete():
     ensure_db_ready()
     data: Dict[str, Any] = request.get_json(silent=True) or {}
-    tg_id = int(data.get("tg_id") or resolve_request_actor_id(data) or 0)
+    tg_id = _safe_int(data.get("tg_id")) or resolve_request_actor_id(data)
     task_id = str(data.get("task_id") or "").strip()
-    owner_tg_id = int(data.get("owner_tg_id") or 0)
-    reward_lc = int(data.get("reward_lc") or 0)
+    owner_tg_id = _safe_int(data.get("owner_tg_id"))
+    reward_lc = _safe_int(data.get("reward_lc"))
     require_approval = bool(data.get("require_approval", False))
     notify_owner_flag = bool(data.get("notify_owner", require_approval))
     action_type = str(data.get("action_type") or "solo_vi").strip().lower()
@@ -3300,14 +3296,14 @@ def web_task_complete():
 def web_notif_create():
     ensure_db_ready()
     data = request.get_json(silent=True) or {}
-    actor_tg_id = int(data.get("actor_tg_id")
-                      or resolve_request_actor_id(data) or 0)
+    actor_tg_id = _safe_int(data.get("actor_tg_id")
+                            ) or resolve_request_actor_id(data)
     if not actor_tg_id and not ALLOW_INSECURE_DEV_AUTH:
         return jsonify({"ok": False, "error": "No autorizado"}), 401
     text = str(data.get("text") or "").strip()
     notif_type = str(data.get("notif_type") or "general").strip()
-    target_tg_id = int(data.get("target_tg_id") or 0)
-    reward_lc = int(data.get("reward_lc") or 0)
+    target_tg_id = _safe_int(data.get("target_tg_id"))
+    reward_lc = _safe_int(data.get("reward_lc"))
     if not text:
         return jsonify({"ok": False, "error": "Texto requerido"}), 400
     now = int(time.time())
@@ -3322,10 +3318,10 @@ def web_notif_create():
 def web_notif_resolve():
     ensure_db_ready()
     data = request.get_json(silent=True) or {}
-    nid = int(data.get("id") or 0)
+    nid = _safe_int(data.get("id"))
     accepted = bool(data.get("accepted"))
-    actor_req = int(data.get("actor_tg_id")
-                    or resolve_request_actor_id(data) or 0)
+    actor_req = _safe_int(data.get("actor_tg_id")
+                          ) or resolve_request_actor_id(data)
     new_status = "accepted" if accepted else "rejected"
     now = int(time.time())
 
