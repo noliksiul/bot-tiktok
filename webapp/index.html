@@ -2530,8 +2530,12 @@
 
         async function claimAdgram(btnEl) {
             await withButtonLock(btnEl, async () => {
-                const c = getAdsgramController();
-                if (!c) { showErrorBanner("El anuncio Adsgram aún no está disponible."); return; }
+                const blockId = getActiveAdsgramBlockId();
+                const c = getAdsgramController(blockId);
+                if (!c) {
+                    showErrorBanner(`Adsgram no cargó (blockId: ${blockId}). Ábrelo desde Telegram o revisa sad.min.js.`);
+                    return;
+                }
                 try {
                     await c.show();
                     try {
@@ -2541,7 +2545,8 @@
                     await syncFromServer();
                     showGreenBanner("✅ Anuncio completado (+5 LC).");
                 } catch (e) {
-                    showErrorBanner("SESSION_TOKEN_KEY");
+                    const detail = (e && (e.description || e.message)) ? String(e.description || e.message) : "No se completó la visualización del anuncio.";
+                    showErrorBanner(detail);
                 }
             });
         }
