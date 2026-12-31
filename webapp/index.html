@@ -1331,7 +1331,7 @@
                 </p>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;">
                     <input id="homeCouponInput" type="text" placeholder="Escribe tu código de cupón..."
-                        style="margin:0;flex:1;min-width:190px;" />
+                        style="margin:0;flex:1;min-width:190px;text-transform:uppercase;" />
                     <button type="button" class="btn" onclick="redeemHomeCoupon(this)"
                         data-i18n="couponBtn">Cobrar</button>
                 </div>
@@ -1416,24 +1416,21 @@
                     <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;">
                     <h4 style="color:var(--gold);margin-bottom:6px;">🎟️ Crear código de cupón (canjeable en Inicio)
                     </h4>
-                    <label>Código del cupón</label>
-                    <input id="newCouponCode" type="text" placeholder="Ej. WAMPIRA50"
-                        style="text-transform:uppercase;" />
                     <div class="grid-3" style="margin-bottom:6px;">
                         <div>
-                            <label>Recompensa (LC)</label>
+                            <label>LC por ganador</label>
                             <input id="newCouponReward" type="number" min="1" value="50" />
                         </div>
                         <div>
-                            <label>Usos máximos</label>
+                            <label>Usos / ganadores</label>
                             <input id="newCouponMaxUses" type="number" min="1" value="10" />
                         </div>
                         <div>
-                            <label>Días de vigencia</label>
-                            <input id="newCouponDays" type="number" min="1" value="7" />
+                            <label>Vigencia (24h)</label>
+                            <input id="newCouponDays" type="text" value="24 horas" disabled />
                         </div>
                     </div>
-                    <button type="button" class="btn" onclick="createRealCoupon(this)">Crear cupón</button>
+                    <button type="button" class="btn" onclick="createRealCoupon(this)">Generar cupón</button>
                     <div id="createCouponResult" class="diag-box" style="display:none;margin-top:8px;"></div>
                 </div>
 
@@ -1506,16 +1503,16 @@
                 <div class="tier-compare-grid">
                     <div class="tier-box">
                         <strong style="color:#e2e8f0;">🆓 Plan Gratis</strong><br>
-                        - Explorar, apoyar y ganar LC en Adsgram.<br>
-                        - Publicar videos, Shop (TikTok Shop) y seguimientos.<br>
-                        - Canje VIP disponible al juntar <strong>500 LC</strong>.
+                        • Explorar, apoyar y ganar LC en Adsgram.<br>
+                        • Publicar videos, Shop (TikTok Shop) y seguimientos.<br>
+                        • Canje VIP disponible al juntar <strong>500 LC</strong>.
                     </div>
                     <div class="tier-box vip-box">
                         <strong style="color:var(--gold);">👑 Plan VIP</strong><br>
-                        - <strong>30% de descuento</strong> en costos de publicación.<br>
-                        - <strong>Mercado Libre Shop</strong> habilitado.<br>
-                        - <strong>+300 LC</strong> al confirmar compra VIP.<br>
-                        - Comisión VIP del <strong>25%</strong> y acceso a <strong>Chat VIP</strong>.
+                        • <strong>30% de descuento</strong> en costos de publicación.<br>
+                        • <strong>Mercado Libre Shop</strong> habilitado.<br>
+                        • <strong>+300 LC</strong> al confirmar compra VIP.<br>
+                        • Comisión VIP del <strong>25%</strong> y acceso a <strong>Chat VIP</strong>.
                     </div>
                 </div>
                 <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;">
@@ -1537,12 +1534,12 @@
                 <h2>Membresía VIP y beneficios</h2>
                 <div class="notice-warn" style="margin-top:10px;">
                     <strong>Beneficios VIP:</strong><br>
-                    - <strong>30% de descuento</strong> en costos de publicación de video y seguimiento.<br>
-                    - <strong>Mercado Libre Shop</strong> habilitado para VIP.<br>
-                    - <strong>+300 LC</strong> al confirmar compra VIP o canje con <strong>500 LC</strong>.<br>
-                    - Comisión VIP del <strong>25%</strong> (50% para quien refiere/creador y 50% para repartir entre
+                    • <strong>30% de descuento</strong> en costos de publicación de video y seguimiento.<br>
+                    • <strong>Mercado Libre Shop</strong> habilitado para VIP.<br>
+                    • <strong>+300 LC</strong> al confirmar compra VIP o canje con <strong>500 LC</strong>.<br>
+                    • Comisión VIP del <strong>25%</strong> (50% para quien refiere/creador y 50% para repartir entre
                     referidos).<br>
-                    - Chat VIP para dudas, dar opiniones que mejoran el sistema, hablar directo contigo y dinámicas de
+                    • Chat VIP para dudas, dar opiniones que mejoran el sistema, hablar directo contigo y dinámicas de
                     comunidad.
                 </div>
                 <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;">
@@ -2124,9 +2121,10 @@
             const serverItems = Array.isArray(state.coinActivityFeed) ? state.coinActivityFeed : [];
             const mappedServer = serverItems.map(ev => {
                 if (typeof ev === "string") return ev;
-                const user = ev.user || ev.tiktok_handle || ev.tg_id || "Usuario";
+                if (ev && ev.summary) return String(ev.summary);
+                const user = ev.user || ev.actor || ev.tiktok_handle || ev.tg_id || "Usuario";
                 const action = ev.action || ev.title || ev.text || "movimiento";
-                const amount = ev.amount || ev.delta || "";
+                const amount = ev.amount || ev.lc_delta || ev.delta || "";
                 return `${user}: ${action}${amount ? ` (${amount})` : ""}`;
             }).filter(Boolean);
 
@@ -2592,23 +2590,25 @@
         async function createRealCoupon(btnEl) {
             if (!state.isOwner && !state.isAdmin) { showErrorBanner("Solo Dueño/Admin puede crear cupones."); return; }
             await withButtonLock(btnEl, async () => {
-                const code = (document.getElementById("newCouponCode").value || "").trim().toUpperCase();
-                const reward_lc = Number(document.getElementById("newCouponReward").value || 50);
-                const max_uses = Number(document.getElementById("newCouponMaxUses").value || 10);
-                const days_valid = Number(document.getElementById("newCouponDays").value || 7);
+                const rewardPerWinner = Math.max(1, Number(document.getElementById("newCouponReward").value || 50));
+                const uses = Math.max(1, Number(document.getElementById("newCouponMaxUses").value || 10));
+                const total_lc = rewardPerWinner * uses;
                 const box = document.getElementById("createCouponResult");
-                if (!code) { showErrorBanner("Escribe un código para el cupón."); return; }
                 const { res, data } = await apiFetch("/api/coupons/create", {
                     method: "POST",
-                    body: JSON.stringify({ tg_id: Number(state.userId), code, reward_lc, max_uses, days_valid })
+                    body: JSON.stringify({ tg_id: Number(state.userId), coupon_type: "lc", uses, total_lc })
                 });
                 if (!res.ok || !data || !data.ok) {
                     showErrorBanner((data && data.error) || "No se pudo crear el cupón.");
                     return;
                 }
-                document.getElementById("newCouponCode").value = "";
-                if (box) { box.className = "diag-box ok"; box.style.display = "block"; box.textContent = `✅ Cupón ${code} creado (+${reward_lc} LC • ${max_uses} usos).`; }
-                showGreenBanner(`✅ Cupón ${code} creado.`);
+                const generatedCode = String(data.code || "").toUpperCase();
+                if (box) {
+                    box.className = "diag-box ok";
+                    box.style.display = "block";
+                    box.textContent = `✅ Cupón ${generatedCode} creado (+${data.per_winner_lc || rewardPerWinner} LC • ${uses} usos • 24h).`;
+                }
+                showGreenBanner(`✅ Cupón ${generatedCode} creado.`);
             });
         }
 
@@ -2628,7 +2628,7 @@
                     return;
                 }
                 if (inp) inp.value = "";
-                const rewardMsg = data.reward_lc ? ` (+${data.reward_lc} LC)` : "";
+                const rewardMsg = data.reward_lc ? ` (+${data.reward_lc} LC)` : (data.coupon_type === "vip5" ? " (VIP 5 días)" : "");
                 if (box) { box.className = "diag-box ok"; box.style.display = "block"; box.textContent = `✅ Has cobrado con éxito el cupón: ${code}${rewardMsg}`; }
                 await syncFromServer();
                 showGreenBanner(`✅ ¡Has cobrado con éxito el cupón ${code}!${rewardMsg}`);
@@ -2681,7 +2681,8 @@
                 state.notifications = data.notifications || []; state.uploads = (data.uploads || []).filter(u => !isOwnContentItem(u));
                 state.allUploads = data.all_uploads || []; state.activeLives = (data.active_lives || []).filter(lv => !isOwnContentItem(lv));
                 state.usersDirectory = data.users_directory || []; state.vipChat = data.vip_chat || [];
-                state.coinActivityFeed = data.coin_activity || data.global_coin_activity || data.recent_coin_moves || [];
+                state.coinActivityFeed = data.coin_activity || data.explore_feed || data.global_coin_activity || data.recent_coin_moves || [];
+                if (data.adsgram && data.adsgram.block_id) state.adsgramBlockId = String(data.adsgram.block_id);
                 if (data.economy) {
                     state.circulatingLc = data.economy.circulating_lc || 0;
                     state.vipFreeGoalLc = data.economy.vip_free_goal_lc || 500;
