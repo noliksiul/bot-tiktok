@@ -67,12 +67,12 @@ RESET_DB_KEEP_OWNER: bool = (
     os.getenv("RESET_DB_KEEP_OWNER", "1") or "1"
 ).strip() == "1"
 
-# Adsgram Configuración Oficial (PlatformID 61534 / BlockID base 66186)
+# Adsgram Configuración Oficial (PlatformID 61534 / BlockID base 64007)
 ADSGRAM_PLATFORM_ID: str = (
     os.getenv("ADSGRAM_PLATFORM_ID", "61534") or "61534"
 ).strip()
 ADSGRAM_BLOCK_ID: str = (
-    os.getenv("ADSGRAM_BLOCK_ID", "66186") or "66186"
+    os.getenv("ADSGRAM_BLOCK_ID", "64007") or "64007"
 ).strip()
 ADSGRAM_REWARD_LC: int = int(os.getenv("ADSGRAM_REWARD_LC", "5") or "5")
 
@@ -804,7 +804,7 @@ def init_db() -> None:
             """
             CREATE TABLE IF NOT EXISTS mon_config (
                 id INTEGER PRIMARY KEY,
-                adsgram_block_id TEXT DEFAULT '66186',
+                adsgram_block_id TEXT DEFAULT '64007',
                 adgram_url TEXT DEFAULT '',
                 other_monet_url TEXT DEFAULT '',
                 promo_catalog_title TEXT DEFAULT 'Ofertas Destacadas Estilo Catálogo',
@@ -1752,7 +1752,7 @@ def restore_database_json(raw_json: str) -> Tuple[bool, str]:
                     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
-                        str(cp.get("code", "")),
+                        str(cp.get("code", "")).upper(),
                         int(cp.get("creator_tg_id", 0)),
                         str(cp.get("coupon_type", "lc")),
                         int(cp.get("uses_total", 1)),
@@ -1956,6 +1956,13 @@ def web_upload_image():
     if len(data) > MAX_IMAGE_BYTES:
         return jsonify({"ok": False, "error": "La imagen supera el límite de 5 MB."}), 400
 
+    actor_id = resolve_request_actor_id()
+    form_tg_id = _safe_int(request.form.get("tg_id"))
+    if actor_id and form_tg_id and actor_id != form_tg_id:
+        if not is_owner_or_admin(ensure_user(actor_id)):
+            return jsonify({"ok": False, "error": "No autorizado para modificar otro perfil."}), 403
+    tg_id = form_tg_id or actor_id
+
     safe_name = f"{uuid.uuid4().hex[:12]}{ext}"
     out_path = os.path.join(UPLOADS_DIR, safe_name)
     try:
@@ -1966,7 +1973,6 @@ def web_upload_image():
         return jsonify({"ok": False, "error": f"Error al guardar la imagen: {exc}"}), 500
 
     ver = int(time.time())
-    tg_id = _safe_int(request.form.get("tg_id")) or resolve_request_actor_id()
     slot = str(request.form.get("slot") or "avatar").strip().lower()
     image_url = f"/uploads/{safe_name}"
 
@@ -2895,7 +2901,7 @@ def web_coupons_create():
             return jsonify({"ok": False, "error": f"No tienes suficientes LC (necesitas {total_lc} LC)."}), 402
         per_winner = total_lc // uses
 
-    code = f"CW-{uuid.uuid4().hex[:6].upper()}"
+    code = f"CW-{uuid.uuid4().hex[:6].upper()}".upper()
     with get_conn() as conn:
         if ctype == "lc" and not is_owner(tg_id):
             conn.execute(
@@ -2921,7 +2927,7 @@ def web_coupons_redeem():
     data = request.get_json(silent=True) or {}
     tg_id = _safe_int(data.get("tg_id")) or resolve_request_actor_id(data)
     code = re.sub(r"[^A-Za-z0-9_-]", "",
-                  str(data.get("code") or "").strip().upper())
+                  str(data.get("code") or "").strip()).upper()
     if not tg_id or not code:
         return jsonify({"ok": False, "error": "Indica tu usuario y el código del cupón."}), 400
     user = ensure_user(tg_id)
@@ -2932,6 +2938,7 @@ def web_coupons_redeem():
             "SELECT * FROM coupons WHERE UPPER(code) = ? LIMIT 1", (code,)).fetchone()
         if not coupon:
             return jsonify({"ok": False, "error": "El cupón no existe."}), 404
+        stored_code = str(_row_get(coupon, "code", code) or code).upper()
         expires_at = int(_row_get(coupon, "expires_at", 0) or 0)
         if expires_at and now > expires_at:
             return jsonify({"ok": False, "error": "Este cupón ya expiró."}), 410
@@ -2940,20 +2947,22 @@ def web_coupons_redeem():
             return jsonify({"ok": False, "error": "Este cupón ya agotó todos sus usos."}), 409
         already = conn.execute(
             "SELECT 1 FROM coupon_redemptions WHERE UPPER(code) = ? AND tg_id = ?",
-            (code, tg_id),
+            (stored_code, tg_id),
         ).fetchone()
         if already:
             return jsonify({"ok": False, "error": "Ya canjeaste este cupón anteriormente."}), 409
 
         upd = conn.execute(
             "UPDATE coupons SET uses_left = uses_left - 1 WHERE UPPER(code) = ? AND uses_left > 0",
-            (code,),
+            (stored_code,),
         )
         if getattr(upd, "rowcount", 1) == 0:
             return jsonify({"ok": False, "error": "No se pudo reservar el cupón."}), 409
 
         conn.execute(
-            "INSERT INTO coupon_redemptions (code, tg_id, redeemed_at) VALUES (?, ?, ?)", (code, tg_id, now))
+            "INSERT INTO coupon_redemptions (code, tg_id, redeemed_at) VALUES (?, ?, ?)",
+            (stored_code, tg_id, now),
+        )
 
         ctype = str(_row_get(coupon, "coupon_type", "lc") or "lc").lower()
         reward_lc = int(_row_get(coupon, "per_winner_lc", 0) or 0)
@@ -2975,21 +2984,21 @@ def web_coupons_redeem():
                 (new_exp, now, tg_id),
             )
             log_activity(conn, tg_id, handle, "cupon_vip5",
-                         f"Canjeó cupón VIP 5 días ({code})", 0, now)
-            msg = f"¡Cupón {code} canjeado! VIP activado por 5 días."
+                         f"Canjeó cupón VIP 5 días ({stored_code})", 0, now)
+            msg = f"¡Cupón {stored_code} canjeado! VIP activado por 5 días."
         else:
             conn.execute(
                 "UPDATE users SET balance_main = balance_main + ?, updated_at = ? WHERE tg_id = ?",
                 (reward_lc, now, tg_id),
             )
             log_activity(conn, tg_id, handle, "cupon_lc",
-                         f"Canjeó cupón {code} (+{reward_lc} LC)", reward_lc, now)
-            msg = f"¡Cupón {code} canjeado! Recibiste +{reward_lc} LordCoins."
+                         f"Canjeó cupón {stored_code} (+{reward_lc} LC)", reward_lc, now)
+            msg = f"¡Cupón {stored_code} canjeado! Recibiste +{reward_lc} LordCoins."
 
         conn.commit()
     return jsonify({
         "ok": True,
-        "code": code,
+        "code": stored_code,
         "coupon_type": ctype,
         "reward_lc": reward_lc if ctype != "vip5" else 0,
         "message": msg,
@@ -3068,12 +3077,13 @@ def web_uploads_create():
 
         vip_announced_flag = 0
         if kind == "live" and (vip_broadcast_once or live_mode == "vip_once"):
-            already = conn.execute(
-                "SELECT 1 FROM uploads WHERE tg_id = ? AND kind = 'live' AND vip_announced = 1 AND url = ?",
-                (tg_id, url),
-            ).fetchone()
-            if already:
-                return jsonify({"ok": False, "error": "El aviso VIP de este LIVE ya se envió una sola vez."}), 409
+            if url:
+                already = conn.execute(
+                    "SELECT 1 FROM uploads WHERE tg_id = ? AND kind = 'live' AND vip_announced = 1 AND url = ?",
+                    (tg_id, url),
+                ).fetchone()
+                if already:
+                    return jsonify({"ok": False, "error": "El aviso VIP de este LIVE ya se envió una sola vez."}), 409
             vip_announced_flag = 1
 
         if cost_lc > 0:
