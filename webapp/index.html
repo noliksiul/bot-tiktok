@@ -2528,23 +2528,41 @@
 
         async function claimAdgram(btnEl) {
             await withButtonLock(btnEl, async () => {
-                const blockId = getActiveAdsgramBlockId();
-                const c = getAdsgramController(blockId);
-                if (!c) {
-                    showErrorBanner(`Adsgram no cargó (blockId: ${blockId}). Ábrelo desde Telegram o revisa sad.min.js.`);
-                    return;
-                }
+                const prevText = btnEl ? btnEl.textContent : "";
+                if (btnEl) btnEl.textContent = "Cargando anuncio...";
                 try {
+                    const blockId = getActiveAdsgramBlockId();
+                    if (!window.Adsgram || typeof window.Adsgram.init !== "function") {
+                        showErrorBanner(`SDK de Adsgram no cargó (blockId: ${blockId}). Ábrelo dentro de Telegram o revisa si tu red/adblock bloquea sad.adsgram.ai.`);
+                        document.getElementById("globalErrorBanner")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+                        return;
+                    }
+
+                    const c = getAdsgramController(blockId);
+                    if (!c || typeof c.show !== "function") {
+                        showErrorBanner(`No se pudo inicializar Adsgram para el bloque ${blockId}.`);
+                        document.getElementById("globalErrorBanner")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+                        return;
+                    }
+
                     await c.show();
+
                     try {
                         await apiFetch(`/reward?userid=${encodeURIComponent(state.userId)}&tx=${Date.now()}`, { method: "GET" });
                     } catch (e) { }
+
                     addLiveTicker(`${state.tiktokDisplayName || state.handle} cobró anuncio Adsgram (+5 LC).`);
                     await syncFromServer();
                     showGreenBanner("✅ Anuncio completado (+5 LC).");
+                    document.getElementById("globalSuccessBanner")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
                 } catch (e) {
-                    const detail = (e && (e.description || e.message)) ? String(e.description || e.message) : "No se completó la visualización del anuncio.";
-                    showErrorBanner(detail);
+                    const detail = (e && (e.description || e.message))
+                        ? String(e.description || e.message)
+                        : (typeof e === "string" ? e : "No se completó la visualización del anuncio o no hay inventario disponible.");
+                    showErrorBanner(`Adsgram: ${detail}`);
+                    document.getElementById("globalErrorBanner")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+                } finally {
+                    if (btnEl) btnEl.textContent = prevText || "Cobrar 5 LC";
                 }
             });
         }
