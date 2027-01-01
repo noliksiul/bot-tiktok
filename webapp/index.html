@@ -2052,13 +2052,18 @@
             return { res, data };
         }
 
-        function getActiveAdsgramBlockId() { return String((state && state.adsgramBlockId) || ADSGRAM_BLOCK_ID).trim() || ADSGRAM_BLOCK_ID; }
+        let adsgramControllerBlockId = "";
+
+        function getActiveAdsgramBlockId() {
+            return String((state && state.adsgramBlockId) || ADSGRAM_BLOCK_ID).trim() || ADSGRAM_BLOCK_ID;
+        }
+
         function getAdsgramController(blockId) {
             const cleanId = String(blockId || getActiveAdsgramBlockId()).trim();
             if (!window.Adsgram || typeof window.Adsgram.init !== "function") return null;
-            if (!adsgramController || adsgramController._blockId !== cleanId) {
+            if (!adsgramController || adsgramControllerBlockId !== cleanId) {
                 adsgramController = window.Adsgram.init({ blockId: cleanId });
-                adsgramController._blockId = cleanId;
+                adsgramControllerBlockId = cleanId;
             }
             return adsgramController;
         }
