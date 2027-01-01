@@ -1,0 +1,2928 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<!-- =====================================================================
+     MÓDULO 1: HEAD, ESTILOS VISUALES, TEMPORADAS GLOBALES Y DIFERENCIA VIP
+     ===================================================================== -->
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Comunidad Wampira CW | Mini Web App</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
+    <style>
+        :root {
+            --bg-dark: #0b0714;
+            --bg-card: #161028;
+            --bg-card-2: #1e1636;
+            --gold: #f5b731;
+            --gold-soft: rgba(245, 183, 49, 0.25);
+            --purple: #7c3aed;
+            --blue: #4b6bff;
+            --text: #f8f7fc;
+            --muted: #b8b1cf;
+            --ok: #22c55e;
+            --danger: #ef4444;
+            --border: rgba(245, 183, 49, 0.26);
+            --season-accent: var(--gold);
+            --season-glow: rgba(245, 183, 49, 0.18);
+            --season-overlay-bg: rgba(11, 7, 20, 0.92);
+            --pink-live: #ec4899;
+            --light-1: #ef4444;
+            --light-2: #22c55e;
+            --light-3: #facc15;
+            --light-4: #38bdf8;
+        }
+
+        body[data-season="none"],
+        body[data-season="estandar"] {
+            --season-accent: var(--gold);
+            --season-glow: rgba(245, 183, 49, 0.14);
+            --light-1: #f5b731;
+            --light-2: #a855f7;
+            --light-3: #38bdf8;
+            --light-4: #fde047;
+        }
+
+        body[data-season="navidad"] {
+            --season-accent: #ef4444;
+            --season-glow: rgba(34, 197, 94, 0.26);
+            --light-1: #ef4444;
+            --light-2: #22c55e;
+            --light-3: #facc15;
+            --light-4: #38bdf8;
+        }
+
+        body[data-season="ano_nuevo"] {
+            --season-accent: #fde047;
+            --season-glow: rgba(250, 204, 21, 0.30);
+            --light-1: #fde047;
+            --light-2: #ffffff;
+            --light-3: #f59e0b;
+            --light-4: #c084fc;
+        }
+
+        body[data-season="reyes_magos"] {
+            --season-accent: #a855f7;
+            --season-glow: rgba(245, 183, 49, 0.28);
+            --light-1: #f5b731;
+            --light-2: #c084fc;
+            --light-3: #38bdf8;
+            --light-4: #f472b6;
+        }
+
+        body[data-season="san_valentin"] {
+            --season-accent: #fb7185;
+            --season-glow: rgba(244, 63, 94, 0.24);
+            --light-1: #fb7185;
+            --light-2: #f43f5e;
+            --light-3: #fbcfe8;
+            --light-4: #c084fc;
+        }
+
+        body[data-season="cumple_nolik"] {
+            --season-accent: #38bdf8;
+            --season-glow: rgba(168, 85, 247, 0.28);
+            --light-1: #38bdf8;
+            --light-2: #e879f9;
+            --light-3: #facc15;
+            --light-4: #4ade80;
+        }
+
+        body[data-season="dia_madres"] {
+            --season-accent: #f472b6;
+            --season-glow: rgba(244, 114, 182, 0.22);
+            --light-1: #f472b6;
+            --light-2: #fda4af;
+            --light-3: #fde047;
+            --light-4: #e879f9;
+        }
+
+        body[data-season="dia_padre"] {
+            --season-accent: #60a5fa;
+            --season-glow: rgba(59, 130, 246, 0.24);
+            --light-1: #60a5fa;
+            --light-2: #f5b731;
+            --light-3: #93c5fd;
+            --light-4: #34d399;
+        }
+
+        body[data-season="independencia_mx"] {
+            --season-accent: #22c55e;
+            --season-glow: rgba(239, 68, 68, 0.24);
+            --light-1: #22c55e;
+            --light-2: #ffffff;
+            --light-3: #ef4444;
+            --light-4: #facc15;
+        }
+
+        body[data-season="dia_muertos"] {
+            --season-accent: #fb923c;
+            --season-glow: rgba(168, 85, 247, 0.28);
+            --light-1: #fb923c;
+            --light-2: #a855f7;
+            --light-3: #facc15;
+            --light-4: #ec4899;
+        }
+
+        body[data-season="buen_fin"] {
+            --season-accent: #facc15;
+            --season-glow: rgba(234, 179, 8, 0.26);
+            --light-1: #ef4444;
+            --light-2: #facc15;
+            --light-3: #ffffff;
+            --light-4: #f97316;
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        }
+
+        body {
+            background: radial-gradient(circle at top, #271547 0%, var(--bg-dark) 68%);
+            color: var(--text);
+            min-height: 100vh;
+            padding-bottom: 115px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        body::after {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background: url("/lordcito.png") center/240px no-repeat;
+            opacity: 0.04;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .snow-layer {
+            display: none;
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        body[data-season="navidad"] .snow-layer,
+        body[data-season="ano_nuevo"] .snow-layer,
+        body[data-season="reyes_magos"] .snow-layer,
+        body[data-season="san_valentin"] .snow-layer,
+        body[data-season="cumple_nolik"] .snow-layer,
+        body[data-season="dia_madres"] .snow-layer,
+        body[data-season="dia_padre"] .snow-layer,
+        body[data-season="independencia_mx"] .snow-layer,
+        body[data-season="dia_muertos"] .snow-layer,
+        body[data-season="buen_fin"] .snow-layer {
+            display: block;
+        }
+
+        .frame-lights-strip {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            padding: 2px 6px 8px;
+            pointer-events: none;
+        }
+
+        .frame-lights-strip span {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            animation: twinkle 1.35s infinite alternate ease-in-out;
+        }
+
+        .frame-lights-strip span:nth-child(4n+1) {
+            background: var(--light-1);
+            box-shadow: 0 0 8px var(--light-1);
+            animation-delay: 0s;
+        }
+
+        .frame-lights-strip span:nth-child(4n+2) {
+            background: var(--light-2);
+            box-shadow: 0 0 8px var(--light-2);
+            animation-delay: 0.3s;
+        }
+
+        .frame-lights-strip span:nth-child(4n+3) {
+            background: var(--light-3);
+            box-shadow: 0 0 8px var(--light-3);
+            animation-delay: 0.6s;
+        }
+
+        .frame-lights-strip span:nth-child(4n+4) {
+            background: var(--light-4);
+            box-shadow: 0 0 8px var(--light-4);
+            animation-delay: 0.9s;
+        }
+
+        .snowflake {
+            position: absolute;
+            top: -12px;
+            color: #fff;
+            font-size: 13px;
+            opacity: 0.75;
+            animation: snowfall linear infinite;
+        }
+
+        @keyframes snowfall {
+            0% {
+                transform: translateY(-10px) translateX(0);
+                opacity: 0;
+            }
+
+            15% {
+                opacity: 0.85;
+            }
+
+            100% {
+                transform: translateY(105vh) translateX(22px);
+                opacity: 0;
+            }
+        }
+
+        .season-garland {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            padding: 8px 12px 6px;
+            margin-bottom: 12px;
+            border-radius: 16px;
+            font-size: 11.5px;
+            font-weight: 800;
+            letter-spacing: 0.6px;
+            border: 1.5px solid var(--season-accent);
+            background: linear-gradient(90deg, rgba(15, 23, 42, 0.95), rgba(38, 12, 24, 0.96), rgba(15, 23, 42, 0.95));
+            color: #fef08a;
+            box-shadow: 0 0 18px var(--season-glow), inset 0 2px 0 rgba(255, 255, 255, 0.45);
+            position: relative;
+            overflow: hidden;
+        }
+
+        @keyframes twinkle {
+            0% {
+                opacity: 0.35;
+                transform: scale(0.85);
+            }
+
+            100% {
+                opacity: 1;
+                transform: scale(1.25);
+            }
+        }
+
+        .app-shell {
+            position: relative;
+            z-index: 1;
+            max-width: 980px;
+            margin: 0 auto;
+            padding: 14px 14px 28px;
+            border-radius: 24px;
+            border: 1.5px dashed rgba(250, 204, 21, 0.55);
+            box-shadow: 0 0 28px var(--season-glow);
+        }
+
+        .topbar {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            background: linear-gradient(145deg, rgba(24, 16, 44, 0.97), rgba(14, 10, 26, 0.98));
+            border: 2px solid var(--season-accent);
+            border-radius: 20px;
+            padding: 12px 14px 16px;
+            margin-bottom: 12px;
+            box-shadow: 0 0 26px var(--season-glow), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+            position: relative;
+        }
+
+        .topbar::before {
+            content: attr(data-season-mark);
+            position: absolute;
+            top: -10px;
+            left: 16px;
+            background: var(--season-accent);
+            color: #140e02;
+            font-size: 10px;
+            font-weight: 900;
+            padding: 1px 8px;
+            border-radius: 999px;
+            letter-spacing: 0.4px;
+        }
+
+        .brand-center {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 6px;
+            padding: 0 72px;
+        }
+
+        .brand-center strong {
+            font-size: 18px;
+            letter-spacing: 0.6px;
+            color: var(--gold);
+        }
+
+        .topbar-right {
+            position: absolute;
+            top: 20px;
+            right: 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            z-index: 4;
+        }
+
+        .lang-select {
+            width: auto;
+            margin: 0;
+            padding: 6px 10px;
+            font-size: 12px;
+            border-radius: 10px;
+            border-color: var(--gold);
+            background: var(--bg-card-2);
+            color: var(--gold);
+            font-weight: 700;
+        }
+
+        .bell-btn {
+            position: relative;
+            background: var(--bg-card-2);
+            border: 1px solid var(--gold);
+            color: var(--text);
+            border-radius: 12px;
+            padding: 8px 11px;
+            cursor: pointer;
+            font-size: 15px;
+            transition: transform 0.12s ease;
+        }
+
+        .bell-btn:active {
+            transform: scale(0.95);
+        }
+
+        .bell-btn.has-pending {
+            border-color: #fde047;
+            box-shadow: 0 0 14px rgba(250, 204, 21, 0.45);
+        }
+
+        .bell-badge {
+            position: absolute;
+            top: -6px;
+            right: -6px;
+            background: var(--gold);
+            color: #140e02;
+            font-size: 11px;
+            font-weight: 800;
+            min-width: 18px;
+            height: 18px;
+            border-radius: 999px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 4px;
+        }
+
+        .logo-badge-wrap {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-top: 6px;
+        }
+
+        .logo-badge {
+            width: 68px;
+            height: 68px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid var(--season-accent);
+            background: var(--blue);
+            box-shadow: 0 0 18px var(--season-glow);
+        }
+
+        .santa-hat-svg {
+            display: none;
+            position: absolute;
+            top: -20px;
+            right: -10px;
+            width: 40px;
+            height: 40px;
+            transform: rotate(18deg);
+            filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.65));
+            pointer-events: none;
+        }
+
+        body[data-season="navidad"] .santa-hat-svg {
+            display: block;
+        }
+
+        .season-emblem-badge {
+            display: none;
+            position: absolute;
+            bottom: -6px;
+            right: -10px;
+            background: linear-gradient(135deg, var(--season-accent), var(--gold));
+            color: #140e02;
+            font-size: 10.5px;
+            font-weight: 900;
+            padding: 2px 8px;
+            border-radius: 999px;
+            border: 1.5px solid #fff;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.6);
+            pointer-events: none;
+        }
+
+        body:not([data-season="navidad"]):not([data-season="none"]):not([data-season="estandar"]) .season-emblem-badge {
+            display: inline-block;
+        }
+
+        .card {
+            background: rgba(22, 16, 40, 0.95);
+            border: 1.5px solid rgba(250, 204, 21, 0.42);
+            border-radius: 18px;
+            padding: 16px;
+            margin-bottom: 14px;
+            box-shadow: inset 0 0 0 1px rgba(239, 68, 68, 0.25), 0 0 16px var(--season-glow);
+        }
+
+        .card.gold-frame {
+            border: 2px solid var(--season-accent);
+            box-shadow: 0 0 24px var(--season-glow), inset 0 0 0 1px rgba(34, 197, 94, 0.35);
+        }
+
+        body.tier-free #profileCard {
+            border: 2px solid rgba(167, 139, 250, 0.65);
+            background:
+                radial-gradient(circle at top right, rgba(124, 58, 237, 0.22), transparent 48%),
+                linear-gradient(155deg, rgba(28, 20, 52, 0.96) 0%, rgba(16, 12, 32, 0.98) 100%);
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45), 0 0 22px var(--season-glow), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+        }
+
+        body.tier-vip #profileCard,
+        body.tier-owner #profileCard {
+            border: 2.5px solid #f5b731;
+            background:
+                radial-gradient(circle at top right, rgba(245, 183, 49, 0.28), transparent 45%),
+                radial-gradient(circle at bottom left, rgba(168, 85, 247, 0.25), transparent 50%),
+                linear-gradient(155deg, rgba(46, 23, 82, 0.98) 0%, rgba(20, 12, 36, 0.99) 60%, rgba(36, 22, 10, 0.96) 100%);
+            box-shadow: 0 0 38px rgba(245, 183, 49, 0.4), inset 0 1px 0 rgba(255, 243, 176, 0.6);
+            position: relative;
+            overflow: hidden;
+        }
+
+        body.tier-vip #profileCard::before,
+        body.tier-owner #profileCard::before {
+            content: "👑 VIP";
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background: linear-gradient(90deg, #b45309, #fde047, #b45309);
+            color: #140e02;
+            font-size: 10px;
+            font-weight: 900;
+            letter-spacing: 0.9px;
+            padding: 3px 10px;
+            border-radius: 999px;
+            box-shadow: 0 0 12px rgba(245, 183, 49, 0.7);
+        }
+
+        .cw-mission-box {
+            background: linear-gradient(135deg, rgba(124, 58, 237, 0.24), rgba(245, 183, 49, 0.12));
+            border: 1.5px solid rgba(245, 183, 49, 0.55);
+            border-radius: 16px;
+            padding: 13px 14px;
+            margin-bottom: 14px;
+            font-size: 12.5px;
+            line-height: 1.48;
+            color: var(--text);
+        }
+
+        .cw-mission-box strong {
+            color: #fde047;
+        }
+
+        .cw-reminder-footer {
+            margin-top: 14px;
+            padding: 11px 13px;
+            border-radius: 14px;
+            background: rgba(15, 23, 42, 0.78);
+            border-left: 3.5px solid #f5b731;
+            font-size: 12px;
+            line-height: 1.45;
+            color: #e2e8f0;
+        }
+
+        .success-banner {
+            display: none;
+            background: rgba(34, 197, 94, 0.16);
+            border: 1.5px solid var(--ok);
+            color: #dcfce7;
+            border-radius: 14px;
+            padding: 12px 14px;
+            margin-bottom: 14px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .error-banner {
+            display: none;
+            background: rgba(239, 68, 68, 0.16);
+            border: 1.5px solid var(--danger);
+            color: #fee2e2;
+            border-radius: 14px;
+            padding: 12px 14px;
+            margin-bottom: 14px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .profile-box {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .avatar-column {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .avatar-ring {
+            width: 84px;
+            height: 84px;
+            border-radius: 50%;
+            padding: 3px;
+            background: linear-gradient(135deg, var(--season-accent), var(--purple), var(--blue));
+            box-shadow: 0 0 20px rgba(245, 183, 49, 0.36);
+            flex-shrink: 0;
+            position: relative;
+        }
+
+        .avatar-ring.vip-frame {
+            padding: 4px;
+            background: linear-gradient(135deg, #fff3b0, #f5b731, #b45309, #f5b731);
+            box-shadow: 0 0 28px rgba(245, 183, 49, 0.82), 0 0 10px rgba(255, 243, 176, 0.75);
+        }
+
+        .avatar-ring img {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+            background: var(--bg-card-2);
+        }
+
+        .avatar-vip-ribbon {
+            display: none;
+            margin-top: -12px;
+            padding: 2px 10px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #b45309, #f5b731, #b45309);
+            color: #140e02;
+            font-size: 10px;
+            font-weight: 900;
+            letter-spacing: 0.8px;
+            border: 1px solid #fff3b0;
+            position: relative;
+            z-index: 2;
+        }
+
+        body.tier-vip .avatar-vip-ribbon,
+        body.tier-owner .avatar-vip-ribbon {
+            display: inline-block;
+        }
+
+        .pill-row {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-top: 6px;
+        }
+
+        .pill {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .pill.owner {
+            background: linear-gradient(135deg, var(--purple), var(--blue));
+            color: #fff;
+            border: 1px solid var(--gold);
+        }
+
+        .pill.vip-on {
+            background: var(--gold-soft);
+            color: var(--gold);
+            border: 1px solid var(--gold);
+        }
+
+        .pill.free-tag {
+            background: rgba(148, 163, 184, 0.16);
+            color: #e2e8f0;
+            border: 1px solid rgba(148, 163, 184, 0.45);
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 13px;
+            background: #090611;
+            border-radius: 999px;
+            overflow: hidden;
+            border: 1px solid var(--gold);
+            margin-top: 8px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--purple), var(--blue), var(--gold));
+            transition: width 0.25s ease;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+            gap: 12px;
+        }
+
+        .stat-box {
+            background: linear-gradient(160deg, rgba(30, 22, 54, 0.96), rgba(16, 12, 28, 0.96));
+            border: 1px solid var(--gold-soft);
+            border-radius: 14px;
+            padding: 12px;
+        }
+
+        .stat-box small {
+            color: var(--muted);
+            font-size: 12px;
+            display: block;
+        }
+
+        .stat-box strong {
+            font-size: 20px;
+            color: var(--gold);
+            margin-top: 4px;
+            display: block;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 14px;
+        }
+
+        .tab-btn {
+            background: var(--bg-card-2);
+            color: var(--muted);
+            border: 1px solid var(--border);
+            padding: 9px 13px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 13px;
+        }
+
+        .tab-btn.active {
+            background: linear-gradient(135deg, var(--purple), var(--blue));
+            color: #fff;
+            border-color: var(--gold);
+        }
+
+        input,
+        select,
+        textarea {
+            width: 100%;
+            background: #0d0818;
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 10px 12px;
+            margin-top: 6px;
+            margin-bottom: 12px;
+            font-size: 14px;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, var(--gold), #e09b16);
+            color: #140e02;
+            border: none;
+            border-radius: 12px;
+            padding: 10px 15px;
+            font-weight: 700;
+            cursor: pointer;
+            font-size: 13px;
+            display: inline-block;
+        }
+
+        .btn:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        .btn.secondary {
+            background: var(--bg-card-2);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        .btn.approve {
+            background: var(--ok);
+            color: #07190e;
+        }
+
+        .btn.reject {
+            background: var(--danger);
+            color: #fff;
+        }
+
+        .list-item {
+            background: var(--bg-card-2);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 11px 12px;
+            margin-top: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .carousel-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .unified-carousel {
+            display: flex;
+            gap: 12px;
+            overflow-x: auto;
+            scroll-snap-type: x mandatory;
+            padding-bottom: 8px;
+        }
+
+        .carousel-slide {
+            min-width: min(86%, 320px);
+            scroll-snap-align: start;
+            background: linear-gradient(160deg, rgba(30, 22, 54, 0.98), rgba(13, 8, 24, 0.98));
+            border: 1.5px solid var(--gold-soft);
+            border-radius: 14px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .carousel-slide.is-live-card {
+            border: 2.5px solid var(--pink-live);
+            box-shadow: 0 0 22px rgba(236, 72, 153, 0.45);
+            position: relative;
+            padding-top: 24px;
+        }
+
+        .live-badge-top {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #dc2626;
+            color: #fff;
+            font-size: 11px;
+            font-weight: 800;
+            padding: 3px 9px;
+            border-radius: 999px;
+            letter-spacing: 0.4px;
+        }
+
+        .live-card-thumb {
+            width: 100%;
+            height: 135px;
+            object-fit: cover;
+            border-radius: 10px;
+            border: 1px solid rgba(245, 183, 49, 0.45);
+            margin-top: 8px;
+            background: #090611;
+        }
+
+        .live-ticker-scroll {
+            max-height: 195px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            padding-right: 4px;
+            margin-top: 8px;
+        }
+
+        .live-ticker-item {
+            background: rgba(13, 8, 24, 0.92);
+            border: 1px solid rgba(245, 183, 49, 0.25);
+            border-left: 3px solid var(--gold);
+            border-radius: 10px;
+            padding: 8px 10px;
+            font-size: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            transition: opacity 0.35s ease, transform 0.35s ease;
+        }
+
+        .live-ticker-item.fade-out {
+            opacity: 0;
+            transform: translateY(-4px);
+        }
+
+        .chart-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 12px;
+            margin-top: 12px;
+        }
+
+        .chart-card {
+            background: #0d0818;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 12px;
+        }
+
+        .bar-row {
+            margin-top: 8px;
+        }
+
+        .bar-row label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: var(--muted);
+            margin: 0 0 4px;
+        }
+
+        .bar-track {
+            height: 10px;
+            border-radius: 999px;
+            background: #1e1636;
+            overflow: hidden;
+        }
+
+        .bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--purple), var(--gold));
+            transition: width 0.25s ease;
+        }
+
+        .diag-box {
+            border-radius: 12px;
+            padding: 10px 12px;
+            font-size: 12.5px;
+            border: 1px solid var(--border);
+            background: #0d0818;
+            margin-top: 8px;
+        }
+
+        .diag-box.ok {
+            border-color: var(--ok);
+            color: #dcfce7;
+            background: rgba(34, 197, 94, 0.14);
+        }
+
+        .diag-box.err {
+            border-color: var(--danger);
+            color: #fee2e2;
+            background: rgba(239, 68, 68, 0.14);
+        }
+
+        .section {
+            display: none;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(11, 7, 20, 0.97);
+            border-top: 1.5px solid var(--season-accent);
+            display: flex;
+            justify-content: space-around;
+            padding: 8px 6px;
+            z-index: 20;
+        }
+
+        .nav-btn {
+            background: transparent;
+            border: none;
+            color: var(--muted);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+            font-size: 11px;
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 10px;
+        }
+
+        .nav-btn.active {
+            color: var(--gold);
+            background: rgba(245, 183, 49, 0.14);
+            font-weight: 700;
+        }
+
+        .notice-warn {
+            background: rgba(245, 183, 49, 0.11);
+            border-left: 3px solid var(--gold);
+            padding: 10px 12px;
+            border-radius: 10px;
+            font-size: 12.5px;
+            color: #f6e7c1;
+            margin-bottom: 12px;
+        }
+
+        .lorcito-greeting {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: linear-gradient(135deg, rgba(124, 58, 237, 0.25), rgba(75, 107, 255, 0.2));
+            border: 1.5px solid var(--season-accent);
+            border-radius: 16px;
+            padding: 12px;
+            margin-bottom: 12px;
+        }
+
+        .lorcito-greeting img {
+            width: 58px;
+            height: 58px;
+            border-radius: 14px;
+            object-fit: cover;
+            border: 2px solid var(--gold);
+            flex-shrink: 0;
+        }
+
+        .promo-showcase {
+            background: linear-gradient(145deg, rgba(30, 22, 54, 0.96), rgba(11, 7, 20, 0.98));
+            border: 1.5px solid var(--gold);
+            border-radius: 16px;
+            padding: 12px;
+            margin-top: 10px;
+        }
+
+        .promo-media-frame {
+            width: 100%;
+            max-height: 260px;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid var(--gold-soft);
+            background: #090611;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 10px;
+        }
+
+        .promo-media-frame img,
+        .promo-media-frame video {
+            width: 100%;
+            max-height: 260px;
+            object-fit: contain;
+        }
+
+        .catalog-strip {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .catalog-chip {
+            background: #0d0818;
+            border: 1px solid var(--gold-soft);
+            border-radius: 12px;
+            padding: 10px;
+            font-size: 12px;
+            color: var(--gold);
+            font-weight: 600;
+        }
+
+        .tier-compare-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .tier-box {
+            background: #0d0818;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 12px;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        .tier-box.vip-box {
+            border-color: var(--gold);
+            box-shadow: 0 0 14px rgba(245, 183, 49, 0.22);
+        }
+    </style>
+</head>
+
+<!-- =====================================================================
+     MÓDULO 2: ENCABEZADO SUPERIOR (LOGO LN ARRIBA) Y BANNERS GLOBALES
+     ===================================================================== -->
+
+<body data-season="navidad" class="tier-free">
+    <div id="seasonParticlesLayer" class="snow-layer" aria-hidden="true">
+        <span class="snowflake" style="left:6%;animation-duration:9s;animation-delay:0s;">❄</span>
+        <span class="snowflake" style="left:18%;animation-duration:12s;animation-delay:2s;">❅</span>
+        <span class="snowflake" style="left:32%;animation-duration:10s;animation-delay:1s;">❄</span>
+        <span class="snowflake" style="left:48%;animation-duration:13s;animation-delay:3s;">❅</span>
+        <span class="snowflake" style="left:64%;animation-duration:9.5s;animation-delay:0.5s;">❄</span>
+        <span class="snowflake" style="left:78%;animation-duration:11.5s;animation-delay:2.5s;">❅</span>
+        <span class="snowflake" style="left:91%;animation-duration:10.5s;animation-delay:1.5s;">❄</span>
+    </div>
+
+    <div class="app-shell">
+        <header id="topHeader" class="topbar" data-season-mark="NAVIDAD CW">
+            <div class="frame-lights-strip" aria-hidden="true">
+                <span></span><span></span><span></span><span></span><span></span><span></span>
+                <span></span><span></span><span></span><span></span><span></span><span></span>
+            </div>
+
+            <div class="topbar-right">
+                <select id="langSelect" class="lang-select" onchange="setLanguage(this.value)" aria-label="Idioma">
+                    <option value="es">ES</option>
+                    <option value="en">EN</option>
+                </select>
+                <button type="button" id="bellBtn" class="bell-btn" onclick="openNotifications()"
+                    title="Notificaciones">
+                    🔔 <span class="bell-badge" id="bellCount">0</span>
+                </button>
+            </div>
+
+            <div class="brand-center">
+                <div class="logo-badge-wrap">
+                    <svg class="santa-hat-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"
+                        aria-hidden="true">
+                        <path d="M10 38C14 14 34 8 52 22C42 22 36 28 36 38H10Z" fill="#dc2626" stroke="#991b1b"
+                            stroke-width="2" />
+                        <rect x="6" y="36" width="38" height="10" rx="5" fill="#f8fafc" stroke="#e2e8f0"
+                            stroke-width="1.5" />
+                        <circle cx="53" cy="24" r="6" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.5" />
+                    </svg>
+                    <span id="seasonEmblemBadge" class="season-emblem-badge">🎄</span>
+                    <img id="topBrandLogo" src="/logo.png" onerror="this.onerror=null;this.src='/lordcito.png';"
+                        alt="Logo Comunidad CW" class="logo-badge" style="width:68px;height:68px;" />
+                </div>
+                <strong style="font-size:18px;">COMUNIDAD WAMPIRA CW</strong>
+            </div>
+        </header>
+
+        <div id="seasonGarland" class="season-garland" aria-hidden="true">
+            <div class="frame-lights-strip" style="padding-bottom:2px;">
+                <span></span><span></span><span></span><span></span><span></span>
+                <span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <span id="seasonGarlandText">🎄✨ FELICES FIESTAS • COMUNIDAD WAMPIRA CW • ✨🎄</span>
+        </div>
+
+        <div id="globalSuccessBanner" class="success-banner" role="status" aria-live="polite"></div>
+        <div id="globalErrorBanner" class="error-banner" role="alert" aria-live="assertive"></div>
+
+        <!-- =================================================================
+             MÓDULO 3: SECCIONES (INICIO, SUBIR, EXPLORAR, VIP, TIENDA, PANELES)
+             ================================================================= -->
+        <!-- INICIO -->
+        <section id="sec-inicio" class="section active">
+            <div id="browserPinAuthCard" class="card gold-frame" style="display:none;">
+                <h3 style="margin-bottom:6px;">🔐 Acceso desde navegador con NIP de 4 dígitos</h3>
+                <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">
+                    Entra con tu <strong>ID o @usuario de TikTok</strong> y tu <strong>NIP de 4 dígitos</strong>, o
+                    regístrate abajo si es tu primera vez.
+                </p>
+                <label>ID o @usuario oficial de TikTok</label>
+                <input id="browserAuthTikTokId" type="text" placeholder="Ej. @lordnolik o 7123456789012345678" />
+                <label>NIP de 4 dígitos</label>
+                <input id="browserAuthPin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}"
+                    placeholder="****" />
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <button type="button" class="btn" onclick="loginWithBrowserPin(this)">Entrar con NIP</button>
+                    <button type="button" class="btn secondary"
+                        onclick="focusOnboardingFromBrowser()">Registrarme</button>
+                </div>
+            </div>
+
+            <div id="onboardingCard" class="card gold-frame">
+                <div class="lorcito-greeting">
+                    <img src="/lordcito.png" onerror="this.onerror=null;this.src='/logo.png';" alt="Lordcito" />
+                    <div>
+                        <strong style="color:var(--gold);font-size:14px;">¡Hola! Soy Lordcito 🦇✨</strong>
+                        <p style="font-size:12px;color:var(--muted);margin-top:3px;">
+                            Solo la primera vez: elige si entras como <strong>Persona</strong>,
+                            <strong>Agencia</strong>,
+                            <strong>Comunidad</strong> o <strong>Familia</strong> y registra tu <strong>ID oficial de
+                                TikTok</strong>. Tu foto de perfil podrás subirla y cambiarla desde tu perfil.
+                        </p>
+                    </div>
+                </div>
+
+                <h3 style="margin-bottom:8px;">Registro inicial de cuenta, Agencia, Comunidad o Familia</h3>
+                <label>Tipo de registro</label>
+                <select id="onboardAccountType" onchange="toggleOnboardingFields()">
+                    <option value="persona">Persona / Cuenta propia (ID TikTok oficial)</option>
+                    <option value="agencia">Agencia (ID TikTok oficial + nombre de agencia)</option>
+                    <option value="comunidad">Comunidad (ID TikTok oficial + nombre de comunidad)</option>
+                    <option value="familia">Familia (ID TikTok oficial + nombre de familia)</option>
+                </select>
+
+                <label>ID o @usuario oficial de TikTok (obligatorio)</label>
+                <input id="onboardOfficialId" type="text" placeholder="Ej. 7123456789012345678 o @lordnolik" />
+
+                <label>NIP de 4 dígitos para navegador (opcional aquí, editable en perfil)</label>
+                <input id="onboardPin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}"
+                    placeholder="****" />
+
+                <div id="onboardGroupNameWrap" style="display:none;">
+                    <label id="onboardGroupNameLabel">Nombre de la Agencia, Comunidad o Familia</label>
+                    <input id="onboardGroupName" type="text" placeholder="Escribe el nombre" />
+                </div>
+
+                <button type="button" class="btn" onclick="submitOnboarding(this)">Generar y guardar registro</button>
+            </div>
+
+            <div id="profileCard" class="card gold-frame">
+                <div class="frame-lights-strip" aria-hidden="true" style="margin-bottom:8px;">
+                    <span></span><span></span><span></span><span></span><span></span><span></span>
+                    <span></span><span></span><span></span><span></span><span></span><span></span>
+                </div>
+
+                <div class="cw-mission-box" style="margin-bottom:14px;">
+                    <div style="display:flex;align-items:center;gap:12px;">
+                        <img src="/lordcito.png" onerror="this.onerror=null;this.src='/logo.png';" alt="Lordcito"
+                            style="width:54px;height:54px;border-radius:14px;object-fit:cover;border:2px solid #f5b731;flex-shrink:0;" />
+                        <div>
+                            <strong id="missionTitleBadge" style="font-size:13.5px;">🦇 Red de Apoyo Orgánico •
+                                Comunidad Wampira CW</strong>
+                            <p style="margin-top:4px;color:#e2e8f0;">
+                                Esta plataforma está hecha para impulsar <strong>nuevos talentos, emprendimientos,
+                                    creadores y tutoriales</strong>,
+                                así como dar mayor exposición y beneficios a <strong>familias, agencias y
+                                    comunidades</strong> reales.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="profile-box">
+                    <div class="avatar-column">
+                        <div id="userAvatarRing" class="avatar-ring">
+                            <img id="userAvatar" src="/lordcito.png" onerror="this.onerror=null;this.src='/logo.png';"
+                                alt="Foto de perfil" />
+                        </div>
+                        <span id="avatarVipRibbon" class="avatar-vip-ribbon">VIP</span>
+                        <label class="btn secondary" style="padding:5px 10px;font-size:11.5px;margin:0;cursor:pointer;">
+                            Subir foto
+                            <input id="profilePhotoInput" type="file" accept="image/*" style="display:none;"
+                                onchange="handleProfilePhotoUpload(this)" />
+                        </label>
+                    </div>
+                    <div style="flex:1;min-width:200px;">
+                        <h2 id="userHandle">ID TikTok: --</h2>
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
+                            <input id="tiktokDisplayNameInput" type="text" placeholder="Nombre visible en TikTok"
+                                style="margin:0;flex:1;min-width:165px;padding:7px 10px;font-size:12.5px;" />
+                            <button type="button" class="btn secondary" onclick="saveTikTokDisplayName(this)">Guardar
+                                nombre</button>
+                        </div>
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
+                            <input id="profilePinInput" type="password" inputmode="numeric" maxlength="4"
+                                pattern="[0-9]{4}" placeholder="NIP de 4 dígitos (****)"
+                                style="margin:0;flex:1;min-width:165px;padding:7px 10px;font-size:12.5px;" />
+                            <button type="button" class="btn secondary" onclick="saveProfilePin(this)">Guardar
+                                NIP</button>
+                        </div>
+                        <div class="pill-row">
+                            <span id="userRoleBadge" class="pill owner">Usuario gratis</span>
+                            <span id="userTypeBadge" class="pill vip-on">Tipo: Persona</span>
+                            <span id="userVipStatusBadge" class="pill free-tag">VIP: Inactivo</span>
+                        </div>
+                        <p id="userIdLabel" style="font-size:12px;color:var(--muted);margin-top:6px;">ID oficial TikTok:
+                            --</p>
+                    </div>
+                </div>
+
+                <div id="dailyGoalWrap" style="margin-top:14px;">
+                    <div style="display:flex;justify-content:space-between;font-size:13px;">
+                        <span>Progreso diario (Explorar • VIP)</span>
+                        <strong id="dailyProgressText" style="color:var(--gold);">0 / 10</strong>
+                    </div>
+                    <div class="progress-track">
+                        <div id="dailyProgressBar" class="progress-fill"></div>
+                    </div>
+                </div>
+
+                <div style="margin-top:12px;">
+                    <div style="display:flex;justify-content:space-between;font-size:12.5px;">
+                        <span>Meta VIP / Canje con LordCoins</span>
+                        <strong id="vipGoalText" style="color:var(--gold);">0 / 500 LC</strong>
+                    </div>
+                    <div class="progress-track">
+                        <div id="vipGoalBar" class="progress-fill"></div>
+                    </div>
+                </div>
+
+                <div class="grid-3" style="margin-top:14px;">
+                    <div class="stat-box">
+                        <small>Saldo Principal</small>
+                        <strong id="balanceMain">0 LC</strong>
+                    </div>
+                    <div class="stat-box">
+                        <small>Ganado por Referidos</small>
+                        <strong id="balanceRef">0 LC</strong>
+                    </div>
+                    <div class="stat-box">
+                        <small>Saldo para Referidos</small>
+                        <strong id="balanceRefPool">0 LC</strong>
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
+                            <button type="button" id="btnSplitActivity" class="btn"
+                                style="padding:5px 8px;font-size:10.5px;" onclick="setRefSplitQuick('rendimiento')">
+                                Por rendimiento
+                            </button>
+                            <button type="button" id="btnSplitEqual" class="btn secondary"
+                                style="padding:5px 8px;font-size:10.5px;" onclick="setRefSplitQuick('igual')">
+                                Equitativo
+                            </button>
+                        </div>
+                        <small id="splitModeHint" style="margin-top:6px;font-size:10.5px;color:var(--muted);">
+                            Por rendimiento: el que más haga más gana; si no hace nada, no gana.
+                        </small>
+                    </div>
+                </div>
+
+                <div class="cw-reminder-footer">
+                    💡 <strong>Recuerda hacer buen uso de la aplicación:</strong> no rechaces a quienes sí te apoyan de
+                    verdad ni sigas solo por obtener LordCoins.
+                    Apoya y sigue a los creadores cuyo <strong>talento y contenido realmente te muevan, te gusten y te
+                        aporten</strong>.
+                </div>
+
+                <div class="frame-lights-strip" aria-hidden="true" style="margin-top:10px;padding-bottom:0;">
+                    <span></span><span></span><span></span><span></span><span></span><span></span>
+                    <span></span><span></span><span></span><span></span><span></span><span></span>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3 style="margin-bottom:8px;">Grupos de la comunidad</h3>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <a href="https://t.me/canalcwylordnolik" target="_blank" rel="noopener noreferrer"
+                        class="btn secondary" style="text-decoration:none;">📢 Avisos y Noticias</a>
+                    <a href="https://t.me/comunidadcw1" target="_blank" rel="noopener noreferrer" class="btn secondary"
+                        style="text-decoration:none;">💖 Amistad, Amor y Chismesito</a>
+                    <a href="https://tiktok.me/group/ZSGPJcwVL/" target="_blank" rel="noopener noreferrer"
+                        class="btn secondary" style="text-decoration:none;">😂 Memes y TikTok (Sin TG)</a>
+                    <a href="https://tiktok.me/group/ZSCWehLEj/" target="_blank" rel="noopener noreferrer"
+                        class="btn secondary" style="text-decoration:none;">⭐ Nivel 10 con Lord</a>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3 style="margin-bottom:8px;">Últimos 5 movimientos</h3>
+                <div id="lastMovesList"></div>
+            </div>
+
+            <div class="card gold-frame">
+                <h3 style="margin-bottom:6px;" data-i18n="couponTitle">🎟️ Cobrar cupón</h3>
+                <p style="font-size:12px;color:var(--muted);margin-bottom:10px;" data-i18n="couponDesc">
+                    Ingresa tu código de cupón y pulsa <strong>Cobrar</strong>. Aquí mismo te confirmará si lo cobraste
+                    con éxito.
+                </p>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <input id="homeCouponInput" type="text" placeholder="Escribe tu código de cupón..."
+                        style="margin:0;flex:1;min-width:190px;text-transform:uppercase;" />
+                    <button type="button" class="btn" onclick="redeemHomeCoupon(this)"
+                        data-i18n="couponBtn">Cobrar</button>
+                </div>
+                <div id="homeCouponResult" class="diag-box" style="display:none;margin-top:10px;"></div>
+            </div>
+
+            <div id="notificationsBox" class="card gold-frame">
+                <h3>Notificaciones y aprobaciones de la comunidad</h3>
+                <p style="font-size:12px;color:var(--muted);margin-top:4px;">
+                    Aquí aparecen las notificaciones de apoyo, LIVEs, seguimientos y acciones pendientes (se
+                    autoaprueban a las 24h si no hay respuesta).
+                </p>
+                <div id="notificationsList" style="margin-top:8px;"></div>
+            </div>
+        </section>
+
+        <!-- SUBIR -->
+        <section id="sec-subir" class="section">
+            <div class="card gold-frame">
+                <h2 style="margin-bottom:10px;">Subir a la comunidad</h2>
+                <div class="tabs">
+                    <button type="button" id="tabUploadVideos" class="tab-btn active"
+                        onclick="setUploadTab('videos', this)">Videos /
+                        Shop</button>
+                    <button type="button" id="tabUploadVentas" class="tab-btn" style="display:none;"
+                        onclick="setUploadTab('ventas', this)">Cupones / Productos (Shop & ML)</button>
+                    <button type="button" class="tab-btn"
+                        onclick="setUploadTab('seguimiento', this)">Seguimiento</button>
+                    <button type="button" class="tab-btn" onclick="setUploadTab('live', this)">LIVE (1h)</button>
+                </div>
+
+                <div id="upload-videos" class="upload-pane">
+                    <label>Tipo de video</label>
+                    <select id="videoSubtype" onchange="toggleShopChannelField()">
+                        <option value="normal">Video normal</option>
+                        <option value="evento">Evento</option>
+                        <option value="colaboracion">Colaboración</option>
+                        <option value="shop">Shop (TikTok Shop / Mercado Libre VIP)</option>
+                    </select>
+                    <div id="shopChannelWrap" style="display:none;">
+                        <label>Canal de Shop</label>
+                        <select id="shopChannelSelect">
+                            <option value="tiktok_shop">TikTok Shop (Disponible para todos)</option>
+                            <option value="mercado_libre_vip">Mercado Libre (Solo VIP)</option>
+                        </select>
+                        <small id="shopVipNotice" style="display:block;color:var(--gold);margin-bottom:10px;">
+                            Mercado Libre está habilitado únicamente para miembros VIP.
+                        </small>
+                    </div>
+                    <label>Título del video</label>
+                    <input id="videoTitle" type="text" placeholder="Ej. Clip del en vivo / Reto / Evento" />
+                    <label>Descripción del video</label>
+                    <input id="videoDesc" type="text" placeholder="Describe brevemente de qué trata tu video" />
+                    <label>Enlace del video</label>
+                    <input id="videoUrl" type="url" placeholder="https://..." />
+                    <label>Miniatura / portada opcional (URL)</label>
+                    <input id="videoThumbUrl" type="url" placeholder="https://... (opcional)" />
+                    <button type="button" class="btn" onclick="submitUpload('videos', this)">Publicar y guardar
+                        video</button>
+                </div>
+
+                <div id="upload-ventas" class="upload-pane" style="display:none;">
+                    <div class="notice-warn">
+                        Sección exclusiva del Dueño: publica <strong>Cupones</strong> o <strong>Productos</strong> de
+                        TikTok Shop y Mercado Libre.
+                    </div>
+                    <label>Tipo de publicación</label>
+                    <select id="salesKindSelect">
+                        <option value="cupon">Cupón / Cupones del día</option>
+                        <option value="producto">Subir producto (TikTok Shop y Mercado Libre)</option>
+                    </select>
+                    <label>Título</label>
+                    <input id="salesTitle" type="text" placeholder="Ej. Cupón relámpago / Bocina portátil" />
+                    <label>Descripción</label>
+                    <input id="salesDesc" type="text" placeholder="Detalles de la oferta, descuento o producto" />
+                    <label>Enlace (link)</label>
+                    <input id="salesUrl" type="url" placeholder="https://..." />
+                    <button type="button" class="btn" onclick="submitSalesOrCoupon(this)">Publicar en TikTok Shop,
+                        Mercado Libre y
+                        Grupo</button>
+
+                    <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;">
+                    <h4 style="color:var(--gold);margin-bottom:6px;">🎟️ Crear código de cupón (canjeable en Inicio)
+                    </h4>
+                    <div class="grid-3" style="margin-bottom:6px;">
+                        <div>
+                            <label>LC por ganador</label>
+                            <input id="newCouponReward" type="number" min="1" value="50" />
+                        </div>
+                        <div>
+                            <label>Usos / ganadores</label>
+                            <input id="newCouponMaxUses" type="number" min="1" value="10" />
+                        </div>
+                        <div>
+                            <label>Vigencia (24h)</label>
+                            <input id="newCouponDays" type="text" value="24 horas" disabled />
+                        </div>
+                    </div>
+                    <button type="button" class="btn" onclick="createRealCoupon(this)">Generar cupón</button>
+                    <div id="createCouponResult" class="diag-box" style="display:none;margin-top:8px;"></div>
+                </div>
+
+                <div id="upload-seguimiento" class="upload-pane" style="display:none;">
+                    <label>Enlace del perfil a seguir</label>
+                    <input id="followUrl" type="url" placeholder="https://www.tiktok.com/@..." />
+                    <label>Nota breve del perfil</label>
+                    <input id="followDesc" type="text" placeholder="Ej. Creador de contenido" />
+                    <button type="button" class="btn" onclick="submitUpload('seguimiento', this)">Guardar
+                        seguimiento</button>
+                </div>
+
+                <div id="upload-live" class="upload-pane" style="display:none;">
+                    <label>Enlace del LIVE en vivo</label>
+                    <input id="liveUrl" type="url" placeholder="https://..." />
+                    <label>Modalidad del LIVE</label>
+                    <select id="liveModeSelect">
+                        <option value="free_10lc">LIVE gratuito en Explorar (1 hora • 25 LC)</option>
+                        <option value="vip_once">Aviso VIP para conectados (1 sola vez)</option>
+                    </select>
+                    <label>ID del creador a notificar (opcional)</label>
+                    <input id="liveTargetId" type="text" placeholder="Ej. 890166032" />
+                    <button type="button" class="btn" onclick="submitUpload('live', this)">Activar y guardar
+                        LIVE</button>
+                </div>
+
+                <div id="uploadChannelResult" class="diag-box" style="display:none;"></div>
+            </div>
+
+            <div class="card">
+                <h3>Feed general de subidas (videos, Shop y LIVEs)</h3>
+                <div id="communityUploadsList" style="margin-top:8px;"></div>
+            </div>
+        </section>
+        <!-- EXPLORAR -->
+        <section id="sec-explorar" class="section">
+            <div class="card gold-frame">
+                <h2>Explorar y apoyar (carrusel único)</h2>
+                <div class="carousel-controls">
+                    <button type="button" class="btn secondary" onclick="stepExploreCarousel(-1)">◀</button>
+                    <strong id="exploreCounter" style="color:var(--gold);font-size:13px;">0 / 0</strong>
+                    <button type="button" class="btn secondary" onclick="stepExploreCarousel(1)">▶</button>
+                </div>
+
+                <div id="unifiedCarouselList" class="unified-carousel" style="margin-top:10px;"></div>
+
+                <div id="reportActions" style="display:none;margin-top:12px;">
+                    <p style="font-size:13px;margin-bottom:8px;">25s completos: elige qué hiciste para notificar al
+                        creador:</p>
+                    <div id="taskChoiceButtons" class="tabs"></div>
+                </div>
+            </div>
+
+            <div class="card gold-frame">
+                <h3>Anuncios Adsgram</h3>
+                <div class="list-item">
+                    <div>
+                        <strong>Recompensa: +5 LC al completar visualización</strong>
+                    </div>
+                    <button type="button" class="btn" onclick="claimAdgram(this)">Cobrar 5 LC</button>
+                </div>
+                <div id="coinActivityRotator" class="live-ticker-scroll" aria-live="polite"></div>
+            </div>
+        </section>
+
+        <!-- TIENDA (STORE: MEMBRESÍA VIP Y BENEFICIOS PARA CANJEAR) -->
+        <section id="sec-tienda" class="section">
+            <div class="card gold-frame">
+                <h2>Tienda • Gratis vs. Membresía VIP</h2>
+                <div class="tier-compare-grid">
+                    <div class="tier-box">
+                        <strong style="color:#e2e8f0;">🆓 Plan Gratis</strong><br>
+                        • Explorar, apoyar y ganar LC en Adsgram.<br>
+                        • Publicar videos, Shop (TikTok Shop) y seguimientos.<br>
+                        • Canje VIP disponible al juntar <strong>500 LC</strong>.
+                    </div>
+                    <div class="tier-box vip-box">
+                        <strong style="color:var(--gold);">👑 Plan VIP</strong><br>
+                        • <strong>30% de descuento</strong> en costos de publicación.<br>
+                        • <strong>Mercado Libre Shop</strong> habilitado.<br>
+                        • <strong>+300 LC</strong> al confirmar compra VIP.<br>
+                        • Comisión VIP del <strong>25%</strong> y acceso a <strong>Chat VIP</strong>.
+                    </div>
+                </div>
+                <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;">
+                    <a href="https://vt.tiktok.com/ZS9a6NA4SJEAD-6AsR0/" target="_blank" rel="noopener noreferrer"
+                        class="btn" style="text-decoration:none;">Comprar VIP (+300 LC)</a>
+                    <button type="button" class="btn secondary" onclick="claimFreeVipWithLc(this)">Canjear VIP (500
+                        LC)</button>
+                </div>
+                <label style="margin-top:14px;">Subir captura de membresía (+300 LC al aprobar)</label>
+                <input id="storeVipProofFile" type="file" accept="image/*" />
+                <button type="button" class="btn" onclick="submitVipProof(this, 'storeVipProofFile')">Enviar comprobante
+                    VIP</button>
+            </div>
+        </section>
+
+        <!-- VIP -->
+        <section id="sec-vip" class="section">
+            <div class="card gold-frame">
+                <h2>Membresía VIP y beneficios</h2>
+                <div class="notice-warn" style="margin-top:10px;">
+                    <strong>Beneficios VIP:</strong><br>
+                    • <strong>30% de descuento</strong> en costos de publicación de video y seguimiento.<br>
+                    • <strong>Mercado Libre Shop</strong> habilitado para VIP.<br>
+                    • <strong>+300 LC</strong> al confirmar compra VIP o canje con <strong>500 LC</strong>.<br>
+                    • Comisión VIP del <strong>25%</strong> (50% para quien refiere/creador y 50% para repartir entre
+                    referidos).<br>
+                    • Chat VIP para dudas, dar opiniones que mejoran el sistema, hablar directo contigo y dinámicas de
+                    comunidad.
+                </div>
+                <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;">
+                    <a href="https://vt.tiktok.com/ZS9a6NA4SJEAD-6AsR0/" target="_blank" rel="noopener noreferrer"
+                        class="btn" style="text-decoration:none;">Comprar VIP (+300 LC)</a>
+                    <button type="button" class="btn secondary" onclick="claimFreeVipWithLc(this)">Canjear VIP (500
+                        LC)</button>
+                </div>
+                <label style="margin-top:14px;">Subir captura de membresía (+300 LC al aprobar)</label>
+                <input id="vipProofFile" type="file" accept="image/*" />
+                <button type="button" class="btn" onclick="submitVipProof(this, 'vipProofFile')">Enviar comprobante
+                    VIP</button>
+            </div>
+
+            <div class="card">
+                <h3>Chat VIP (dudas, opiniones y contacto directo)</h3>
+                <input id="vipChatInput" type="text"
+                    placeholder="Escribe tu duda u opinión para mejorar el sistema..." />
+                <button type="button" class="btn" onclick="sendVipChat(this)">Enviar al Chat VIP</button>
+                <div id="vipChatList" style="margin-top:10px;"></div>
+            </div>
+
+            <div class="card">
+                <h3>Imagen o videíto corto promocional</h3>
+                <div class="promo-showcase">
+                    <div class="promo-media-frame" id="promoMediaFrame">
+                        <img id="promoPreviewImg" src="/lordcito.png" onerror="this.onerror=null;this.src='/logo.png';"
+                            alt="Promo Lordcito" />
+                    </div>
+                    <strong id="promoTitleLabel" style="color:var(--gold);font-size:14px;">Promo Lordcito • Comunidad
+                        CW</strong>
+                    <p id="promoCaptionLabel" style="font-size:12.5px;color:var(--muted);margin-top:4px;"></p>
+                </div>
+                <label style="margin-top:12px;">Título</label>
+                <input id="promoTitleInput" type="text" placeholder="Título de promo o clip corto" />
+                <label>Tipo</label>
+                <select id="promoTypeSelect">
+                    <option value="image">Imagen promocional</option>
+                    <option value="video">Videíto corto (.mp4 / enlace)</option>
+                </select>
+                <label>URL o archivo</label>
+                <input id="promoUrlInput" type="text" placeholder="/lordcito.png o https://.../promo.mp4" />
+                <label>Texto promocional</label>
+                <input id="promoCaptionInput" type="text" placeholder="Mensaje promocional" />
+                <button type="button" class="btn" onclick="savePromoAsset(this)">Actualizar imagen / videíto
+                    promocional</button>
+            </div>
+        </section>
+
+        <!-- PANELES (ADMINISTRACIÓN) -->
+        <section id="sec-roles" class="section">
+            <div class="card gold-frame">
+                <h2>Administración • Paneles por rol, agencia, referidos y estadísticas</h2>
+                <div class="tabs" style="margin-top:10px;">
+                    <button type="button" class="tab-btn active"
+                        onclick="setRoleTab('estadisticas', this)">Estadísticas</button>
+                    <button type="button" class="tab-btn" onclick="setRoleTab('agencia', this)">Agencia / Referidos /
+                        Familia</button>
+                    <button type="button" id="tabAdminBtn" class="tab-btn" onclick="setRoleTab('admin', this)">Admin
+                        VIP</button>
+                    <button type="button" id="tabOwnerBtn" class="tab-btn" onclick="setRoleTab('dueno', this)">Dueño
+                        (Lord
+                        Nolik)</button>
+                </div>
+
+                <div id="role-estadisticas" class="role-pane">
+                    <div class="grid-3">
+                        <div class="stat-box"><small>Progreso diario</small><strong id="stFreeDaily">0 / 10</strong>
+                        </div>
+                        <div class="stat-box"><small>Saldo LC propio</small><strong id="stFreeLc">0 LC</strong></div>
+                        <div class="stat-box"><small>LC en circulación</small><strong id="stEcoCirculating">0
+                                LC</strong></div>
+                    </div>
+                    <div class="grid-3" style="margin-top:12px;">
+                        <div class="stat-box"><small>Ventas / Cupones usados</small><strong id="stFreeSales">0 /
+                                3</strong></div>
+                        <div class="stat-box"><small>Saldo Referidos</small><strong id="stVipRef">0 LC</strong></div>
+                        <div class="stat-box"><small>Registrados / Alertas</small><strong id="stGlobalUsersCombo">0 /
+                                0</strong></div>
+                    </div>
+
+                    <div class="chart-grid">
+                        <div class="chart-card">
+                            <strong style="color:var(--gold);font-size:13px;">Distribución de saldos (LC)</strong>
+                            <div class="bar-row"><label><span>Principal</span><span id="lblBarMain">0</span></label>
+                                <div class="bar-track">
+                                    <div id="barMain" class="bar-fill"></div>
+                                </div>
+                            </div>
+                            <div class="bar-row"><label><span>Referidos</span><span id="lblBarRef">0</span></label>
+                                <div class="bar-track">
+                                    <div id="barRef" class="bar-fill"></div>
+                                </div>
+                            </div>
+                            <div class="bar-row"><label><span>Adsgram</span><span id="lblBarAds">0</span></label>
+                                <div class="bar-track">
+                                    <div id="barAds" class="bar-fill"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="chart-card">
+                            <strong style="color:var(--gold);font-size:13px;">Ritmo diario y meta comunidad</strong>
+                            <div class="bar-row"><label><span>Tareas hoy</span><span
+                                        id="lblBarDaily">0/10</span></label>
+                                <div class="bar-track">
+                                    <div id="barDaily" class="bar-fill"></div>
+                                </div>
+                            </div>
+                            <div class="bar-row"><label><span>Meta 1,000 usuarios</span><span
+                                        id="lblBarGoal">0%</span></label>
+                                <div class="bar-track">
+                                    <div id="barGoal" class="bar-fill"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="role-agencia" class="role-pane" style="display:none;">
+                    <div class="grid-3">
+                        <div class="stat-box"><small>Mi agencia / grupo</small><strong id="agAgencyName"
+                                style="font-size:15px;">Agencia Nolik / CW</strong></div>
+                        <div class="stat-box"><small>Mis referidos</small><strong id="agRefCount">0</strong></div>
+                        <div class="stat-box"><small>Comisión (10% / 25% VIP)</small><strong
+                                id="agSplitMode">Rendimiento</strong></div>
+                    </div>
+                    <p style="font-size:12px;color:var(--muted);margin-top:10px;">
+                        La comisión (10% normal o 25% VIP) se divide 50% para quien refiere/agencia y 50% para repartir
+                        entre sus referidos.
+                    </p>
+                    <label style="margin-top:10px;">Modo de reparto del 50% para referidos</label>
+                    <select id="splitModeSelect" onchange="updateSplitMode()">
+                        <option value="rendimiento">Por rendimiento (más quien más aportó)</option>
+                        <option value="igual">Partes iguales entre referidos</option>
+                    </select>
+                    <label>Enviar mensaje a tus referidos / familia / agencia</label>
+                    <input id="agencyMsgInput" type="text" placeholder="Escribe un mensaje..." />
+                    <button type="button" class="btn" onclick="sendAgencyMessage(this)">Enviar mensaje</button>
+                    <div id="refMessagesList" style="margin-top:10px;"></div>
+                </div>
+
+                <div id="role-admin" class="role-pane" style="display:none;">
+                    <div class="notice-warn">
+                        <strong>Panel Admin VIP:</strong> soporta a usuarios VIP y Gratis (consulta por ID/@usuario,
+                        ajuste de puntos LC, vinculación de agencia y propuestas VIP). Los cambios de rol/VIP
+                        definitivos y respaldos globales quedan en Dueño.
+                    </div>
+                    <label>Consultar por ID o @usuario de TikTok</label>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+                        <input id="lookupTikTokInput" type="text" placeholder="Ej. @lordnolik o 890166032"
+                            style="margin:0;flex:1;min-width:180px;" />
+                        <button type="button" class="btn secondary" onclick="lookupUserByHandle()">Buscar
+                            usuario</button>
+                    </div>
+                    <div id="lookupUserResult" class="notice-warn" style="display:none;"></div>
+
+                    <label>Operación de Admin VIP / Agencia</label>
+                    <input id="admTargetInput" type="text" placeholder="ID Telegram / ID persona a mover o @usuario" />
+                    <select id="admOperationSelect" onchange="toggleAgencyAssignField()">
+                        <option value="dar_puntos">Dar / ajustar puntos faltantes (LC)</option>
+                        <option value="cambiar_tiktok">Cambiar @usuario de TikTok</option>
+                        <option value="toggle_ban">Bloquear (1) / Desbloquear (0) cuenta</option>
+                        <option value="asignar_agencia">Vincular usuario a agencia (25 LC normal / 0 LC VIP)</option>
+                        <option value="proponer_vip">Proponer VIP (para aceptación del Dueño)</option>
+                    </select>
+                    <div id="admAgencyDestWrap" style="display:none;">
+                        <label>ID de la agencia / grupo destino</label>
+                        <input id="admAgencyTargetInput" type="text" placeholder="ID de la agencia a donde pasará" />
+                    </div>
+                    <input id="admValueInput" type="text" placeholder="Valor" />
+                    <button type="button" class="btn" onclick="executeAdminOperation(this)">Ejecutar acción de Admin
+                        VIP</button>
+
+                    <div class="card gold-frame" style="margin-top:14px;">
+                        <h3>Bloque de monetización (Adsgram, Enlace Extra, Catálogo y Video)</h3>
+                        <label>Enlace de Adsgram (pega aquí el link que te arroje Adsgram)</label>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                            <input id="adgramLinkInput" type="url"
+                                placeholder="Pega aquí el enlace que te arroje Adsgram..."
+                                style="margin:0;flex:1;min-width:200px;" />
+                            <a id="adgramOpenBtn" href="#" onclick="return openConfiguredAdgram(event)"
+                                class="btn secondary" style="text-decoration:none;">Abrir Adsgram</a>
+                        </div>
+
+                        <label style="margin-top:12px;">Otro enlace de monetización (opcional)</label>
+                        <input id="otherMonetLinkInput" type="url"
+                            placeholder="Pega aquí otro enlace de monetización si usas otra página..." />
+
+                        <label style="margin-top:12px;">Título de vitrina promocional (estilo catálogo / promos)</label>
+                        <input id="catalogTitleInput" type="text" placeholder="Ej. Promociones y ofertas destacadas" />
+                        <label>Productos o promos en vitrina (separados por •)</label>
+                        <input id="catalogItemsInput" type="text"
+                            placeholder="Ej. Audífonos TWS • Bocina Portátil • Cupón ML" />
+                        <div id="catalogPreviewGrid" class="catalog-strip"></div>
+
+                        <label style="margin-top:12px;">Enlace de video monetizable (opcional)</label>
+                        <input id="monVideoUrlInput" type="url" placeholder="https://..." />
+                        <button type="button" class="btn" onclick="saveMonetizationBlock(this)">Guardar bloque de
+                            monetización</button>
+                    </div>
+                </div>
+
+                <div id="role-dueno" class="role-pane" style="display:none;">
+                    <div class="grid-3">
+                        <div class="stat-box"><small>Usuarios totales</small><strong id="ownerTotalUsers">0</strong>
+                        </div>
+                        <div class="stat-box"><small>LC en circulación</small><strong id="ownerTotalLc">0</strong></div>
+                        <div class="stat-box"><small>Alertas</small><strong id="ownerAlertsCount">0</strong></div>
+                    </div>
+
+                    <div class="notice-warn" style="margin-top:14px;">
+                        <strong>Adornos globales de temporada (para todos: VIP y Gratis)</strong>
+                        <label style="margin-top:8px;">Seleccionar temporada</label>
+                        <select id="seasonSelect">
+                            <option value="estandar">Estándar / Normal</option>
+                            <option value="navidad">Navidad / Santa (Diciembre)</option>
+                            <option value="ano_nuevo">Año Nuevo</option>
+                            <option value="reyes_magos">Reyes Magos (Enero)</option>
+                            <option value="san_valentin">Día del Amor y la Amistad (Febrero)</option>
+                            <option value="cumple_nolik">Descuentos Locos Cumpleaños Lord Nolik (Abril)</option>
+                            <option value="dia_madres">Día de las Madres (Mayo)</option>
+                            <option value="dia_padre">Día del Padre (Junio)</option>
+                            <option value="independencia_mx">Independencia de México (15 de Septiembre)</option>
+                            <option value="dia_muertos">Día de Muertos</option>
+                            <option value="buen_fin">Buen Fin</option>
+                        </select>
+                        <button type="button" class="btn" onclick="saveGlobalSeasonTheme(this)">Guardar temporada para
+                            todos</button>
+                    </div>
+
+                    <h4 style="margin-top:14px;">Generar enlace de TikTok por ID</h4>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
+                        <input id="tiktokNumericIdInput" type="text" placeholder="Pega el ID numérico de TikTok"
+                            style="margin:0;flex:1;min-width:200px;" oninput="updateTikTokBrowserLink()" />
+                        <button type="button" class="btn secondary" onclick="copyTikTokBrowserLink()">Copiar
+                            enlace</button>
+                    </div>
+                    <p id="tiktokGeneratedLinkBox"
+                        style="font-size:12.5px;color:var(--gold);margin-top:8px;word-break:break-all;"></p>
+
+                    <h4 style="margin-top:14px;">Transferencia directa de LC y estado VIP del Dueño</h4>
+                    <input id="directUserId" type="text" placeholder="ID o @usuario del destinatario" />
+                    <input id="directAmount" type="number" placeholder="Cantidad de LC (+ para dar, - para quitar)" />
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                        <button type="button" class="btn" onclick="transferDirectLc(this)">Aplicar transferencia
+                            directa</button>
+                        <button type="button" class="btn secondary" onclick="toggleMyVipBadge(this)">Alternar indicador
+                            VIP</button>
+                    </div>
+
+                    <h4 style="margin-top:14px;">Respaldo y restauración de base de datos</h4>
+                    <button type="button" class="btn secondary" onclick="exportDbBackup(this)">Exportar respaldo
+                        JSON</button>
+                    <textarea id="restoreDbInput" rows="3" placeholder="Pega aquí el respaldo JSON..."></textarea>
+                    <button type="button" class="btn" onclick="restoreDbBackup(this)">Restaurar base de datos</button>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- =====================================================================
+         MÓDULO 4: NAVEGACIÓN INFERIOR FIJA
+         ===================================================================== -->
+    <nav class="bottom-nav" aria-label="Navegación principal">
+        <button type="button" class="nav-btn active" aria-current="page" onclick="switchNav('sec-inicio', this)">🏠<span
+                data-i18n="navHome">Inicio</span></button>
+        <button type="button" class="nav-btn" onclick="switchNav('sec-subir', this)">⬆️<span
+                data-i18n="navUpload">Subir</span></button>
+        <button type="button" class="nav-btn" onclick="switchNav('sec-explorar', this)">🧭<span
+                data-i18n="navExplore">Explorar</span></button>
+        <button type="button" class="nav-btn" onclick="switchNav('sec-tienda', this)">🛒<span
+                data-i18n="navStore">Tienda</span></button>
+        <button type="button" id="navVipBtn" class="nav-btn" style="display:none;"
+            onclick="switchNav('sec-vip', this)">👑<span data-i18n="navVip">VIP</span></button>
+        <button type="button" id="navAdminBtn" class="nav-btn" style="display:none;"
+            onclick="openAdminTab(this)">⚙️<span data-i18n="navAdmin">Admin</span></button>
+    </nav>
+
+    <!-- =====================================================================
+     MÓDULO 5: ESTADO, TEMPORADAS, API Y RENDERIZADO (COMPLETO Y ALINEADO)
+     ===================================================================== -->
+    <script>
+        const OWNER_ID = "890166032";
+        const ADSGRAM_BLOCK_ID = "64007";
+        const SEASON_META = {
+            estandar: { label: "✨ Estándar", mark: "ESTÁNDAR", emblem: "CW", garland: "✨ COMUNIDAD WAMPIRA CW • APOYO ORGÁNICO ✨" },
+            navidad: { label: "🎄 Navidad / Santa", mark: "NAVIDAD CW", emblem: "🎄", garland: "🎄✨ FELICES FIESTAS • COMUNIDAD WAMPIRA CW • ✨🎄" },
+            ano_nuevo: { label: "🥂 Año Nuevo", mark: "AÑO NUEVO", emblem: "🥂 2027", garland: "🥂✨ ¡FELIZ AÑO NUEVO 2027! • COMUNIDAD WAMPIRA CW • ✨🥂" },
+            reyes_magos: { label: "👑 Reyes Magos", mark: "REYES MAGOS", emblem: "👑", garland: "👑✨ DÍA DE REYES • COMUNIDAD WAMPIRA CW • ✨👑" },
+            san_valentin: { label: "💘 Amor y Amistad", mark: "SAN VALENTÍN", emblem: "💘", garland: "💘✨ AMOR Y AMISTAD • COMUNIDAD WAMPIRA CW • ✨💘" },
+            cumple_nolik: { label: "🎂 Cumple Lord Nolik", mark: "DESCUENTOS LOCOS", emblem: "🎂", garland: "🎂✨ DESCUENTOS LOCOS • COMUNIDAD WAMPIRA CW • ✨🎂" },
+            dia_madres: { label: "🌹 Día de las Madres", mark: "DÍA DE LAS MADRES", emblem: "🌹", garland: "🌹✨ DÍA DE LAS MADRES • COMUNIDAD WAMPIRA CW • ✨🌹" },
+            dia_padre: { label: "👔 Día del Padre", mark: "DÍA DEL PADRE", emblem: "👔", garland: "👔✨ DÍA DEL PADRE • COMUNIDAD WAMPIRA CW • ✨👔" },
+            independencia_mx: { label: "🇲🇽 15 de Septiembre", mark: "¡VIVA MÉXICO!", emblem: "🇲🇽", garland: "🇲🇽✨ ¡VIVA MÉXICO! • COMUNIDAD WAMPIRA CW • ✨🇲🇽" },
+            dia_muertos: { label: "🕯️ Día de Muertos", mark: "DÍA DE MUERTOS", emblem: "🕯️", garland: "🕯️🌼 DÍA DE MUERTOS • COMUNIDAD WAMPIRA CW • 🌼🕯️" },
+            buen_fin: { label: "🏷️ Buen Fin", mark: "BUEN FIN", emblem: "🏷️", garland: "🏷️✨ BUEN FIN • COMUNIDAD WAMPIRA CW • ✨🏷️" }
+        };
+        const SEASON_ALIASES = {
+            default: "estandar",
+            reyes: "reyes_magos",
+            patrio: "independencia_mx",
+            halloween: "dia_muertos"
+        };
+
+        const urlParams = new URLSearchParams(window.location.search || "");
+        const referralCodeFromUrl = (urlParams.get("ref") || "").trim();
+        const tgWebApp = (window.Telegram && window.Telegram.WebApp) || null;
+        if (tgWebApp) {
+            try { tgWebApp.ready(); tgWebApp.expand(); } catch (e) { }
+        }
+        const tgInitData = (tgWebApp && tgWebApp.initData) || "";
+        const tgUser = (tgWebApp && tgWebApp.initDataUnsafe && tgWebApp.initDataUnsafe.user) || null;
+        const activeTgId = String((tgUser && tgUser.id) || urlParams.get("uid") || OWNER_ID);
+
+        const ONBOARD_CACHE_KEY = "cw_onboarded_" + activeTgId;
+        const AVATAR_CACHE_KEY = "cw_avatar_" + activeTgId;
+        const TT_NAME_CACHE_KEY = "cw_tt_name_" + activeTgId;
+        const PIN_CACHE_KEY = "cw_pin_set_" + activeTgId;
+        const SEASON_CACHE_KEY = "cw_season_global";
+        const LANG_CACHE_KEY = "cw_lang";
+        const SESSION_TOKEN_KEY = "cw_web_session_token";
+        function getSessionToken() { return safeStorageGet(SESSION_TOKEN_KEY); }
+        function setSessionToken(tok) { if (tok) safeStorageSet(SESSION_TOKEN_KEY, tok); }
+
+        const I18N = {
+            es: { subtitleSuffix: "Avisos, amistad, chismesito y memes", savedGreen: "✅ ¡Éxito! Tu registro quedó guardado. Bienvenido a Inicio con Lordcito." },
+            en: { subtitleSuffix: "Updates, friendship, gossip and memes", savedGreen: "✅ Success! Your profile is saved. Welcome to Home with Lordcito." }
+        };
+
+        const safeStorageGet = (key) => { try { return localStorage.getItem(key) || ""; } catch (e) { return ""; } };
+        const safeStorageSet = (key, val) => { try { localStorage.setItem(key, val); } catch (e) { } };
+
+        const I18N_TEXT = {
+            es: {
+                couponTitle: "🎟️ Cobrar cupón",
+                couponDesc: "Ingresa tu código de cupón y pulsa Cobrar. Aquí mismo te confirmará si lo cobraste con éxito.",
+                couponBtn: "Cobrar",
+                navHome: "Inicio",
+                navUpload: "Subir",
+                navExplore: "Explorar",
+                navStore: "Tienda",
+                navVip: "VIP",
+                navAdmin: "Admin"
+            },
+            en: {
+                couponTitle: "🎟️ Redeem coupon",
+                couponDesc: "Enter your coupon code and press Redeem. Confirmation will appear right here.",
+                couponBtn: "Redeem",
+                navHome: "Home",
+                navUpload: "Upload",
+                navExplore: "Explore",
+                navStore: "Store",
+                navVip: "VIP",
+                navAdmin: "Admin"
+            }
+        };
+
+        const cachedAvatar = safeStorageGet(AVATAR_CACHE_KEY);
+        const cachedOnboarded = safeStorageGet(ONBOARD_CACHE_KEY) === "1";
+        const cachedTtName = safeStorageGet(TT_NAME_CACHE_KEY);
+        const initialTgHandle = tgUser && tgUser.username ? `@${tgUser.username}` : `ID ${activeTgId}`;
+
+        const state = {
+            lang: safeStorageGet(LANG_CACHE_KEY) === "en" ? "en" : "es",
+            season: safeStorageGet(SEASON_CACHE_KEY) || "navidad",
+            onboardingCompleted: cachedOnboarded,
+            handle: initialTgHandle,
+            tiktokDisplayName: cachedTtName,
+            officialId: "",
+            accountType: "persona",
+            agencyName: "Comunidad CW",
+            userId: activeTgId,
+            isOwner: false,
+            isAdmin: false,
+            isVip: false,
+            avatarUrl: cachedAvatar || "/lordcito.png",
+            customAvatar: cachedAvatar || "",
+            groupImage: "",
+            dailyDone: 0,
+            dailyGoal: 10,
+            vipFreeGoalLc: 500,
+            vipPurchaseBonusLc: 300,
+            balanceMain: 0,
+            balanceRef: 0,
+            balanceAds: 0,
+            totalUsers: 0,
+            alertsCount: 0,
+            circulatingLc: 0,
+            salesUploadsUsed: 0,
+            salesUploadsFreeLimit: 3,
+            adsgramBlockId: ADSGRAM_BLOCK_ID,
+            currentTaskType: "video",
+            currentTaskId: "video_101",
+            currentTaskOwnerId: "0",
+            currentTaskUrl: "https://www.tiktok.com/",
+            referralsCount: 0,
+            splitMode: "rendimiento",
+            referralMessages: [],
+            vipChat: [],
+            monetization: { adgram_url: "", other_monet_url: "", promo_catalog_title: "Ofertas Destacadas Estilo Catálogo", promo_catalog_items: "Audífonos TWS • Lámpara LED • Soporte Celular • Cupón ML", video_ad_url: "" },
+            promo: { title: "Promo Lordcito • Comunidad CW", media_type: "image", media_url: "/lordcito.png", caption: "Únete a Comunidad Wampira CW." },
+            moves: [{ title: "Sesión iniciada", delta: "OK" }],
+            liveTicker: [],
+            coinActivityFeed: [],
+            notifications: [],
+            uploads: [],
+            allUploads: [],
+            activeLives: [],
+            usersDirectory: []
+        };
+
+        const taskCatalog = {
+            video: { id: "video_101", title: "Tarea de apoyo: Video de la comunidad", ownerId: "0", url: "https://www.tiktok.com/" },
+            seguimiento: { id: "follow_101", title: "Tarea de apoyo: Seguir perfil de creador", ownerId: "0", url: "https://www.tiktok.com/" },
+            live: { id: "live_101", title: "Tarea de apoyo: Entrar y apoyar LIVE (1h)", ownerId: "0", url: "https://www.tiktok.com/live" }
+        };
+
+        let adsgramController = null;
+        let timerHandle = null;
+        let taskElapsedSec = 0;
+        let exploreCarouselIndex = 0;
+        let exploreCarouselItems = [];
+        let coinRotatorTimer = null;
+        let coinRotatorIndex = 0;
+        const liveBannerCache = {};
+
+        function normalizeSeasonKey(seasonKey) {
+            const raw = String(seasonKey || "").trim().toLowerCase();
+            const aliased = SEASON_ALIASES[raw] || raw;
+            return SEASON_META[aliased] ? aliased : "estandar";
+        }
+
+        function applySeasonTheme(seasonKey) {
+            const key = normalizeSeasonKey(seasonKey);
+            state.season = key;
+            safeStorageSet(SEASON_CACHE_KEY, key);
+            document.body.setAttribute("data-season", key === "estandar" ? "none" : key);
+            const meta = SEASON_META[key];
+            const header = document.getElementById("topHeader");
+            const garlandText = document.getElementById("seasonGarlandText");
+            const sel = document.getElementById("seasonSelect");
+            const topEmblem = document.getElementById("seasonEmblemBadge");
+            if (header) header.setAttribute("data-season-mark", meta.mark);
+            if (garlandText) garlandText.textContent = meta.garland;
+            if (topEmblem) topEmblem.textContent = meta.emblem;
+            if (sel && document.activeElement !== sel) sel.value = key;
+        }
+
+        async function saveGlobalSeasonTheme(btnEl) {
+            await withButtonLock(btnEl, async () => {
+                const chosen = normalizeSeasonKey((document.getElementById("seasonSelect") && document.getElementById("seasonSelect").value) || "estandar");
+                applySeasonTheme(chosen);
+                try {
+                    const { res, data } = await apiFetch("/api/theme/season", {
+                        method: "POST",
+                        body: JSON.stringify({ tg_id: Number(state.userId), theme_season: chosen })
+                    });
+                    if (res.ok && data && data.ok) {
+                        showGreenBanner(`✅ Temporada "${SEASON_META[chosen].label}" guardada para toda la comunidad.`);
+                    } else {
+                        showErrorBanner((data && data.error) || "No se pudo guardar en el servidor.");
+                    }
+                } catch (e) {
+                    showErrorBanner("Error de red al guardar la temporada.");
+                }
+            });
+        }
+
+        async function withButtonLock(btnEl, fn) {
+            if (btnEl && btnEl.dataset.busy === "1") return;
+            if (btnEl) { btnEl.dataset.busy = "1"; btnEl.disabled = true; }
+            try { return await fn(); } finally { if (btnEl) { btnEl.dataset.busy = "0"; btnEl.disabled = false; } }
+        }
+
+        function escapeHtml(val) {
+            return String(val ?? "")
+                .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+        }
+
+        function sanitizeUrl(url, fallback = "") {
+            const clean = String(url || "").trim();
+            if (!clean) return fallback;
+            if (clean.startsWith("blob:") || clean.startsWith("data:image/")) return clean;
+            if (/^\/?[a-zA-Z0-9._/-]+\.(png|jpg|jpeg|webp|gif|mp4|webm)(\?.*)?$/i.test(clean)) {
+                return clean.startsWith("/") ? clean : "/" + clean;
+            }
+            try {
+                const parsed = new URL(clean, window.location.origin);
+                if (parsed.protocol === "https:" || parsed.protocol === "http:") return parsed.href;
+            } catch (e) { }
+            return fallback;
+        }
+
+        async function apiFetch(path, options = {}) {
+            const headers = new Headers(options.headers || {});
+            if (tgInitData && !headers.has("X-Telegram-Init-Data")) headers.set("X-Telegram-Init-Data", tgInitData);
+            const tok = getSessionToken();
+            if (tok) {
+                if (!headers.has("Authorization")) headers.set("Authorization", "Bearer " + tok);
+                if (!headers.has("X-Web-Session")) headers.set("X-Web-Session", tok);
+            }
+            if (!(options.body instanceof FormData) && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+            const method = (options.method || "GET").toUpperCase();
+            const sep = path.includes("?") ? "&" : "?";
+            const finalPath = method === "GET" ? `${path}${sep}_t=${Date.now()}` : path;
+            const res = await fetch(finalPath, { ...options, headers, credentials: "include", cache: "no-store" });
+            let data = null;
+            try { data = await res.json(); } catch (e) { data = null; }
+            return { res, data };
+        }
+
+        function getActiveAdsgramBlockId() { return String((state && state.adsgramBlockId) || ADSGRAM_BLOCK_ID).trim() || ADSGRAM_BLOCK_ID; }
+        function getAdsgramController(blockId) {
+            const cleanId = String(blockId || getActiveAdsgramBlockId()).trim();
+            if (!window.Adsgram || typeof window.Adsgram.init !== "function") return null;
+            if (!adsgramController || adsgramController._blockId !== cleanId) {
+                adsgramController = window.Adsgram.init({ blockId: cleanId });
+                adsgramController._blockId = cleanId;
+            }
+            return adsgramController;
+        }
+
+        function isOwnContentItem(item) {
+            if (!item) return false;
+            const myId = String(state.userId || "").trim();
+            const itemId = String(item.tg_id || "").trim();
+            if (myId && itemId && myId === itemId) return true;
+            const myHandle = String(state.handle || "").trim().toLowerCase();
+            const itemHandle = String(item.tiktok_handle || "").trim().toLowerCase();
+            if (myHandle && itemHandle && myHandle === itemHandle) return true;
+            const myOfficial = String(state.officialId || "").trim().toLowerCase();
+            const itemTarget = String(item.target_id || "").trim().toLowerCase();
+            return Boolean((myOfficial && itemTarget && myOfficial === itemTarget) || (myId && itemTarget && myId === itemTarget));
+        }
+
+        function generateLiveNowImage(creatorLabel) {
+            const key = String(creatorLabel || "LIVE");
+            if (liveBannerCache[key]) return liveBannerCache[key];
+            const canvas = document.createElement("canvas");
+            canvas.width = 640; canvas.height = 320;
+            const ctx = canvas.getContext("2d");
+            const grad = ctx.createLinearGradient(0, 0, 640, 320);
+            grad.addColorStop(0, "#271547"); grad.addColorStop(1, "#0b0714");
+            ctx.fillStyle = grad; ctx.fillRect(0, 0, 640, 320);
+            ctx.fillStyle = "#ec4899"; ctx.fillRect(24, 24, 235, 48);
+            ctx.fillStyle = "#ffffff"; ctx.font = "bold 24px system-ui, sans-serif"; ctx.fillText("EN VIVO AHORA", 40, 56);
+            ctx.fillStyle = "#f5b731"; ctx.font = "bold 30px system-ui, sans-serif"; ctx.fillText(key.slice(0, 26), 24, 155);
+            const dataUrl = canvas.toDataURL("image/png");
+            liveBannerCache[key] = dataUrl;
+            return dataUrl;
+        }
+
+        function applyAvatarEverywhere(url, persistLocal = true) {
+            const clean = sanitizeUrl(url, "/lordcito.png") || "/lordcito.png";
+            state.customAvatar = clean;
+            state.avatarUrl = clean;
+            const avatarEl = document.getElementById("userAvatar");
+            if (avatarEl) avatarEl.src = clean;
+            if (persistLocal && !clean.startsWith("blob:")) {
+                safeStorageSet(AVATAR_CACHE_KEY, clean);
+            }
+        }
+
+        function setOnboardingCardVisible(show) { const card = document.getElementById("onboardingCard"); if (card) card.style.display = show ? "block" : "none"; }
+        function focusOnboardingFromBrowser() { const el = document.getElementById("onboardingCard"); if (el) { el.style.display = "block"; el.scrollIntoView({ behavior: "smooth" }); } }
+        function setLanguage(langCode) {
+            state.lang = langCode === "en" ? "en" : "es";
+            safeStorageSet(LANG_CACHE_KEY, state.lang);
+            const sel = document.getElementById("langSelect");
+            if (sel) sel.value = state.lang;
+            renderAll();
+        }
+        function showGreenBanner(msg) { const e = document.getElementById("globalErrorBanner"); if (e) e.style.display = "none"; const b = document.getElementById("globalSuccessBanner"); if (!b) return; b.textContent = msg; b.style.display = "block"; setTimeout(() => { b.style.display = "none"; }, 6000); }
+        function showErrorBanner(msg) { const s = document.getElementById("globalSuccessBanner"); if (s) s.style.display = "none"; const b = document.getElementById("globalErrorBanner"); if (!b) return; b.textContent = "⚠️ " + msg; b.style.display = "block"; setTimeout(() => { b.style.display = "none"; }, 7000); }
+        function openExternalUrl(url) { const c = sanitizeUrl(url, ""); if (!c || c === "#" || c.startsWith("blob:")) return; if (tgWebApp && tgWebApp.openLink) tgWebApp.openLink(c); else window.open(c, "_blank", "noopener,noreferrer"); }
+
+        function getCoinActivityPool() {
+            const serverItems = Array.isArray(state.coinActivityFeed) ? state.coinActivityFeed : [];
+            const mappedServer = serverItems.map(ev => {
+                if (typeof ev === "string") return ev;
+                if (ev && ev.summary) return String(ev.summary);
+                const user = ev.user || ev.actor || ev.tiktok_handle || ev.tg_id || "Usuario";
+                const action = ev.action || ev.title || ev.text || "movimiento";
+                const amount = ev.amount || ev.lc_delta || ev.delta || "";
+                return `${user}: ${action}${amount ? ` (${amount})` : ""}`;
+            }).filter(Boolean);
+
+            const localItems = (state.liveTicker || []).map(it => it.text).filter(Boolean);
+            const combined = [...localItems, ...mappedServer];
+            return combined.length ? combined : [
+                "Membresía VIP: usuario canjeó 500 LC",
+                "Video: creador gastó LC al subir video",
+                "Seguimiento: apoyo registrado en perfil",
+                "LIVE: sala activa en Explorar",
+                "VIP: bono +300 LC acreditado"
+            ];
+        }
+
+        function renderCoinActivityRotator() {
+            const box = document.getElementById("coinActivityRotator");
+            if (!box) return;
+            const pool = getCoinActivityPool();
+            const msg = pool[coinRotatorIndex % pool.length];
+            box.innerHTML = `<div class="live-ticker-item"><span>🪙 ${escapeHtml(msg)}</span><small style="color:var(--gold);flex-shrink:0;">EN VIVO</small></div>`;
+        }
+
+        function startCoinActivityRotator() {
+            renderCoinActivityRotator();
+            clearInterval(coinRotatorTimer);
+            coinRotatorTimer = setInterval(() => {
+                const box = document.getElementById("coinActivityRotator");
+                const item = box && box.querySelector(".live-ticker-item");
+                if (item) item.classList.add("fade-out");
+                setTimeout(() => {
+                    coinRotatorIndex += 1;
+                    renderCoinActivityRotator();
+                }, 280);
+            }, 3400);
+        }
+
+        function stepExploreCarousel(dir) {
+            if (!exploreCarouselItems.length) return;
+            exploreCarouselIndex = (exploreCarouselIndex + dir + exploreCarouselItems.length) % exploreCarouselItems.length;
+            renderExploreCarousel();
+            const el = document.getElementById("unifiedCarouselList");
+            if (el) el.scrollTo({ left: exploreCarouselIndex * 332, behavior: "smooth" });
+        }
+
+        function renderExploreCarousel() {
+            const carouselEl = document.getElementById("unifiedCarouselList");
+            const counterEl = document.getElementById("exploreCounter");
+            if (!carouselEl) return;
+
+            const lives = (state.activeLives || []).filter(lv => !isOwnContentItem(lv)).map(x => ({ ...x, _kind: "live" }));
+            const uploads = (state.allUploads || []).filter(u => !isOwnContentItem(u) && u.kind !== "cupon" && u.kind !== "producto").map(u => ({ ...u, _kind: u.kind === "seguimiento" ? "seguimiento" : "video" }));
+            exploreCarouselItems = [...lives, ...uploads];
+
+            if (!exploreCarouselItems.length) {
+                exploreCarouselIndex = 0;
+                if (counterEl) counterEl.textContent = "0 / 0";
+                carouselEl.innerHTML = `<p style="font-size:13px;color:var(--muted);padding:12px;">Sin publicaciones de otros usuarios por ahora.</p>`;
+                return;
+            }
+
+            if (exploreCarouselIndex >= exploreCarouselItems.length) exploreCarouselIndex = 0;
+            if (counterEl) counterEl.textContent = `${exploreCarouselIndex + 1} / ${exploreCarouselItems.length}`;
+
+            carouselEl.innerHTML = "";
+            exploreCarouselItems.forEach((u, idx) => {
+                const isLive = u._kind === "live";
+                const thumbSrc = isLive
+                    ? generateLiveNowImage(u.tiktok_handle || u.tg_id)
+                    : (sanitizeUrl(u.thumbnail_url || u.thumb_url, "/lordcito.png") || "/lordcito.png");
+                const slide = document.createElement("div");
+                slide.className = "carousel-slide" + (isLive ? " is-live-card" : "");
+                slide.style.outline = idx === exploreCarouselIndex ? "2px solid var(--gold)" : "none";
+                slide.innerHTML = `<div><span class="${isLive ? "live-badge-top" : "pill vip-on"}">${isLive ? "🔴 EN VIVO AHORA" : (u._kind === "seguimiento" ? "SEGUIMIENTO" : "VIDEO")}</span><img class="live-card-thumb" src="${escapeHtml(thumbSrc)}" onerror="this.onerror=null;this.src='/lordcito.png';" alt="Preview" /><strong style="display:block;margin-top:8px;color:var(--gold);">${escapeHtml(u.title || u.notes || u.url || "Contenido")}</strong></div>`;
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "btn";
+                btn.textContent = "Entrar (25s)";
+                btn.addEventListener("click", () => {
+                    exploreCarouselIndex = idx;
+                    startTaskTimer(u.tg_id || 0, u.title || "Contenido", u.url || "", u._kind || "video", u.id || null);
+                });
+                slide.appendChild(btn);
+                carouselEl.appendChild(slide);
+            });
+        }
+
+        function addLiveTicker(text) {
+            if (!state.liveTicker) state.liveTicker = [];
+            state.liveTicker.unshift({ text, ts: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) });
+            state.liveTicker = state.liveTicker.slice(0, 10);
+            coinRotatorIndex = 0;
+            renderCoinActivityRotator();
+        }
+
+        function getNextTaskItemForType(typeKey) {
+            if (typeKey === "live") { const lv = (state.activeLives || []).find(x => x.url && !isOwnContentItem(x)); return lv ? { id: "live_" + (lv.id || Date.now()), title: `LIVE de ${lv.tiktok_handle || lv.tg_id}`, ownerId: String(lv.tg_id || "0"), url: lv.url } : taskCatalog.live; }
+            if (typeKey === "seguimiento") { const seg = (state.uploads || []).find(u => u.kind === "seguimiento" && u.url && !isOwnContentItem(u)); return seg ? { id: "seg_" + (seg.id || Date.now()), title: seg.title || seg.notes || "Seguir", ownerId: String(seg.tg_id || "0"), url: seg.url } : taskCatalog.seguimiento; }
+            const vid = (state.uploads || []).find(u => u.kind !== "seguimiento" && u.url && !isOwnContentItem(u));
+            return vid ? { id: "vid_" + (vid.id || Date.now()), title: vid.title || vid.notes || "Video", ownerId: String(vid.tg_id || "0"), url: vid.url } : taskCatalog.video;
+        }
+
+        function toggleOnboardingFields() {
+            const sel = document.getElementById("onboardAccountType");
+            const w = document.getElementById("onboardGroupNameWrap");
+            const l = document.getElementById("onboardGroupNameLabel");
+            if (!sel || !w || !l) return;
+            const t = sel.value;
+            w.style.display = t === "persona" ? "none" : "block";
+            if (t === "agencia") l.textContent = "Nombre de la Agencia";
+            else if (t === "comunidad") l.textContent = "Nombre de la Comunidad";
+            else if (t === "familia") l.textContent = "Nombre de la Familia";
+        }
+
+        function toggleShopChannelField() {
+            const sel = document.getElementById("videoSubtype");
+            const wrap = document.getElementById("shopChannelWrap");
+            const mlOpt = document.querySelector('#shopChannelSelect option[value="mercado_libre_vip"]');
+            const notice = document.getElementById("shopVipNotice");
+            const showVip = Boolean(state.isVip || state.isAdmin || state.isOwner);
+            if (wrap) wrap.style.display = sel && sel.value === "shop" ? "block" : "none";
+            if (mlOpt) mlOpt.disabled = !showVip;
+            if (notice) {
+                notice.textContent = showVip
+                    ? "VIP activo: puedes publicar en TikTok Shop y Mercado Libre."
+                    : "Mercado Libre está bloqueado para cuentas normales (solo VIP).";
+            }
+        }
+
+        function addMove(title, deltaStr) { state.moves.unshift({ title, delta: deltaStr }); state.moves = state.moves.slice(0, 5); }
+        async function uploadImageFile(file) { const fd = new FormData(); fd.append("file", file); const { res, data } = await apiFetch("/api/upload/image", { method: "POST", body: fd }); if (!res.ok || !data || !data.ok || !data.url) throw new Error((data && data.error) || "No se pudo subir la imagen."); return data.url; }
+
+        async function handleProfilePhotoUpload(inputEl) {
+            const file = inputEl.files && inputEl.files[0];
+            if (!file) return;
+            const previewUrl = URL.createObjectURL(file);
+            applyAvatarEverywhere(previewUrl, false);
+            try {
+                const url = await uploadImageFile(file);
+                const { res, data } = await apiFetch("/api/profile/update", {
+                    method: "POST",
+                    body: JSON.stringify({ tg_id: Number(state.userId), image_url: url, avatar_url: url })
+                });
+                if (!res.ok || !data || !data.ok) {
+                    showErrorBanner((data && data.error) || "Error al guardar foto.");
+                    await syncFromServer();
+                    return;
+                }
+                const baseUrl = data.avatar_url || data.custom_avatar || url;
+                const savedUrl = baseUrl + (String(baseUrl).includes("?") ? "" : `?v=${Date.now()}`);
+                applyAvatarEverywhere(savedUrl, true);
+                inputEl.value = "";
+                await syncFromServer();
+                showGreenBanner("✅ Foto de perfil guardada permanentemente.");
+            } catch (e) {
+                showErrorBanner(e.message);
+                await syncFromServer();
+            } finally {
+                URL.revokeObjectURL(previewUrl);
+            }
+        }
+
+        async function saveTikTokDisplayName(btnEl) { await withButtonLock(btnEl, async () => { const val = (document.getElementById("tiktokDisplayNameInput").value || "").trim(); state.tiktokDisplayName = val; safeStorageSet(TT_NAME_CACHE_KEY, val); await apiFetch("/api/profile/update", { method: "POST", body: JSON.stringify({ tg_id: Number(state.userId), display_name: val }) }); renderAll(); showGreenBanner("✅ Nombre guardado."); }); }
+
+        async function saveProfilePin(btnEl) {
+            await withButtonLock(btnEl, async () => {
+                const pin = (document.getElementById("profilePinInput").value || "").trim();
+                if (!/^\d{4}$/.test(pin)) {
+                    showErrorBanner("El NIP debe tener exactamente 4 dígitos numéricos.");
+                    return;
+                }
+                const { res, data } = await apiFetch("/api/profile/pin", {
+                    method: "POST",
+                    body: JSON.stringify({
+                        tg_id: Number(state.userId),
+                        tiktok_official_id: state.officialId || state.handle,
+                        pin
+                    })
+                });
+                if (!res.ok || !data || !data.ok) {
+                    showErrorBanner((data && data.error) || "No se pudo guardar el NIP.");
+                    return;
+                }
+                safeStorageSet(PIN_CACHE_KEY, "1");
+                document.getElementById("profilePinInput").value = "";
+                addMove("NIP de 4 dígitos", "Guardado");
+                renderAll();
+                showGreenBanner("✅ NIP de 4 dígitos guardado para entrar desde cualquier navegador.");
+            });
+        }
+
+        async function loginWithBrowserPin(btnEl) {
+            await withButtonLock(btnEl, async () => {
+                const identifier = (document.getElementById("browserAuthTikTokId").value || "").trim();
+                const pin = (document.getElementById("browserAuthPin").value || "").trim();
+                if (!identifier || !/^\d{4}$/.test(pin)) {
+                    showErrorBanner("Ingresa tu ID/@usuario de TikTok y tu NIP de 4 dígitos.");
+                    return;
+                }
+                const { res, data } = await apiFetch("/api/auth/pin-login", {
+                    method: "POST",
+                    body: JSON.stringify({ identifier, tiktok_id: identifier, pin })
+                });
+                if (!res.ok || !data || !data.ok) {
+                    showErrorBanner((data && data.error) || "ID o NIP incorrecto.");
+                    return;
+                }
+                if (data.session_token) setSessionToken(data.session_token);
+                if (data.tg_id) {
+                    state.userId = String(data.tg_id);
+                    safeStorageSet("cw_onboarded_" + state.userId, "1");
+                }
+                state.onboardingCompleted = true;
+                await syncFromServer();
+                showGreenBanner("✅ Sesión iniciada con tu ID de TikTok y NIP.");
+            });
+        }
+
+        async function submitOnboarding(btnEl) {
+            await withButtonLock(btnEl, async () => {
+                const account_type = document.getElementById("onboardAccountType").value;
+                const tiktok_official_id = document.getElementById("onboardOfficialId").value.trim();
+                const pin = (document.getElementById("onboardPin").value || "").trim();
+                const agency_name = document.getElementById("onboardGroupName").value.trim();
+                if (!tiktok_official_id) { showErrorBanner("Falta tu ID o @usuario oficial de TikTok."); return; }
+                if (pin && !/^\d{4}$/.test(pin)) { showErrorBanner("El NIP debe ser de 4 dígitos."); return; }
+                const bodyPayload = { tg_id: Number(state.userId), account_type, tiktok_official_id, agency_name, pin };
+                if (referralCodeFromUrl) bodyPayload.referred_by = referralCodeFromUrl;
+                const { res, data } = await apiFetch("/api/onboarding/save", { method: "POST", body: JSON.stringify(bodyPayload) });
+                if (!res.ok || !data || !data.ok) { showErrorBanner((data && data.error) || "Error al guardar."); return; }
+                if (data.session_token) setSessionToken(data.session_token);
+                if (pin) safeStorageSet(PIN_CACHE_KEY, "1");
+                state.onboardingCompleted = true;
+                safeStorageSet(ONBOARD_CACHE_KEY, "1");
+                setOnboardingCardVisible(false);
+                addMove("Registro guardado", account_type);
+                await syncFromServer();
+                switchNav("sec-inicio", document.querySelector(".nav-btn"));
+                showGreenBanner(I18N[state.lang].savedGreen);
+            });
+        }
+        function switchNav(id, btnEl) {
+            clearInterval(timerHandle); timerHandle = null;
+            document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+            const target = document.getElementById(id) || document.getElementById("sec-inicio");
+            if (target) target.classList.add("active");
+            document.querySelectorAll(".nav-btn").forEach(b => {
+                b.classList.remove("active");
+                b.removeAttribute("aria-current");
+            });
+            if (btnEl) {
+                btnEl.classList.add("active");
+                btnEl.setAttribute("aria-current", "page");
+            }
+        }
+
+        function openAdminTab(btnEl) {
+            switchNav("sec-roles", btnEl);
+            const tabBtn = state.isOwner ? document.getElementById("tabOwnerBtn") : document.getElementById("tabAdminBtn");
+            setRoleTab(state.isOwner ? "dueno" : "admin", tabBtn);
+        }
+
+        function openNotifications() { switchNav("sec-inicio", document.querySelector(".nav-btn")); const box = document.getElementById("notificationsBox"); if (box) box.scrollIntoView({ behavior: "smooth" }); }
+        function setUploadTab(t, b) { document.querySelectorAll(".upload-pane").forEach(p => p.style.display = "none"); const pane = document.getElementById("upload-" + t); if (pane) pane.style.display = "block"; document.querySelectorAll("#sec-subir .tab-btn").forEach(x => x.classList.remove("active")); if (b) b.classList.add("active"); }
+        function setRoleTab(r, b) { document.querySelectorAll(".role-pane").forEach(p => p.style.display = "none"); const pane = document.getElementById("role-" + r); if (pane) pane.style.display = "block"; document.querySelectorAll("#sec-roles .tab-btn").forEach(x => x.classList.remove("active")); if (b) b.classList.add("active"); }
+        function toggleAgencyAssignField() { const w = document.getElementById("admAgencyDestWrap"); if (w) w.style.display = document.getElementById("admOperationSelect").value === "asignar_agencia" ? "block" : "none"; }
+        function openConfiguredAdgram(ev) {
+            const u = sanitizeUrl(state.monetization && state.monetization.adgram_url, "");
+            if (!u || u === "#") { if (ev) ev.preventDefault(); showErrorBanner("Primero guarda tu enlace de Adsgram."); return false; }
+            if (ev) ev.preventDefault();
+            openExternalUrl(u);
+            return false;
+        }
+        async function saveMonetizationBlock(btnEl) { await withButtonLock(btnEl, async () => { const { res, data } = await apiFetch("/api/monetization/save", { method: "POST", body: JSON.stringify({ tg_id: Number(state.userId), adsgram_block_id: getActiveAdsgramBlockId(), adgram_url: document.getElementById("adgramLinkInput").value.trim(), other_monet_url: document.getElementById("otherMonetLinkInput").value.trim(), promo_catalog_title: document.getElementById("catalogTitleInput").value.trim() || "Ofertas Destacadas Estilo Catálogo", promo_catalog_items: document.getElementById("catalogItemsInput").value.trim() || state.monetization.promo_catalog_items, video_ad_url: document.getElementById("monVideoUrlInput").value.trim() }) }); if (res.ok && data && data.ok) { await syncFromServer(); showGreenBanner("✅ Bloque guardado."); } else { showErrorBanner((data && data.error) || "No se pudo guardar el bloque."); } }); }
+        async function savePromoAsset(btnEl) { await withButtonLock(btnEl, async () => { const { res, data } = await apiFetch("/api/promo/update", { method: "POST", body: JSON.stringify({ tg_id: Number(state.userId), title: document.getElementById("promoTitleInput").value.trim() || "Promo Lordcito", media_type: document.getElementById("promoTypeSelect").value, media_url: document.getElementById("promoUrlInput").value.trim() || "/lordcito.png", caption: document.getElementById("promoCaptionInput").value.trim() || state.promo.caption }) }); if (res.ok && data && data.ok) { await syncFromServer(); showGreenBanner("✅ Promoción actualizada."); } else { showErrorBanner((data && data.error) || "No se pudo actualizar la promoción."); } }); }
+        async function claimFreeVipWithLc(btnEl) { await withButtonLock(btnEl, async () => { const { res, data } = await apiFetch("/api/vip/claim-free", { method: "POST", body: JSON.stringify({ tg_id: Number(state.userId) }) }); if (!res.ok || !data || !data.ok) { showErrorBanner((data && data.error) || "Faltan LC."); return; } addLiveTicker("Canje de membresía VIP (500 LC)"); await syncFromServer(); showGreenBanner(data.message || "✅ VIP canjeado."); }); }
+        async function sendVipChat(btnEl) { await withButtonLock(btnEl, async () => { const m = document.getElementById("vipChatInput").value.trim(); if (!m) return; const { res, data } = await apiFetch("/api/vip/chat/send", { method: "POST", body: JSON.stringify({ tg_id: Number(state.userId), message: m }) }); if (!res.ok || (data && data.ok === false)) { showErrorBanner((data && data.error) || "No se pudo enviar el mensaje."); return; } document.getElementById("vipChatInput").value = ""; await syncFromServer(); }); }
+        function showUploadChannelResult(data) { const b = document.getElementById("uploadChannelResult"); if (!b) return; b.className = "diag-box ok"; b.style.display = "block"; b.innerHTML = `✅ Subido con éxito en <strong>${escapeHtml(data.target_channel_name || "el canal")}</strong>.`; }
+
+        async function submitSalesOrCoupon(btnEl) {
+            if (!state.isOwner) { showErrorBanner("Solo el Dueño puede publicar cupones o productos en el hall."); return; }
+            await withButtonLock(btnEl, async () => {
+                const kind = document.getElementById("salesKindSelect").value;
+                const title = document.getElementById("salesTitle").value.trim();
+                const description = document.getElementById("salesDesc").value.trim();
+                const url = document.getElementById("salesUrl").value.trim();
+                const { res, data } = await apiFetch("/api/uploads/create", { method: "POST", body: JSON.stringify({ tg_id: Number(state.userId), kind, subtype: "tiktok_shop_y_mercado_libre", title, description, url, notes: description || title }) });
+                if (!res.ok || !data || !data.ok) { showErrorBanner((data && data.error) || "Error."); return; }
+                document.getElementById("salesTitle").value = "";
+                document.getElementById("salesDesc").value = "";
+                document.getElementById("salesUrl").value = "";
+                showUploadChannelResult(data);
+                addLiveTicker(`${state.tiktokDisplayName || state.handle} publicó ${title || kind}.`);
+                await syncFromServer();
+            });
+        }
+
+        async function submitUpload(kind, btnEl) {
+            await withButtonLock(btnEl, async () => {
+                let payload;
+                if (kind === "videos") {
+                    const subtype = document.getElementById("videoSubtype").value;
+                    const shopChannel = document.getElementById("shopChannelSelect") ? document.getElementById("shopChannelSelect").value : "tiktok_shop";
+                    const showVip = Boolean(state.isVip || state.isAdmin || state.isOwner);
+                    if (subtype === "shop" && shopChannel === "mercado_libre_vip" && !showVip) {
+                        showErrorBanner("Mercado Libre en Shop es exclusivo para miembros VIP.");
+                        return;
+                    }
+                    const thumbVal = (document.getElementById("videoThumbUrl") && document.getElementById("videoThumbUrl").value.trim()) || "";
+                    payload = {
+                        kind,
+                        subtype: subtype === "shop" ? `shop_${shopChannel}` : subtype,
+                        title: document.getElementById("videoTitle").value.trim(),
+                        description: document.getElementById("videoDesc").value.trim(),
+                        url: document.getElementById("videoUrl").value.trim(),
+                        thumbnail_url: thumbVal
+                    };
+                } else if (kind === "seguimiento") {
+                    payload = { kind, url: document.getElementById("followUrl").value.trim(), notes: document.getElementById("followDesc").value.trim() };
+                } else {
+                    payload = { kind, url: document.getElementById("liveUrl").value.trim(), target_id: document.getElementById("liveTargetId").value.trim(), subtype: document.getElementById("liveModeSelect").value, vip_broadcast_once: document.getElementById("liveModeSelect").value === "vip_once" };
+                }
+                const { res, data } = await apiFetch("/api/uploads/create", { method: "POST", body: JSON.stringify({ tg_id: Number(state.userId), ...payload }) });
+                if (!res.ok || !data || !data.ok) { showErrorBanner((data && data.error) || "Error."); return; }
+                if (kind === "videos") {
+                    document.getElementById("videoTitle").value = "";
+                    document.getElementById("videoDesc").value = "";
+                    document.getElementById("videoUrl").value = "";
+                    document.getElementById("videoThumbUrl").value = "";
+                } else if (kind === "seguimiento") {
+                    document.getElementById("followUrl").value = "";
+                    document.getElementById("followDesc").value = "";
+                } else {
+                    document.getElementById("liveUrl").value = "";
+                    document.getElementById("liveTargetId").value = "";
+                }
+                showUploadChannelResult(data);
+                addLiveTicker(`${state.tiktokDisplayName || state.handle} subió un ${kind} (uso de LC).`);
+                await syncFromServer();
+            });
+        }
+
+        function pauseOrResetTaskIfLeft() {
+            if (!timerHandle) return;
+            clearInterval(timerHandle); timerHandle = null; taskElapsedSec = 0;
+            const rep = document.getElementById("reportActions");
+            if (rep) rep.style.display = "none";
+        }
+        document.addEventListener("visibilitychange", () => { if (document.hidden) pauseOrResetTaskIfLeft(); });
+        window.addEventListener("blur", pauseOrResetTaskIfLeft);
+
+        function renderTaskChoiceButtons() {
+            const box = document.getElementById("taskChoiceButtons");
+            if (!box) return;
+            box.innerHTML = state.currentTaskType === "seguimiento"
+                ? `<button type="button" class="btn secondary" onclick="sendReport('solo_lo_vi',2,false,this)">Solo lo vi (+2 LC)</button><button type="button" class="btn" onclick="sendReport('la_segui',5,true,this)">La seguí (+5 LC)</button>`
+                : state.currentTaskType === "live"
+                    ? `<button type="button" class="btn secondary" onclick="sendReport('solo_vi_live',2,false,this)">Solo lo vi (+2 LC)</button><button type="button" class="btn" onclick="sendReport('di_quiereme',8,true,this)">Quiéreme (+8 LC)</button>`
+                    : `<button type="button" class="btn secondary" onclick="sendReport('solo_vi',2,false,this)">Solo vi (+2 LC)</button><button type="button" class="btn" onclick="sendReport('di_like',4,true,this)">Like (+4 LC)</button>`;
+        }
+
+        function startTaskTimer(itemOwnerId = null, itemLabel = "", itemUrl = "", itemKind = "video", itemId = null) {
+            const f = getNextTaskItemForType(itemKind);
+            state.currentTaskType = itemKind;
+            state.currentTaskId = String(itemId || f.id || `${itemKind}_${Date.now()}`);
+            state.currentTaskOwnerId = String(itemOwnerId ?? f.ownerId);
+            const u = sanitizeUrl(itemUrl || f.url, "https://www.tiktok.com/");
+            state.currentTaskUrl = u;
+            openExternalUrl(u);
+            taskElapsedSec = 0;
+            let left = 25;
+            clearInterval(timerHandle);
+            timerHandle = setInterval(() => {
+                if (document.hidden) { pauseOrResetTaskIfLeft(); return; }
+                left -= 1; taskElapsedSec += 1;
+                if (left <= 0) {
+                    clearInterval(timerHandle); timerHandle = null;
+                    const rep = document.getElementById("reportActions");
+                    if (rep) rep.style.display = "block";
+                    renderTaskChoiceButtons();
+                }
+            }, 1000);
+        }
+
+        async function sendReport(actionKey, rewardLc, needsApproval, btnEl) {
+            await withButtonLock(btnEl, async () => {
+                const { res, data } = await apiFetch("/api/task/complete", {
+                    method: "POST",
+                    body: JSON.stringify({ tg_id: Number(state.userId), task_id: state.currentTaskId + "_" + Date.now(), owner_tg_id: Number(state.currentTaskOwnerId), reward_lc: rewardLc, require_approval: needsApproval, action_type: actionKey })
+                });
+                if (res.ok && data && data.ok) {
+                    const rep = document.getElementById("reportActions");
+                    if (rep) rep.style.display = "none";
+                    addLiveTicker(`${state.tiktokDisplayName || state.handle} completó apoyo (+${rewardLc} LC).`);
+                    showGreenBanner(`✅ Reporte enviado (+${rewardLc} LC).`);
+                    await syncFromServer();
+                } else {
+                    showErrorBanner((data && data.error) || "No se pudo enviar el reporte.");
+                }
+            });
+        }
+
+        async function claimAdgram(btnEl) {
+            await withButtonLock(btnEl, async () => {
+                const prevText = btnEl ? btnEl.textContent : "";
+                if (btnEl) btnEl.textContent = "Cargando anuncio...";
+                try {
+                    const blockId = getActiveAdsgramBlockId();
+                    if (!window.Adsgram || typeof window.Adsgram.init !== "function") {
+                        showErrorBanner(`SDK de Adsgram no cargó (blockId: ${blockId}). Ábrelo dentro de Telegram o revisa si tu red/adblock bloquea sad.adsgram.ai.`);
+                        document.getElementById("globalErrorBanner")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+                        return;
+                    }
+
+                    const c = getAdsgramController(blockId);
+                    if (!c || typeof c.show !== "function") {
+                        showErrorBanner(`No se pudo inicializar Adsgram para el bloque ${blockId}.`);
+                        document.getElementById("globalErrorBanner")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+                        return;
+                    }
+
+                    await c.show();
+
+                    try {
+                        await apiFetch(`/reward?userid=${encodeURIComponent(state.userId)}&tx=${Date.now()}`, { method: "GET" });
+                    } catch (e) { }
+
+                    addLiveTicker(`${state.tiktokDisplayName || state.handle} cobró anuncio Adsgram (+5 LC).`);
+                    await syncFromServer();
+                    showGreenBanner("✅ Anuncio completado (+5 LC).");
+                    document.getElementById("globalSuccessBanner")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+                } catch (e) {
+                    const detail = (e && (e.description || e.message))
+                        ? String(e.description || e.message)
+                        : (typeof e === "string" ? e : "No se completó la visualización del anuncio o no hay inventario disponible.");
+                    showErrorBanner(`Adsgram: ${detail}`);
+                    document.getElementById("globalErrorBanner")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+                } finally {
+                    if (btnEl) btnEl.textContent = prevText || "Cobrar 5 LC";
+                }
+            });
+        }
+
+        async function submitVipProof(btnEl, inputId = "vipProofFile") {
+            await withButtonLock(btnEl, async () => {
+                const inp = document.getElementById(inputId);
+                const f = inp && inp.files && inp.files[0];
+                const proofUrl = f ? await uploadImageFile(f) : "";
+                const { res, data } = await apiFetch("/api/notifications/create", { method: "POST", body: JSON.stringify({ text: "Comprobante VIP de " + state.handle, notif_type: "vip_proof", actor_tg_id: Number(state.userId), reward_lc: state.vipPurchaseBonusLc, proof_url: proofUrl }) });
+                if (!res.ok || (data && data.ok === false)) { showErrorBanner((data && data.error) || "No se pudo enviar el comprobante."); return; }
+                if (inp) inp.value = "";
+                addLiveTicker(`Comprobante VIP enviado (+${state.vipPurchaseBonusLc} LC al aprobar)`);
+                showGreenBanner("✅ Comprobante enviado.");
+                await syncFromServer();
+            });
+        }
+
+        async function updateSplitMode() {
+            const sel = document.getElementById("splitModeSelect");
+            const mode = (sel && sel.value) || state.splitMode || "rendimiento";
+            await apiFetch("/api/referrals/config", { method: "POST", body: JSON.stringify({ tg_id: Number(state.userId), split_mode: mode }) });
+            await syncFromServer();
+        }
+        async function setRefSplitQuick(mode) {
+            state.splitMode = mode;
+            const sel = document.getElementById("splitModeSelect");
+            if (sel) sel.value = mode;
+            const btnAct = document.getElementById("btnSplitActivity");
+            const btnEq = document.getElementById("btnSplitEqual");
+            const hint = document.getElementById("splitModeHint");
+            if (btnAct && btnEq) {
+                btnAct.className = mode === "rendimiento" ? "btn" : "btn secondary";
+                btnEq.className = mode === "igual" ? "btn" : "btn secondary";
+            }
+            if (hint) {
+                hint.textContent = mode === "igual"
+                    ? "Equitativo: el saldo se divide parejo entre todos tus referidos."
+                    : "Por rendimiento: el que más haga más gana; si no hace nada, no gana.";
+            }
+            await updateSplitMode();
+        }
+        async function createRealCoupon(btnEl) {
+            if (!state.isOwner && !state.isAdmin) { showErrorBanner("Solo Dueño/Admin puede crear cupones."); return; }
+            await withButtonLock(btnEl, async () => {
+                const rewardPerWinner = Math.max(1, Number(document.getElementById("newCouponReward").value || 50));
+                const uses = Math.max(1, Number(document.getElementById("newCouponMaxUses").value || 10));
+                const total_lc = rewardPerWinner * uses;
+                const box = document.getElementById("createCouponResult");
+                const { res, data } = await apiFetch("/api/coupons/create", {
+                    method: "POST",
+                    body: JSON.stringify({ tg_id: Number(state.userId), coupon_type: "lc", uses, total_lc })
+                });
+                if (!res.ok || !data || !data.ok) {
+                    showErrorBanner((data && data.error) || "No se pudo crear el cupón.");
+                    return;
+                }
+                const generatedCode = String(data.code || "").toUpperCase();
+                if (box) {
+                    box.className = "diag-box ok";
+                    box.style.display = "block";
+                    box.textContent = `✅ Cupón ${generatedCode} creado (+${data.per_winner_lc || rewardPerWinner} LC • ${uses} usos • 24h).`;
+                }
+                showGreenBanner(`✅ Cupón ${generatedCode} creado.`);
+            });
+        }
+
+        async function redeemHomeCoupon(btnEl) {
+            await withButtonLock(btnEl, async () => {
+                const inp = document.getElementById("homeCouponInput");
+                const box = document.getElementById("homeCouponResult");
+                const code = ((inp && inp.value) || "").trim().toUpperCase();
+                if (!code) { showErrorBanner("Escribe un código de cupón."); return; }
+                const { res, data } = await apiFetch("/api/coupons/redeem", {
+                    method: "POST",
+                    body: JSON.stringify({ tg_id: Number(state.userId), code })
+                });
+                if (!res.ok || !data || !data.ok) {
+                    if (box) { box.className = "diag-box err"; box.style.display = "block"; box.textContent = "⚠️ " + ((data && data.error) || "Cupón inválido o agotado."); }
+                    showErrorBanner((data && data.error) || "No se pudo cobrar el cupón.");
+                    return;
+                }
+                if (inp) inp.value = "";
+                const rewardMsg = data.reward_lc ? ` (+${data.reward_lc} LC)` : (data.coupon_type === "vip5" ? " (VIP 5 días)" : "");
+                if (box) { box.className = "diag-box ok"; box.style.display = "block"; box.textContent = `✅ Has cobrado con éxito el cupón: ${code}${rewardMsg}`; }
+                await syncFromServer();
+                showGreenBanner(`✅ ¡Has cobrado con éxito el cupón ${code}!${rewardMsg}`);
+            });
+        }
+        async function sendAgencyMessage(btnEl) { await withButtonLock(btnEl, async () => { const m = document.getElementById("agencyMsgInput").value.trim(); if (!m) return; const { res, data } = await apiFetch("/api/referrals/message", { method: "POST", body: JSON.stringify({ sender_tg_id: Number(state.userId), target_tg_id: 0, message: m }) }); if (!res.ok || (data && data.ok === false)) { showErrorBanner((data && data.error) || "No se pudo enviar el mensaje."); return; } document.getElementById("agencyMsgInput").value = ""; await syncFromServer(); }); }
+        function lookupUserByHandle() { const q = document.getElementById("lookupTikTokInput").value.trim().toLowerCase(); const found = state.usersDirectory.find(u => String(u.tg_id) === q || String(u.tiktok_handle || "").toLowerCase() === q); const box = document.getElementById("lookupUserResult"); if (!box) return; box.style.display = "block"; box.textContent = found ? `${found.tg_id} • ${found.role} • ${found.balance_main} LC` : "No encontrado."; }
+        function updateTikTokBrowserLink() {
+            const inp = document.getElementById("tiktokNumericIdInput");
+            const box = document.getElementById("tiktokGeneratedLinkBox");
+            if (!inp || !box) return;
+            const digits = inp.value.replace(/\D/g, "");
+            box.textContent = digits ? `https://www.tiktok.com/@user/${digits}` : "";
+        }
+        function copyTikTokBrowserLink() {
+            const box = document.getElementById("tiktokGeneratedLinkBox");
+            const text = box ? box.textContent.trim() : "";
+            if (!text) { showErrorBanner("Primero pega un ID numérico de TikTok."); return; }
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).catch(() => { });
+            showGreenBanner("✅ Enlace copiado: " + text);
+        }
+        async function executeAdminOperation(btnEl) { await withButtonLock(btnEl, async () => { const { res, data } = await apiFetch("/api/admin/manage", { method: "POST", body: JSON.stringify({ operator_tg_id: Number(state.userId), target: document.getElementById("admTargetInput").value.trim(), operation: document.getElementById("admOperationSelect").value, agency_target: document.getElementById("admAgencyTargetInput").value.trim(), value: document.getElementById("admValueInput").value.trim() }) }); if (!res.ok || (data && data.ok === false)) { showErrorBanner((data && data.error) || "Error en acción de Admin."); return; } showGreenBanner("✅ Acción de Admin ejecutada."); await syncFromServer(); }); }
+        async function transferDirectLc(btnEl) { await withButtonLock(btnEl, async () => { const { res, data } = await apiFetch("/api/admin/manage", { method: "POST", body: JSON.stringify({ operator_tg_id: Number(state.userId), target: document.getElementById("directUserId").value.trim(), operation: "dar_puntos", value: document.getElementById("directAmount").value }) }); if (!res.ok || (data && data.ok === false)) { showErrorBanner((data && data.error) || "Error en transferencia."); return; } showGreenBanner("✅ Transferencia aplicada."); await syncFromServer(); }); }
+        async function toggleMyVipBadge(btnEl) { await withButtonLock(btnEl, async () => { await apiFetch("/api/admin/manage", { method: "POST", body: JSON.stringify({ operator_tg_id: Number(state.userId), target: state.userId, operation: "set_vip_direct", value: state.isVip ? "0" : "1" }) }); await syncFromServer(); }); }
+        async function exportDbBackup(btnEl) {
+            await withButtonLock(btnEl, async () => {
+                const { data } = await apiFetch("/api/backup/export");
+                const raw = (data && data.raw_json) || "{}";
+                const box = document.getElementById("restoreDbInput");
+                if (box) box.value = raw;
+                const blob = new Blob([raw], { type: "application/json" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = "respaldo_comunidad_cw.json";
+                a.click();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                showGreenBanner("✅ Respaldo JSON exportado.");
+            });
+        }
+        async function restoreDbBackup(btnEl) { await withButtonLock(btnEl, async () => { const raw = document.getElementById("restoreDbInput").value.trim(); if (!raw) return; const { res, data } = await apiFetch("/api/backup/restore", { method: "POST", body: JSON.stringify({ raw_json: raw, tg_id: Number(state.userId) }) }); if (!res.ok || (data && data.ok === false)) { showErrorBanner((data && data.error) || "No se pudo restaurar."); return; } showGreenBanner("✅ Base de datos restaurada."); await syncFromServer(); }); }
+        async function resolveNotification(id, accepted, btnEl) { await withButtonLock(btnEl, async () => { const { res, data } = await apiFetch("/api/notifications/resolve", { method: "POST", body: JSON.stringify({ id: Number(id), accepted: Boolean(accepted), actor_tg_id: Number(state.userId) }) }); if (!res.ok || (data && data.ok === false)) { showErrorBanner((data && data.error) || "No se pudo resolver la notificación."); return; } showGreenBanner(accepted ? "✅ Notificación aprobada." : "Notificación rechazada."); await syncFromServer(); }); }
+
+        async function syncFromServer() {
+            try {
+                const { res, data } = await apiFetch("/api/state/" + encodeURIComponent(state.userId));
+                if (!res.ok || !data || !data.ok) { renderAll(); return; }
+                if (data.theme_season) applySeasonTheme(data.theme_season);
+                state.totalUsers = data.total_users || 0; state.alertsCount = data.alerts_count || 0;
+                state.notifications = data.notifications || []; state.uploads = (data.uploads || []).filter(u => !isOwnContentItem(u));
+                state.allUploads = data.all_uploads || []; state.activeLives = (data.active_lives || []).filter(lv => !isOwnContentItem(lv));
+                state.usersDirectory = data.users_directory || []; state.vipChat = data.vip_chat || [];
+                state.coinActivityFeed = data.coin_activity || data.explore_feed || data.global_coin_activity || data.recent_coin_moves || [];
+                if (data.adsgram && data.adsgram.block_id) state.adsgramBlockId = String(data.adsgram.block_id);
+                if (data.economy) {
+                    state.circulatingLc = data.economy.circulating_lc || 0;
+                    state.vipFreeGoalLc = data.economy.vip_free_goal_lc || 500;
+                    if (typeof data.economy.sales_uploads_free_limit === "number") state.salesUploadsFreeLimit = data.economy.sales_uploads_free_limit;
+                }
+                if (data.referrals) { state.referralsCount = data.referrals.count || 0; state.splitMode = data.referrals.split_mode || "rendimiento"; state.referralMessages = data.referrals.messages || []; }
+                if (data.monetization) state.monetization = data.monetization;
+                if (data.promo) state.promo = data.promo;
+                if (data.user) {
+                    state.handle = data.user.tiktok_handle || state.handle;
+                    state.officialId = data.user.tiktok_official_id || "";
+                    state.accountType = data.user.account_type || "persona";
+                    state.agencyName = data.user.agency_name || "Comunidad CW";
+                    state.balanceMain = data.user.balance_main || 0; state.balanceRef = data.user.balance_ref || 0; state.balanceAds = data.user.balance_ads || 0;
+                    state.dailyDone = data.user.daily_done || 0;
+                    if (typeof data.user.sales_uploads_used === "number") state.salesUploadsUsed = data.user.sales_uploads_used;
+                    const serverAvatar = data.user.custom_avatar || data.user.avatar_url || "";
+                    const localAvatar = safeStorageGet(AVATAR_CACHE_KEY);
+                    const chosenAvatar = (serverAvatar && serverAvatar !== "/lordcito.png")
+                        ? serverAvatar
+                        : (localAvatar && localAvatar !== "/lordcito.png" ? localAvatar : (state.customAvatar || "/lordcito.png"));
+                    applyAvatarEverywhere(chosenAvatar, true);
+                    state.onboardingCompleted = Boolean(data.onboarding_completed) || Boolean(state.officialId);
+                    safeStorageSet(ONBOARD_CACHE_KEY, state.onboardingCompleted ? "1" : "0");
+                    state.isOwner = Boolean(data.user.is_owner);
+                    state.isAdmin = Boolean(data.user.is_admin) || state.isOwner;
+                    state.isVip = Boolean(data.user.has_vip);
+                }
+            } catch (e) { }
+            renderAll();
+        }
+
+        function renderAll() {
+            applySeasonTheme(state.season);
+            const showVip = Boolean(state.isVip || state.isAdmin || state.isOwner);
+            document.body.classList.toggle("tier-vip", showVip && !state.isOwner);
+            document.body.classList.toggle("tier-owner", state.isOwner);
+            document.body.classList.toggle("tier-free", !showVip);
+
+            const dict = I18N_TEXT[state.lang] || I18N_TEXT.es;
+            document.querySelectorAll("[data-i18n]").forEach(el => {
+                const k = el.getAttribute("data-i18n");
+                if (dict[k]) el.textContent = dict[k];
+            });
+
+            const isBrowserWithoutTg = !tgInitData && !tgUser;
+            const browserAuthCard = document.getElementById("browserPinAuthCard");
+            if (browserAuthCard) browserAuthCard.style.display = (isBrowserWithoutTg && !state.onboardingCompleted) ? "block" : "none";
+            setOnboardingCardVisible(!state.onboardingCompleted);
+
+            const missionBadge = document.getElementById("missionTitleBadge");
+            if (missionBadge) {
+                missionBadge.textContent = showVip
+                    ? "🦇 Red de Apoyo Orgánico • Comunidad CW VIP"
+                    : "🦇 Red de Apoyo Orgánico • Comunidad Wampira CW (Gratis)";
+            }
+
+            const tabUploadVentas = document.getElementById("tabUploadVentas");
+            if (tabUploadVentas) tabUploadVentas.style.display = state.isOwner ? "inline-block" : "none";
+            toggleShopChannelField();
+
+            const ring = document.getElementById("userAvatarRing") || document.querySelector("#profileCard .avatar-ring");
+            const ribbon = document.getElementById("avatarVipRibbon");
+            if (ring) ring.classList.toggle("vip-frame", showVip);
+            if (ribbon) ribbon.style.display = showVip ? "inline-block" : "none";
+
+            const dailyGoalWrap = document.getElementById("dailyGoalWrap");
+            if (dailyGoalWrap) dailyGoalWrap.style.display = showVip ? "block" : "none";
+
+            const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+            setText("userHandle", state.tiktokDisplayName ? state.tiktokDisplayName : state.handle);
+            setText("userRoleBadge", `${state.isOwner ? "Dueño • VIP" : (showVip ? "VIP" : "Gratis")} • ${state.accountType.toUpperCase()}`);
+            setText("userVipStatusBadge", showVip ? "Estado: VIP" : "Estado: Gratis");
+            setText("userTypeBadge", `Tipo: ${state.accountType.toUpperCase()}`);
+            setText("userIdLabel", `ID oficial TikTok: ${state.officialId || state.userId || "Pendiente"}`);
+
+            const tabAdminBtn = document.getElementById("tabAdminBtn");
+            const tabOwnerBtn = document.getElementById("tabOwnerBtn");
+            const navVipBtn = document.getElementById("navVipBtn");
+            const navAdminBtn = document.getElementById("navAdminBtn");
+            if (tabAdminBtn) tabAdminBtn.style.display = state.isAdmin ? "inline-block" : "none";
+            if (tabOwnerBtn) tabOwnerBtn.style.display = state.isOwner ? "inline-block" : "none";
+            if (navVipBtn) navVipBtn.style.display = showVip ? "flex" : "none";
+            if (navAdminBtn) navAdminBtn.style.display = (state.isAdmin || state.isOwner) ? "flex" : "none";
+
+            setText("dailyProgressText", `${state.dailyDone} / ${state.dailyGoal}`);
+            const dailyBar = document.getElementById("dailyProgressBar");
+            if (dailyBar) dailyBar.style.width = Math.min(100, (state.dailyDone / state.dailyGoal) * 100) + "%";
+            const myLc = state.balanceMain + state.balanceAds;
+            setText("vipGoalText", `${myLc} / ${state.vipFreeGoalLc} LC`);
+            const vipBar = document.getElementById("vipGoalBar");
+            if (vipBar) vipBar.style.width = Math.min(100, (myLc / state.vipFreeGoalLc) * 100) + "%";
+            setText("balanceMain", state.balanceMain + " LC");
+            setText("balanceRef", state.balanceRef + " LC");
+            setText("balanceRefPool", (state.balanceAds || 0) + " LC");
+
+            const splitSelect = document.getElementById("splitModeSelect");
+            if (splitSelect && document.activeElement !== splitSelect) splitSelect.value = state.splitMode || "rendimiento";
+            const btnAct = document.getElementById("btnSplitActivity");
+            const btnEq = document.getElementById("btnSplitEqual");
+            const splitHint = document.getElementById("splitModeHint");
+            if (btnAct && btnEq) {
+                const isEqual = state.splitMode === "igual";
+                btnAct.className = isEqual ? "btn secondary" : "btn";
+                btnEq.className = isEqual ? "btn" : "btn secondary";
+                if (splitHint) {
+                    splitHint.textContent = isEqual
+                        ? "Equitativo: el saldo se divide parejo entre todos tus referidos."
+                        : "Por rendimiento: el que más haga más gana; si no hace nada, no gana.";
+                }
+            }
+
+            setText("stFreeDaily", `${state.dailyDone} / ${state.dailyGoal}`);
+            setText("stFreeLc", `${state.balanceMain} LC`);
+            setText("stEcoCirculating", `${state.circulatingLc} LC`);
+            setText("stFreeSales", `${state.salesUploadsUsed} / ${state.salesUploadsFreeLimit}`);
+            setText("stVipRef", `${state.balanceRef} LC`);
+            setText("stGlobalUsersCombo", `${state.totalUsers} / ${state.alertsCount}`);
+
+            const maxBal = Math.max(1, state.balanceMain, state.balanceRef, state.balanceAds);
+            setText("lblBarMain", `${state.balanceMain} LC`);
+            setText("lblBarRef", `${state.balanceRef} LC`);
+            setText("lblBarAds", `${state.balanceAds} LC`);
+            const barMain = document.getElementById("barMain");
+            const barRef = document.getElementById("barRef");
+            const barAds = document.getElementById("barAds");
+            if (barMain) barMain.style.width = Math.min(100, (state.balanceMain / maxBal) * 100) + "%";
+            if (barRef) barRef.style.width = Math.min(100, (state.balanceRef / maxBal) * 100) + "%";
+            if (barAds) barAds.style.width = Math.min(100, (state.balanceAds / maxBal) * 100) + "%";
+
+            setText("lblBarDaily", `${state.dailyDone}/${state.dailyGoal}`);
+            const barDaily = document.getElementById("barDaily");
+            if (barDaily) barDaily.style.width = Math.min(100, (state.dailyDone / state.dailyGoal) * 100) + "%";
+            const goalPct = Math.min(100, Math.round((state.totalUsers / 1000) * 100));
+            setText("lblBarGoal", `${goalPct}%`);
+            const barGoal = document.getElementById("barGoal");
+            if (barGoal) barGoal.style.width = goalPct + "%";
+
+            setText("agAgencyName", state.agencyName || "Comunidad CW");
+            setText("agRefCount", state.referralsCount || 0);
+            setText("agSplitMode", state.splitMode === "igual" ? "Equitativo" : "Rendimiento");
+
+            const refMsgsBox = document.getElementById("refMessagesList");
+            if (refMsgsBox) {
+                refMsgsBox.innerHTML = (state.referralMessages && state.referralMessages.length)
+                    ? state.referralMessages.map(rm => `<div class="list-item"><span><strong>${escapeHtml(rm.sender_label || rm.sender_tg_id || "Agencia")}:</strong> ${escapeHtml(rm.message || rm.text || "")}</span></div>`).join("")
+                    : `<p style="font-size:13px;color:var(--muted);">Sin mensajes de agencia/referidos por ahora.</p>`;
+            }
+
+            const mon = state.monetization || {};
+            const adLinkInp = document.getElementById("adgramLinkInput");
+            const otherMonInp = document.getElementById("otherMonetLinkInput");
+            const catTitleInp = document.getElementById("catalogTitleInput");
+            const catItemsInp = document.getElementById("catalogItemsInput");
+            const monVidInp = document.getElementById("monVideoUrlInput");
+            const adOpenBtn = document.getElementById("adgramOpenBtn");
+            if (adLinkInp && document.activeElement !== adLinkInp) adLinkInp.value = mon.adgram_url || "";
+            if (otherMonInp && document.activeElement !== otherMonInp) otherMonInp.value = mon.other_monet_url || "";
+            if (catTitleInp && document.activeElement !== catTitleInp) catTitleInp.value = mon.promo_catalog_title || "";
+            if (catItemsInp && document.activeElement !== catItemsInp) catItemsInp.value = mon.promo_catalog_items || "";
+            if (monVidInp && document.activeElement !== monVidInp) monVidInp.value = mon.video_ad_url || "";
+            if (adOpenBtn) adOpenBtn.href = sanitizeUrl(mon.adgram_url, "#") || "#";
+
+            const catGrid = document.getElementById("catalogPreviewGrid");
+            if (catGrid) {
+                const items = String(mon.promo_catalog_items || "").split("•").map(s => s.trim()).filter(Boolean);
+                catGrid.innerHTML = items.map(it => `<div class="catalog-chip">${escapeHtml(it)}</div>`).join("");
+            }
+
+            const promo = state.promo || {};
+            setText("promoTitleLabel", promo.title || "Promo Lordcito • Comunidad CW");
+            setText("promoCaptionLabel", promo.caption || "");
+            const promoFrame = document.getElementById("promoMediaFrame");
+            const promoUrl = sanitizeUrl(promo.media_url, "/lordcito.png") || "/lordcito.png";
+            if (promoFrame) {
+                if (promo.media_type === "video") {
+                    promoFrame.innerHTML = `<video src="${escapeHtml(promoUrl)}" controls playsinline muted loop></video>`;
+                } else {
+                    promoFrame.innerHTML = `<img id="promoPreviewImg" src="${escapeHtml(promoUrl)}" onerror="this.onerror=null;this.src='/logo.png';" alt="Promo Lordcito" />`;
+                }
+            }
+            const pTitle = document.getElementById("promoTitleInput");
+            const pType = document.getElementById("promoTypeSelect");
+            const pUrl = document.getElementById("promoUrlInput");
+            const pCap = document.getElementById("promoCaptionInput");
+            if (pTitle && document.activeElement !== pTitle) pTitle.value = promo.title || "";
+            if (pType && document.activeElement !== pType) pType.value = promo.media_type || "image";
+            if (pUrl && document.activeElement !== pUrl) pUrl.value = promo.media_url || "";
+            if (pCap && document.activeElement !== pCap) pCap.value = promo.caption || "";
+
+            const notifCount = state.notifications.length;
+            setText("bellCount", notifCount);
+            const bellBtn = document.getElementById("bellBtn");
+            if (bellBtn) bellBtn.classList.toggle("has-pending", notifCount > 0);
+
+            renderExploreCarousel();
+
+            const uploadsBox = document.getElementById("communityUploadsList");
+            if (uploadsBox) {
+                const visibleUploads = (state.allUploads || []).filter(u => state.isOwner || (u.kind !== "cupon" && u.kind !== "producto"));
+                uploadsBox.innerHTML = visibleUploads.length
+                    ? visibleUploads.slice(0, 12).map(u => `<div class="list-item"><span><strong>${escapeHtml(u.kind || "video")}</strong> • ${escapeHtml(u.title || u.notes || u.url || "")}</span><small style="color:var(--gold);">${escapeHtml(u.subtype || "")}</small></div>`).join("")
+                    : `<p style="font-size:13px;color:var(--muted);">Sin subidas en el feed por ahora.</p>`;
+            }
+
+            const notifList = document.getElementById("notificationsList");
+            if (notifList) notifList.innerHTML = notifCount ? state.notifications.map(n => `<div class="list-item"><span>${escapeHtml(n.text)}</span><div style="display:flex;gap:6px;"><button type="button" class="btn approve" onclick="resolveNotification(${Number(n.id)},true,this)">Aprobar</button><button type="button" class="btn reject" onclick="resolveNotification(${Number(n.id)},false,this)">No aprobar</button></div></div>`).join("") : `<p style="font-size:13px;color:var(--muted);">Sin notificaciones pendientes.</p>`;
+            const vipChatList = document.getElementById("vipChatList");
+            if (vipChatList) vipChatList.innerHTML = state.vipChat.length ? state.vipChat.map(vc => `<div class="list-item"><span><strong>${escapeHtml(vc.sender_label)}:</strong> ${escapeHtml(vc.message)}</span></div>`).join("") : `<p style="font-size:13px;color:var(--muted);">Aún no hay mensajes en el Chat VIP.</p>`;
+            const lastMoves = document.getElementById("lastMovesList");
+            if (lastMoves) lastMoves.innerHTML = state.moves.map(m => `<div class="list-item"><span>${escapeHtml(m.title)}</span><strong style="color:var(--gold);">${escapeHtml(m.delta)}</strong></div>`).join("");
+            setText("ownerTotalUsers", state.totalUsers);
+            setText("ownerTotalLc", state.circulatingLc);
+            setText("ownerAlertsCount", state.alertsCount);
+            renderCoinActivityRotator();
+        }
+
+        toggleOnboardingFields();
+        renderAll();
+        startCoinActivityRotator();
+        syncFromServer();
+    </script>
+</body>
+
+</html>
