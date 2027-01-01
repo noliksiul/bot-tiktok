@@ -67,12 +67,12 @@ RESET_DB_KEEP_OWNER: bool = (
     os.getenv("RESET_DB_KEEP_OWNER", "1") or "1"
 ).strip() == "1"
 
-# Adsgram Configuración Oficial (PlatformID 61534 / BlockID base 64007)
+# Adsgram Configuración Oficial (PlatformID 64007 / BlockID 69414)
 ADSGRAM_PLATFORM_ID: str = (
-    os.getenv("ADSGRAM_PLATFORM_ID", "61534") or "61534"
+    os.getenv("ADSGRAM_PLATFORM_ID", "64007") or "64007"
 ).strip()
 ADSGRAM_BLOCK_ID: str = (
-    os.getenv("ADSGRAM_BLOCK_ID", "64007") or "64007"
+    os.getenv("ADSGRAM_BLOCK_ID", "69414") or "69414"
 ).strip()
 ADSGRAM_REWARD_LC: int = int(os.getenv("ADSGRAM_REWARD_LC", "5") or "5")
 
