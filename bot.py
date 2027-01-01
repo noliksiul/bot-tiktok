@@ -834,6 +834,15 @@ def init_db() -> None:
             )
         conn.execute(
             """
+            UPDATE mon_config
+            SET adsgram_block_id = ?
+            WHERE id = 1
+              AND (adsgram_block_id IS NULL OR adsgram_block_id = '' OR adsgram_block_id = '66186')
+            """,
+            (ADSGRAM_BLOCK_ID,),
+        )
+        conn.execute(
+            """
             CREATE TABLE IF NOT EXISTS referral_messages (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 sender_tg_id BIGINT,
@@ -930,10 +939,11 @@ def init_db() -> None:
         conn.commit()
         run_startup_reset_if_requested()
 
-
 # ------------------------------------------------------------------------------
 # COMANDO OCULTO SOLO PARA EL DUEÑO: /vaciarbd
 # ------------------------------------------------------------------------------
+
+
 async def cmd_vaciar_bd(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     user = update.effective_user
     if not user or not is_owner(user.id) or not update.message:
