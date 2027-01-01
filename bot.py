@@ -804,7 +804,7 @@ def init_db() -> None:
             """
             CREATE TABLE IF NOT EXISTS mon_config (
                 id INTEGER PRIMARY KEY,
-                adsgram_block_id TEXT DEFAULT '64007',
+                adsgram_block_id TEXT DEFAULT '69414',
                 adgram_url TEXT DEFAULT '',
                 other_monet_url TEXT DEFAULT '',
                 promo_catalog_title TEXT DEFAULT 'Ofertas Destacadas Estilo Catálogo',
@@ -837,7 +837,7 @@ def init_db() -> None:
             UPDATE mon_config
             SET adsgram_block_id = ?
             WHERE id = 1
-              AND (adsgram_block_id IS NULL OR adsgram_block_id = '' OR adsgram_block_id = '66186')
+              AND (adsgram_block_id IS NULL OR adsgram_block_id = '' OR adsgram_block_id IN ('66186', '64007'))
             """,
             (ADSGRAM_BLOCK_ID,),
         )
